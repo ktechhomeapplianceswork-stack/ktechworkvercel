@@ -431,18 +431,79 @@ Implementation & Actions Taken:
    - Automated verification completed across all routes: Home, Categories, Products, Product Details, About Us, Bulk Solutions, Stores, Blogs, Contact, APIs, Favicon, and Images — all returning HTTP 200 OK.
 
 --------------------------------------------------------------------------------
-11. RESUMPTION PLAN FOR NEXT TOKEN / PHASE 2
+11. SUBCATEGORY DRILLDOWN & CATALOGUE EXTENSION (PHASE 1 CONTINUATION)
 --------------------------------------------------------------------------------
-Phase 1 Foundation & Full Page Visual Audits are 100% complete, optimized, and verified.
-When resuming in Phase 2 ("Phase 2 — Homepage and Catalogue Details"):
-1. Subcategory Drilldown Architecture:
-   - Implement `/categories/:categorySlug/:subcategorySlug` deep routes.
-2. Advanced Public Catalogue Enhancements:
-   - Dynamic facet filtering on `/products` (by material: Tri-Ply, Stainless Steel, Granite; by burner count: 2, 3, 4; by power wattage).
-3. Image Zoom & Gallery Lightbox:
-   - Add full-screen interactive lightbox for product detail photos.
-4. Admin CMS Action Handlers:
-   - Add POST/PUT endpoints for adding/editing products, categories, and stores directly from `/admin`.
+Executed Requirements from Section 8, 9, 10, 11, 12, 13, and 22 of the Master Specification:
 
-All files, database records, and server processes are preserved and active on port 5001.
+1. Hierarchical Subcategories Database Schema & Seed (Section 8):
+   - Populated 33 subcategories across all 11 product categories in SQLite `subcategories` table via `seed.js`.
+   - Assigned each of the 11 products in `products` with its specific `subcategory_id`.
+   - Updated `db.js` foreign key relationships and schema definitions.
+
+2. Dynamic REST API Expansion (`server.js`):
+   - Added `GET /api/subcategories` endpoint supporting `?category=` filtering.
+   - Enhanced `GET /api/categories/:slug` to return category details, subcategories with product counts, and products.
+   - Added nested route `GET /api/categories/:catSlug/:subcatSlug` returning subcategory details and its matching products.
+   - Enhanced `GET /api/products` to support `?subcategory=` query filter and join subcategory metadata.
+   - Enhanced `GET /api/products/:slug` to hydrate `subcategory_name` and `subcategory_slug`.
+
+3. Three-Tier Category & Subcategory Frontend Architecture (`categories.html`):
+   - Tier 1: All Categories List View (`/categories` - Section 9)
+     * Responsive grid of all 11 categories with product count badges, search, sort, and "View Range →" actions linking to `/categories/:slug`.
+   - Tier 2: Category Detail View (`/categories/:categorySlug` - Section 10)
+     * Dynamic hero banner with category name, description, and high-resolution photo.
+     * Breadcrumbs: `Home › Categories › [Category Name]`.
+     * Responsive grid of Subcategory Cards with thumbnail, title, product count, and "Explore Range →" actions linking to `/categories/:categorySlug/:subcategorySlug`.
+     * Featured products in that category with "View Details ↗" and "Request Quote ↗" buttons.
+     * Dedicated enquiry CTA banner.
+   - Tier 3: Subcategory Detail View (`/categories/:categorySlug/:subcategorySlug` - Section 11)
+     * Multi-level breadcrumbs: `Home › Categories › [Category Name] › [Subcategory Name]`.
+     * Subcategory hero, product count, and search/sort bar.
+     * Filtered product cards for that specific subcategory with quote triggers.
+
+4. Catalogue Subcategory Filter Enhancement (`products.html` - Section 12):
+   - Added dynamic subcategory dropdown that automatically populates when a category is selected.
+   - Supports pre-selection and filtering via both `?category=` and `?subcategory=` URL parameters.
+   - Badges subcategory names directly on product cards.
+
+5. Product Detail Page Fullscreen Lightbox & Breadcrumbs (`product-detail.html` - Section 13):
+   - Added interactive image zoom / fullscreen preview lightbox modal when clicking the main product photo.
+   - Added click-to-zoom, backdrop click to close, close button, and keyboard `Escape` listener.
+   - Enhanced breadcrumbs to dynamically link: `Home › Products › [Category] › [Subcategory] › [Product Name]`.
+
+6. Commercial Admin Portal CRM Expansion (`admin.html` - Section 22):
+   - Added Subcategories metric counter card.
+   - Added dedicated "Subcategories" tab inspecting all 33 subcategories, parent categories, slugs, descriptions, and model counts.
+   - Added Subcategory column to the Live Products table.
+
+7. Vercel & Production Routing (`vercel.json`):
+   - Added rewrites for `/categories/:slug` and `/categories/:catSlug/:subcatSlug` -> `/categories.html`.
+   - Updated default localhost port to `3000`.
+
+8. Comprehensive Mobile-First & Touchscreen Optimization (Mobile Native UX):
+   - Mobile Sticky Bottom Action Bar (`.mobile-bottom-bar`):
+     * App-like navigation bar fixed to screen bottom on viewports <= 768px with Home, Categories, Products, WhatsApp (1-tap chat), and Quick Quote.
+     * Specialized Product Detail Sticky Bar with dual conversion actions: "WhatsApp Enquiry" + "Request Quote ↗".
+     * Added safe area insets support (`env(safe-area-inset-bottom)`) for iPhone notch/home bar and dynamic bottom padding on `body`.
+   - Slide-Out Mobile App Navigation Drawer:
+     * Full-screen/off-canvas drawer with backdrop blur, locked body scrolling, and hardware-accelerated slide animation.
+     * Drawer Header with KTECH branding and 44px touch close button (✕).
+     * Instant Quick Contact Bar ("Call Sales" + "WhatsApp") right at the top of the drawer.
+     * Expandable accordion for categories browsing directly inside the mobile drawer.
+     * Direct quote CTA buttons ("Request Catalogue ↗" and "Get Bulk Quote ↗") inside drawer.
+     * Header-level quick WhatsApp button (`.nav-header-quick-wa`) next to hamburger button.
+   - 3D Appliance Radar Model Mobile Optimization (`index.html`):
+     * Isolated perspective transform from scaling via CSS variables (`--scene-scale: 0.78` on tablet, `0.62` on phone, `0.52` on small screens).
+     * Added passive touch event listeners (`touchmove`, `touchstart`, `touchend`) for thumb-tilt interaction.
+     * Added ambient floating sway animation during idle state so 3D depth and metallic lighting are visible while scrolling.
+   - Mobile Forms & Quote Modal Bottom-Sheet:
+     * Quote modal transforms into an iOS/Android bottom sheet with rounded top corners, top drag handle bar, and backdrop tap to dismiss.
+     * Single-column form layout with 16px font sizes to prevent iOS Safari auto-zooming.
+     * Added native `inputmode="tel"`, `inputmode="email"`, and `inputmode="numeric"` to activate proper mobile keyboards.
+   - Touch Targets & 2-Column Responsive Grids:
+     * Standardized 2-column mobile layout for Category Cards, Subcategory Cards, and Product Cards with 44px thumb touch targets.
+     * Horizontal scrollable chips for subcategories and gallery thumbnail strips with touch momentum scrolling.
+     * Mobile responsive optimizations across `index.html`, `categories.html`, `products.html`, `product-detail.html`, `admin.html`, `contact.html`, `quote.html`, `stores.html`, `blogs.html`, `enquire.html`.
+
+All files, database records, and server processes are preserved and active on port 3000.
 ================================================================================

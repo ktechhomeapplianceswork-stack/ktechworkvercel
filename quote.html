@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,7 +7,7 @@
   <title>Request a Quotation | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=17">
   <style>
     .quote-container { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; margin-top: 10px; }
     .quote-form-card { background: #fff; border-radius: 24px; border: 1px solid var(--color-border); padding: 35px 30px; box-shadow: var(--shadow-card); }
@@ -20,6 +20,10 @@
     .perk-card { display: flex; gap: 15px; align-items: flex-start; background: #fff; padding: 20px; border-radius: 18px; border: 1px solid var(--color-border); box-shadow: var(--shadow-card); }
     .perk-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--color-primary-soft); color: var(--color-primary); display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
     @media(max-width: 900px) { .quote-container { grid-template-columns: 1fr; } .quote-form-grid { grid-template-columns: 1fr; } }
+    @media(max-width: 600px) {
+      .quote-form-card { padding: 20px 16px; border-radius: 18px; }
+      .perk-card { padding: 14px; border-radius: 14px; }
+    }
   </style>
 </head>
 <body>
@@ -28,7 +32,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;max-width:110px!important;object-fit:contain!important;display:block!important;" height="32">
+        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -172,7 +176,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js"></script>
+  <script src="/script.js?v=17"></script>
   <script>
     // Handle Dedicated Quote Form Submission
     const quoteForm = document.getElementById('dedicated-quote-form');

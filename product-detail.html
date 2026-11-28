@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -6,12 +6,19 @@
   <title>Product Details | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=17">
   <style>
     .product-detail-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 50px; align-items: start; }
     .gallery-container { position: sticky; top: 90px; }
-    .main-image-box { width: 100%; height: 420px; border-radius: 20px; border: 1px solid var(--color-border); background: #fff; padding: 20px; box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; }
+    .main-image-box { width: 100%; height: 420px; border-radius: 20px; border: 1px solid var(--color-border); background: #fff; padding: 20px; box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; cursor: zoom-in; position: relative; }
     .main-image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .main-image-box .zoom-hint { position: absolute; bottom: 14px; right: 14px; background: rgba(7,60,55,.8); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 20px; pointer-events: none; letter-spacing: 0.03em; }
+    .lightbox-backdrop { display: none; position: fixed; inset: 0; background: rgba(7,40,36,.88); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 20px; }
+    .lightbox-backdrop.open { display: flex; }
+    .lightbox-box { position: relative; max-width: 90vw; max-height: 90vh; background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,.35); text-align: center; }
+    .lightbox-box img { max-width: 80vw; max-height: 75vh; object-fit: contain; }
+    .lightbox-close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; background: #f0f5f3; border: none; font-size: 16px; cursor: pointer; color: var(--color-primary-dark); font-weight: bold; }
+    .lightbox-caption { display: block; margin-top: 10px; font-size: 13.5px; color: var(--color-primary-dark); font-weight: 700; }
     .thumbnail-row { display: flex; gap: 12px; margin-top: 15px; }
     .thumbnail-item { width: 75px; height: 75px; border-radius: 12px; border: 2px solid var(--color-border); background: #fff; padding: 6px; cursor: pointer; transition: all .2s; }
     .thumbnail-item.active, .thumbnail-item:hover { border-color: var(--color-primary); }
@@ -27,6 +34,15 @@
     .spec-table th { width: 38%; color: var(--color-primary-dark); font-weight: 700; background: #f0f7f4; }
     .related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-top: 30px; }
     @media(max-width: 860px) { .product-detail-layout { grid-template-columns: 1fr; } .gallery-container { position: static; } }
+    @media(max-width: 768px) {
+      .product-detail-layout { grid-template-columns: 1fr; gap: 20px; }
+      .gallery-container { position: static; }
+      .main-image-box { height: 280px; padding: 12px; border-radius: 16px; }
+      .thumbnail-row { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; gap: 8px; }
+      .thumbnail-item { width: 62px; height: 62px; flex-shrink: 0; }
+      .related-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+      .button-row { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -35,7 +51,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;max-width:110px!important;object-fit:contain!important;display:block!important;" height="32">
+        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -70,8 +86,9 @@
         <div class="product-detail-layout" id="product-detail-content">
           <!-- Gallery on Left -->
           <div class="gallery-container">
-            <div class="main-image-box">
+            <div class="main-image-box" onclick="openLightbox()">
               <img id="main-product-img" src="/images/10-cookware.jpg" alt="Product Image">
+              <span class="zoom-hint">🔍 Click to Zoom</span>
             </div>
             <div class="thumbnail-row" id="thumbnail-row"></div>
           </div>
@@ -122,10 +139,19 @@
         </div>
       </div>
     </section>
+
+    <!-- Fullscreen Lightbox Modal (Section 13) -->
+    <div id="image-lightbox-modal" class="lightbox-backdrop" onclick="closeLightbox(event)">
+      <div class="lightbox-box" onclick="event.stopPropagation()">
+        <button class="lightbox-close" onclick="closeLightbox(event)" aria-label="Close image preview">✕</button>
+        <img id="lightbox-img" src="" alt="Fullscreen product image">
+        <span id="lightbox-caption" class="lightbox-caption"></span>
+      </div>
+    </div>
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js"></script>
+  <script src="/script.js?v=17"></script>
   <script>
     // Extract slug from URL pathname (e.g. /products/ktech-750w-heavy-duty-mixer-grinder)
     const pathParts = window.location.pathname.split('/').filter(Boolean);
@@ -144,7 +170,26 @@
 
         const p = data.product;
         document.title = `${p.name} | KTECH Home Appliances`;
-        document.getElementById('crumb-product-name').textContent = p.name;
+
+        // Dynamic Breadcrumbs (Section 13)
+        const bc = document.getElementById('detail-breadcrumbs');
+        if (bc) {
+          bc.innerHTML = `
+            <a href="/">Home</a>
+            <span class="separator">›</span>
+            <a href="/products">Products</a>
+            ${p.category_name && p.category_slug ? `
+              <span class="separator">›</span>
+              <a href="/categories/${p.category_slug}">${p.category_name}</a>
+            ` : ''}
+            ${p.subcategory_name && p.subcategory_slug && p.category_slug ? `
+              <span class="separator">›</span>
+              <a href="/categories/${p.category_slug}/${p.subcategory_slug}">${p.subcategory_name}</a>
+            ` : ''}
+            <span class="separator">›</span>
+            <span class="current">${p.name}</span>
+          `;
+        }
         document.getElementById('prod-title').textContent = p.name;
         document.getElementById('prod-sku').textContent = `SKU: ${p.sku || 'KT-GEN'}`;
         document.getElementById('prod-category-badge').textContent = (p.category_name || 'KTECH').toUpperCase();
@@ -189,6 +234,12 @@
         document.getElementById('btn-request-quote').onclick = () => openQuoteModal(p.name);
         document.getElementById('btn-enquire-now').onclick = () => selectProductForEnquiry(p.name);
 
+        // Update Mobile Bottom Bar
+        const mobileWa = document.getElementById('m-bar-wa-prod');
+        if (mobileWa) {
+          mobileWa.href = `https://wa.me/917708878603?text=${encodeURIComponent('Hi KTECH, I am interested in getting pricing and specs for: ' + p.name)}`;
+        }
+
         // Related Products
         const relatedGrid = document.getElementById('related-products-grid');
         if (data.related && data.related.length) {
@@ -217,6 +268,34 @@
       document.querySelectorAll('.thumbnail-item').forEach(t => t.classList.remove('active'));
       el.classList.add('active');
     }
+
+    function openLightbox() {
+      const mainImg = document.getElementById('main-product-img');
+      const modal = document.getElementById('image-lightbox-modal');
+      const lightImg = document.getElementById('lightbox-img');
+      const caption = document.getElementById('lightbox-caption');
+      const title = document.getElementById('prod-title')?.textContent || '';
+
+      if (modal && lightImg && mainImg) {
+        lightImg.src = mainImg.src;
+        caption.textContent = title;
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeLightbox(e) {
+      if (e) e.stopPropagation();
+      const modal = document.getElementById('image-lightbox-modal');
+      if (modal) {
+        modal.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeLightbox();
+    });
 
     document.addEventListener('DOMContentLoaded', loadProductDetail);
   </script>

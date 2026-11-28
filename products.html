@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,7 +7,7 @@
   <title>All Products & Catalogue | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=17">
   <style>
     .product-card-badge { position: absolute; top: 18px; left: 18px; background: rgba(7,60,55,.85); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.05em; text-transform: uppercase; }
     .sku-tag { font-family: monospace; font-size: 11px; color: var(--color-muted); }
@@ -22,6 +22,14 @@
     .category-card h3 { white-space: normal !important; overflow-wrap: break-word !important; word-wrap: break-word !important; word-break: normal !important; margin: 0 !important; }
     .category-card h3 a { white-space: normal !important; overflow-wrap: break-word !important; word-wrap: break-word !important; word-break: normal !important; line-height: 1.35 !important; display: block !important; font-size: 14.5px !important; color: #102e2b !important; }
     .category-card .enquire-card-link { white-space: nowrap !important; flex-shrink: 0 !important; }
+    @media(max-width: 768px) {
+      .filter-bar { padding: 12px !important; gap: 10px !important; margin-bottom: 20px !important; border-radius: 14px !important; }
+      .search-input-group { width: 100% !important; min-width: 100% !important; }
+      .search-input-group input { font-size: 16px !important; min-height: 44px !important; }
+      .filter-selects { width: 100% !important; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+      .filter-selects select { width: 100% !important; font-size: 14px !important; min-height: 44px !important; padding: 8px 12px !important; }
+      .product-card-badge { top: 10px !important; left: 10px !important; font-size: 9px !important; padding: 2px 6px !important; }
+    }
   </style>
 </head>
 <body>
@@ -30,7 +38,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;max-width:110px!important;object-fit:contain!important;display:block!important;" height="32">
+        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -93,16 +101,22 @@
           </div>
           <div class="filter-selects">
             <select id="category-filter">
-              <option value="">All Categories</option>
+              <option value="">All Categories (12)</option>
               <option value="cookware">Cookware</option>
-              <option value="pressure-cookers">Pressure Cookers</option>
               <option value="nonstick">Non-Stick Cookware</option>
+              <option value="triply-cookware">Tri-Ply Cookware</option>
               <option value="gas-stoves">LPG Gas Stoves</option>
               <option value="mixer-grinders">Mixer & Grinders</option>
               <option value="appliances">Electronic Appliances</option>
+              <option value="dining-serving">Dining & Serving</option>
               <option value="dinner-sets">Dinner Sets</option>
+              <option value="drinkware">Drinkware</option>
               <option value="combo-gifts">Combo Gift Sets</option>
-              <option value="corporate-gifting">Corporate Gifting</option>
+              <option value="festival-gifts">Festival Gift Packs</option>
+              <option value="value-series">Value Series</option>
+            </select>
+            <select id="subcategory-filter" style="display:none;">
+              <option value="">All Subcategories</option>
             </select>
             <select id="catalogue-sort">
               <option value="featured">Featured First</option>
@@ -154,33 +168,68 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js"></script>
+  <script src="/script.js?v=17"></script>
   <script>
     let productsList = [];
+    let allSubcategories = [];
 
     async function fetchProducts() {
       const urlParams = new URLSearchParams(window.location.search);
       const initialCat = urlParams.get('category');
-      if (initialCat) {
-        const catSelect = document.getElementById('category-filter');
-        if (catSelect) catSelect.value = initialCat;
-      }
+      const initialSubcat = urlParams.get('subcategory');
 
       try {
-        const res = await fetch('/api/products');
-        const data = await res.json();
-        if (data.success && data.products) {
-          productsList = data.products;
-          applyFilters();
+        const [prodRes, subRes] = await Promise.all([
+          fetch('/api/products'),
+          fetch('/api/subcategories')
+        ]);
+        const prodData = await prodRes.json();
+        const subData = await subRes.json();
+
+        if (prodData.success && prodData.products) {
+          productsList = prodData.products;
         }
+        if (subData.success && subData.subcategories) {
+          allSubcategories = subData.subcategories;
+        }
+
+        if (initialCat) {
+          const catSelect = document.getElementById('category-filter');
+          if (catSelect) catSelect.value = initialCat;
+          updateSubcategoryOptions(initialCat, initialSubcat);
+        } else if (initialSubcat) {
+          updateSubcategoryOptions('', initialSubcat);
+        }
+
+        applyFilters();
       } catch (err) {
         console.warn('Error fetching catalogue:', err);
+      }
+    }
+
+    function updateSubcategoryOptions(selectedCat, preselectSubcat = '') {
+      const subSelect = document.getElementById('subcategory-filter');
+      if (!subSelect) return;
+
+      const filteredSubs = selectedCat
+        ? allSubcategories.filter(s => s.category_id === selectedCat || s.category_slug === selectedCat)
+        : allSubcategories;
+
+      if (filteredSubs.length > 0 && selectedCat) {
+        subSelect.style.display = 'inline-block';
+        subSelect.innerHTML = '<option value="">All Subcategories</option>' +
+          filteredSubs.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
+        if (preselectSubcat) subSelect.value = preselectSubcat;
+      } else {
+        subSelect.style.display = 'none';
+        subSelect.value = '';
       }
     }
 
     function applyFilters() {
       const search = document.getElementById('catalogue-search')?.value.toLowerCase().trim() || '';
       const cat = document.getElementById('category-filter')?.value || '';
+      const subcat = document.getElementById('subcategory-filter')?.value || '';
       const sort = document.getElementById('catalogue-sort')?.value || 'featured';
 
       let filtered = productsList.filter(p => {
@@ -190,7 +239,9 @@
           (p.sku && p.sku.toLowerCase().includes(search));
 
         const matchesCat = !cat || p.category_id === cat || (p.category_slug && p.category_slug === cat);
-        return matchesSearch && matchesCat;
+        const matchesSubcat = !subcat || p.subcategory_id === subcat || (p.subcategory_slug && p.subcategory_slug === subcat);
+
+        return matchesSearch && matchesCat && matchesSubcat;
       });
 
       if (sort === 'name-asc') filtered.sort((a,b) => a.name.localeCompare(b.name));
@@ -220,7 +271,10 @@
           </a>
           <div class="card-bottom" style="flex-direction:column; align-items:flex-start; gap:10px; width:100%; box-sizing:border-box; min-width:0; padding:12px 6px 4px;">
             <div style="width:100%; min-width:0;">
-              <span class="sku-tag">${p.sku || 'KTECH'}</span>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="sku-tag">${p.sku || 'KTECH'}</span>
+                ${p.subcategory_name ? `<span style="font-size:10px; font-weight:700; color:var(--color-primary); background:#e8f7f2; padding:2px 6px; border-radius:4px;">${p.subcategory_name}</span>` : ''}
+              </div>
               <h3 style="margin:4px 0 6px; font-size:14.5px; line-height:1.35; white-space:normal; overflow-wrap:break-word; word-wrap:break-word; word-break:normal;">
                 <a href="/products/${p.slug}" style="color:var(--color-heading); white-space:normal!important; overflow-wrap:break-word; word-wrap:break-word; word-break:normal; line-height:1.35; display:block;">${p.name}</a>
               </h3>
@@ -240,11 +294,16 @@
     function resetFilters() {
       if (document.getElementById('catalogue-search')) document.getElementById('catalogue-search').value = '';
       if (document.getElementById('category-filter')) document.getElementById('category-filter').value = '';
+      updateSubcategoryOptions('');
       applyFilters();
     }
 
     document.getElementById('catalogue-search')?.addEventListener('input', applyFilters);
-    document.getElementById('category-filter')?.addEventListener('change', applyFilters);
+    document.getElementById('category-filter')?.addEventListener('change', e => {
+      updateSubcategoryOptions(e.target.value);
+      applyFilters();
+    });
+    document.getElementById('subcategory-filter')?.addEventListener('change', applyFilters);
     document.getElementById('catalogue-sort')?.addEventListener('change', applyFilters);
 
     document.addEventListener('DOMContentLoaded', fetchProducts);

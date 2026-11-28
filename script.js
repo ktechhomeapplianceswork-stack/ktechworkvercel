@@ -13,7 +13,7 @@ const SITE_CONFIG = {
 };
 
 // Universal image URL normalizer (handles both /images/ and images/ safely)
-window.normalizeImg = function(img, fallback = '/images/10-cookware.jpg') {
+window.normalizeImg = function(img, fallback = '/assets/categories/cat-cookware.png') {
   if (!img) return fallback;
   if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:')) return img;
   return img.startsWith('/') ? img : '/' + img;
@@ -21,17 +21,18 @@ window.normalizeImg = function(img, fallback = '/images/10-cookware.jpg') {
 
 // Default Catalogue Seed Data (backed by SQLite via /api/products)
 const defaultCategories = [
-  ['Cookware', '/images/10-cookware.jpg', 'cookware'],
+  ['Cookware', '/assets/categories/cat-cookware.png', 'cookware'],
   ['Non-Stick Cookware', '/images/02-non-stick-cookware.jpg', 'non-stick-cookware'],
+  ['Tri-Ply Cookware', '/images/07-pressure-cooker.jpg', 'tri-ply-cookware'],
   ['LPG Gas Stoves', '/images/03-lpg-gas-stove.jpg', 'lpg-gas-stoves'],
   ['Mixer & Grinders', '/images/01-mixer-grinder.jpg', 'mixer-grinders'],
   ['Electronic Appliances', '/images/06-electronic-appliance.jpg', 'electronic-appliances'],
   ['Dining & Serving', '/images/11-dining-serving.jpg', 'dining-serving'],
-  ['Dinner Sets', '/images/04-dinner-set.jpg', 'dinner-sets'],
+  ['Dinner Sets', '/assets/categories/cat-dinner-sets.png', 'dinner-sets'],
+  ['Drinkware', '/images/04-dinner-set.jpg', 'drinkware'],
   ['Combo Gift Sets', '/images/05-combo-gift-set.jpg', 'combo-gift-sets'],
-  ['Pressure Cookers', '/images/07-pressure-cooker.jpg', 'pressure-cookers'],
-  ['Corporate Gifting Boxes', '/images/08-corporate-gifting-boxes.jpg', 'corporate-gifting'],
-  ['Festival Gifting Sets', '/images/09-festival-gifting-mixer.jpg', 'festival-gifting']
+  ['Festival Gift Packs', '/images/09-festival-gifting-mixer.jpg', 'festival-gift-packs'],
+  ['Value Series', '/images/08-corporate-gifting-boxes.jpg', 'value-series']
 ];
 
 // Helper: Open Modal Dialog for Request Quote
@@ -52,6 +53,7 @@ function openQuoteModal(productName = '') {
 // Helper: Close all modals
 function closeModals() {
   document.querySelectorAll('.ktech-modal-backdrop').forEach(m => m.classList.remove('open'));
+  document.body.classList.remove('mobile-nav-locked');
   document.body.style.overflow = '';
 }
 
@@ -64,21 +66,21 @@ function createQuoteModalElement() {
     <div class="ktech-modal-box">
       <button class="modal-close-btn" aria-label="Close dialog" onclick="closeModals()">✕</button>
       <span class="eyebrow">✦ COMMERCIAL & BULK PRICING</span>
-      <h2 style="font-family:'Playfair Display',Georgia,serif; margin:12px 0 8px; color:var(--color-heading);">Request Quotation</h2>
-      <p style="color:var(--color-muted); font-size:13.5px; margin-bottom:20px;">
+      <h2 style="font-family:'Playfair Display',Georgia,serif; margin:10px 0 6px; color:var(--color-heading); font-size:clamp(22px, 5.5vw, 28px);">Request Quotation</h2>
+      <p style="color:var(--color-muted); font-size:13px; margin-bottom:16px; line-height:1.5;">
         Share your product requirements and delivery destination. Our wholesale commercial desk responds within 24 hours with official B2B pricing.
       </p>
-      <form id="modal-quote-form" class="contact-form" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-        <input name="customerName" placeholder="Your Name / Contact Person *" required>
-        <input name="phone" type="tel" placeholder="Mobile / WhatsApp Number *" required>
-        <input name="companyName" placeholder="Company / Business Name (Optional)">
-        <input name="email" type="email" placeholder="Official Email Address">
+      <form id="modal-quote-form" class="contact-form">
+        <input name="customerName" placeholder="Your Name / Contact Person *" required autocomplete="name">
+        <input name="phone" type="tel" inputmode="tel" placeholder="Mobile / WhatsApp Number *" required autocomplete="tel">
+        <input name="companyName" placeholder="Company / Business Name (Optional)" autocomplete="organization">
+        <input name="email" type="email" inputmode="email" placeholder="Official Email Address" autocomplete="email">
         <input name="product" placeholder="Product Required (e.g. 5L Pressure Cooker)">
-        <input name="quantity" placeholder="Estimated Quantity (e.g. 50 pcs / 100 sets)">
+        <input name="quantity" inputmode="numeric" placeholder="Estimated Quantity (e.g. 50 pcs / 100 sets)">
         <textarea name="customizationNotes" placeholder="Delivery destination, customization needs (e.g. logo engraving, special gift packaging) *" required style="grid-column:1/-1;"></textarea>
         <div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <button type="submit" class="btn btn-primary" id="modal-quote-submit">Submit Quote Request ↗</button>
-          <a href="${SITE_CONFIG.whatsappLink}" target="_blank" class="whatsapp-chat-link" style="margin-top:0;">💬 Quote via WhatsApp</a>
+          <button type="submit" class="btn btn-primary" id="modal-quote-submit" style="flex:1; min-height:46px; justify-content:center;">Submit Quote Request ↗</button>
+          <a href="${SITE_CONFIG.whatsappLink}" target="_blank" class="whatsapp-chat-link" style="margin-top:0; flex:1; justify-content:center; min-height:46px;">💬 Quote via WhatsApp</a>
         </div>
       </form>
       <div class="form-status" id="modal-quote-status"></div>
@@ -177,7 +179,7 @@ function renderCards(target, items) {
   el.innerHTML = items
     .map(
       ([name, img, slug]) => {
-        const imgSrc = img ? (img.startsWith('/') || img.startsWith('http') ? img : '/' + img) : '/images/10-cookware.jpg';
+        const imgSrc = img ? (img.startsWith('/') || img.startsWith('http') ? img : '/' + img) : '/assets/categories/cat-cookware.png';
         return `
       <article class="category-card" data-category="${name}" style="overflow:hidden; min-width:0; display:flex; flex-direction:column;">
         <a href="${slug ? '/categories/' + slug : '/products'}" style="display:block;">
@@ -219,16 +221,20 @@ function enhanceHeader() {
     const dropdown = document.createElement('div');
     dropdown.className = 'nav-dropdown-menu';
     dropdown.innerHTML = `
-      <div style="font-size:11px; font-weight:800; color:var(--color-primary); padding:6px 14px 4px; text-transform:uppercase; letter-spacing:0.08em;">Browse Categories</div>
-      <a href="/categories"><img src="/images/10-cookware.jpg" alt="All"> All Categories ↗</a>
-      <a href="/categories/cookware"><img src="/images/10-cookware.jpg" alt="Cookware"> Stainless Steel Cookware</a>
-      <a href="/categories/pressure-cookers"><img src="/images/07-pressure-cooker.jpg" alt="Pressure Cookers"> Pressure Cookers</a>
+      <div style="font-size:11px; font-weight:800; color:var(--color-primary); padding:6px 14px 4px; text-transform:uppercase; letter-spacing:0.08em;">Browse Categories (12)</div>
+      <a href="/categories"><img src="/assets/categories/cat-cookware.png" alt="All"> All Categories ↗</a>
+      <a href="/categories/cookware"><img src="/assets/categories/cat-cookware.png" alt="Cookware"> Cookware</a>
       <a href="/categories/non-stick-cookware"><img src="/images/02-non-stick-cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
+      <a href="/categories/tri-ply-cookware"><img src="/images/07-pressure-cooker.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
       <a href="/categories/lpg-gas-stoves"><img src="/images/03-lpg-gas-stove.jpg" alt="Gas Stoves"> LPG Gas Stoves</a>
       <a href="/categories/mixer-grinders"><img src="/images/01-mixer-grinder.jpg" alt="Mixers"> Mixer & Grinders</a>
       <a href="/categories/electronic-appliances"><img src="/images/06-electronic-appliance.jpg" alt="Appliances"> Electronic Appliances</a>
-      <a href="/categories/dinner-sets"><img src="/images/04-dinner-set.jpg" alt="Dinner Sets"> Dinner Sets & Dining</a>
-      <a href="/categories/corporate-gifting"><img src="/images/08-corporate-gifting-boxes.jpg" alt="Bulk Gifting"> Bulk & Corporate Gifting</a>
+      <a href="/categories/dining-serving"><img src="/images/11-dining-serving.jpg" alt="Dining"> Dining & Serving</a>
+      <a href="/categories/dinner-sets"><img src="/assets/categories/cat-dinner-sets.png" alt="Dinner Sets"> Dinner Sets</a>
+      <a href="/categories/drinkware"><img src="/images/04-dinner-set.jpg" alt="Drinkware"> Drinkware</a>
+      <a href="/categories/combo-gift-sets"><img src="/images/05-combo-gift-set.jpg" alt="Combos"> Combo Gift Sets</a>
+      <a href="/categories/festival-gift-packs"><img src="/images/09-festival-gifting-mixer.jpg" alt="Festivals"> Festival Gift Packs</a>
+      <a href="/categories/value-series"><img src="/images/08-corporate-gifting-boxes.jpg" alt="Value"> Value Series</a>
     `;
     wrapper.appendChild(dropdown);
   }
@@ -275,25 +281,214 @@ document.addEventListener('click', e => {
   }
 });
 
-// Mobile Navigation Toggle
-const menuToggle = document.querySelector('.menu-toggle');
-if (menuToggle) {
-  menuToggle.addEventListener('click', function () {
-    const menu = document.querySelector('.nav-links');
-    const open = menu.classList.toggle('open');
-    this.setAttribute('aria-expanded', String(open));
-    this.textContent = open ? '✕' : '☰';
+// ==========================================================================
+// MOBILE APP DRAWER NAVIGATION (Independent Drawer - Zero Desktop Side-Effects)
+// ==========================================================================
+function initMobileDrawer() {
+  const menuToggle = document.querySelector('.menu-toggle');
+  const siteHeader = document.querySelector('.site-header .nav');
+
+  // Clean up any previously injected elements in .nav-links if present
+  document.querySelectorAll('.nav-links .nav-drawer-top, .nav-links .nav-drawer-contact-bar, .nav-links .nav-drawer-actions').forEach(el => el.remove());
+
+  // 1. Group mobile header actions (WhatsApp + Hamburger Menu)
+  let mobileActions = siteHeader ? siteHeader.querySelector('.mobile-header-actions') : null;
+  if (siteHeader && menuToggle && !mobileActions) {
+    mobileActions = document.createElement('div');
+    mobileActions.className = 'mobile-header-actions';
+    menuToggle.parentNode.insertBefore(mobileActions, menuToggle);
+
+    const waBtn = document.createElement('a');
+    waBtn.href = `${SITE_CONFIG.whatsappLink}?text=${encodeURIComponent('Hi KTECH, I am interested in your products and would like details.')}`;
+    waBtn.target = '_blank';
+    waBtn.rel = 'noopener noreferrer';
+    waBtn.className = 'nav-header-quick-wa';
+    waBtn.setAttribute('aria-label', 'Chat on WhatsApp');
+    waBtn.innerHTML = `
+      <svg viewBox="0 0 24 24">
+        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 18.06c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.03 8.03 0 0 1-1.24-4.29c0-4.47 3.64-8.11 8.12-8.11 2.17 0 4.21.85 5.74 2.38a8.08 8.08 0 0 1 2.38 5.73c-.01 4.47-3.65 8.05-8.21 8.05z"/>
+      </svg>
+    `;
+    mobileActions.appendChild(waBtn);
+    mobileActions.appendChild(menuToggle);
+  }
+
+  // 2. Create Drawer Backdrop if not present
+  let backdrop = document.getElementById('nav-drawer-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'nav-drawer-backdrop';
+    backdrop.className = 'nav-drawer-backdrop';
+    document.body.appendChild(backdrop);
+  }
+
+  // 3. Create Independent Mobile Drawer (Appended to body, NEVER touching .nav-links)
+  let drawer = document.getElementById('ktech-mobile-drawer');
+  if (!drawer) {
+    drawer = document.createElement('aside');
+    drawer.id = 'ktech-mobile-drawer';
+    drawer.className = 'ktech-mobile-drawer';
+    drawer.setAttribute('aria-label', 'Mobile Navigation Drawer');
+
+    const currentPath = window.location.pathname.toLowerCase();
+    const isHome = currentPath === '/' || currentPath === '/index.html' || currentPath === '';
+
+    drawer.innerHTML = `
+      <div class="nav-drawer-top">
+        <a href="/" style="display:flex; align-items:center; gap:8px;">
+          <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" style="height:30px; width:auto; object-fit:contain;">
+        </a>
+        <button class="nav-drawer-close" aria-label="Close navigation" type="button">✕</button>
+      </div>
+
+      <div class="nav-drawer-contact-bar">
+        <a href="tel:${SITE_CONFIG.phoneRaw}" class="drawer-call-btn">📞 Call Sales</a>
+        <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="drawer-wa-btn">💬 WhatsApp</a>
+      </div>
+
+      <div class="nav-drawer-links-wrap">
+        <a href="/" class="drawer-link ${isHome ? 'active' : ''}">Home</a>
+        <div class="drawer-accordion">
+          <a href="/categories" class="drawer-link ${currentPath.startsWith('/categories') ? 'active' : ''}" style="justify-content:space-between;">
+            <span>Categories</span>
+            <span class="drawer-acc-arrow" onclick="event.preventDefault(); event.stopPropagation(); this.closest('.drawer-accordion').classList.toggle('expanded');" style="padding:4px 8px; font-size:12px; color:var(--color-primary); cursor:pointer;">▼</span>
+          </a>
+          <div class="drawer-accordion-content">
+            <a href="/categories/cookware"><img src="/assets/categories/cat-cookware.png" alt="Cookware"> Cookware</a>
+            <a href="/categories/non-stick-cookware"><img src="/images/02-non-stick-cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
+            <a href="/categories/tri-ply-cookware"><img src="/images/07-pressure-cooker.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
+            <a href="/categories/lpg-gas-stoves"><img src="/images/03-lpg-gas-stove.jpg" alt="Stoves"> LPG Gas Stoves</a>
+            <a href="/categories/mixer-grinders"><img src="/images/01-mixer-grinder.jpg" alt="Mixers"> Mixer & Grinders</a>
+            <a href="/categories/electronic-appliances"><img src="/images/06-electronic-appliance.jpg" alt="Appliances"> Electronic Appliances</a>
+            <a href="/categories/dining-serving"><img src="/images/11-dining-serving.jpg" alt="Dining"> Dining & Serving</a>
+            <a href="/categories/dinner-sets"><img src="/assets/categories/cat-dinner-sets.png" alt="Dinner Sets"> Dinner Sets</a>
+            <a href="/categories/drinkware"><img src="/images/04-dinner-set.jpg" alt="Drinkware"> Drinkware</a>
+            <a href="/categories/combo-gift-sets"><img src="/images/05-combo-gift-set.jpg" alt="Combos"> Combo Gift Sets</a>
+            <a href="/categories/festival-gift-packs"><img src="/images/09-festival-gifting-mixer.jpg" alt="Festivals"> Festival Gift Packs</a>
+            <a href="/categories/value-series"><img src="/images/08-corporate-gifting-boxes.jpg" alt="Value"> Value Series</a>
+          </div>
+        </div>
+        <a href="/products" class="drawer-link ${currentPath.startsWith('/products') ? 'active' : ''}">All Products</a>
+        <a href="/bulk-solutions" class="drawer-link ${currentPath.includes('bulk') ? 'active' : ''}">Bulk Solutions</a>
+        <a href="/our-stores" class="drawer-link ${currentPath.includes('stores') ? 'active' : ''}">Our Stores</a>
+        <a href="/about-us" class="drawer-link ${currentPath.includes('about') ? 'active' : ''}">About Us</a>
+        <a href="/blogs" class="drawer-link ${currentPath.includes('blog') ? 'active' : ''}">Blogs & Guides</a>
+        <a href="/contact" class="drawer-link ${currentPath.includes('contact') ? 'active' : ''}">Contact Us</a>
+      </div>
+
+      <div class="nav-drawer-actions">
+        <button type="button" class="btn btn-outline btn-small" onclick="closeDrawer(); openQuoteModal('Catalogue Request');">Request Catalogue ↗</button>
+        <button type="button" class="btn btn-primary btn-small" onclick="closeDrawer(); openQuoteModal('Bulk Wholesale Enquiry');">Get Bulk Quote ↗</button>
+        <div style="font-size:11.5px; color:var(--color-muted); text-align:center; margin-top:4px;">
+          Coimbatore Factory & Pan-India Hub Dispatch
+        </div>
+      </div>
+    `;
+    document.body.appendChild(drawer);
+  }
+
+  window.openDrawer = function() {
+    drawer.classList.add('open');
+    backdrop.classList.add('active');
+    document.body.classList.add('mobile-nav-locked');
+    if (menuToggle) {
+      menuToggle.setAttribute('aria-expanded', 'true');
+      menuToggle.textContent = '✕';
+    }
+  };
+
+  window.closeDrawer = function() {
+    drawer.classList.remove('open');
+    backdrop.classList.remove('active');
+    document.body.classList.remove('mobile-nav-locked');
+    if (menuToggle) {
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.textContent = '☰';
+    }
+  };
+
+  if (menuToggle) {
+    menuToggle.onclick = function(e) {
+      e.stopPropagation();
+      if (drawer.classList.contains('open')) {
+        closeDrawer();
+      } else {
+        openDrawer();
+      }
+    };
+  }
+
+  const closeBtn = drawer.querySelector('.nav-drawer-close');
+  if (closeBtn) closeBtn.onclick = closeDrawer;
+  backdrop.onclick = closeDrawer;
+
+  // Close when clicking normal links inside drawer
+  drawer.querySelectorAll('a.drawer-link').forEach(a => {
+    a.addEventListener('click', () => {
+      closeDrawer();
+    });
   });
 }
 
-document.querySelectorAll('.nav-links a').forEach(a => {
-  a.addEventListener('click', () => {
-    document.querySelector('.nav-links')?.classList.remove('open');
-    document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
-    const mt = document.querySelector('.menu-toggle');
-    if (mt) mt.textContent = '☰';
-  });
-});
+// ==========================================================================
+// MOBILE STICKY BOTTOM ACTION BAR
+// ==========================================================================
+function initMobileBottomBar() {
+  if (document.getElementById('mobile-bottom-bar')) return;
+
+  const path = window.location.pathname.toLowerCase();
+  const isProductDetail = (path.includes('/products/') && path !== '/products' && path !== '/products.html') || window.location.href.includes('product-detail.html');
+
+  const bar = document.createElement('nav');
+  bar.id = 'mobile-bottom-bar';
+  bar.className = 'mobile-bottom-bar' + (isProductDetail ? ' product-action-bar' : '');
+  bar.setAttribute('aria-label', 'Mobile Bottom Navigation');
+
+  if (isProductDetail) {
+    // Specialized Product Detail Sticky Action Bar
+    const prodTitle = document.getElementById('prod-title')?.textContent?.trim() || 'KTECH Appliance';
+    bar.innerHTML = `
+      <a href="${SITE_CONFIG.whatsappLink}?text=${encodeURIComponent('Hi KTECH, I am interested in getting pricing and specs for: ' + prodTitle)}" target="_blank" rel="noopener noreferrer" class="btn-mobile-wa" id="m-bar-wa-prod">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 18.06c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.03 8.03 0 0 1-1.24-4.29c0-4.47 3.64-8.11 8.12-8.11 2.17 0 4.21.85 5.74 2.38a8.08 8.08 0 0 1 2.38 5.73c-.01 4.47-3.65 8.05-8.21 8.05z"/></svg>
+        <span>WhatsApp</span>
+      </a>
+      <button type="button" class="btn-mobile-quote" onclick="openQuoteModal(document.getElementById('prod-title')?.textContent?.trim() || '')">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:currentColor;"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        <span>Request Quote ↗</span>
+      </button>
+    `;
+  } else {
+    // Standard Mobile Bottom Navigation Bar
+    const isHome = path === '/' || path === '/index.html' || path === '';
+    const isCategories = path.startsWith('/categories');
+    const isProducts = path.startsWith('/products');
+
+    bar.innerHTML = `
+      <a href="/" class="m-bar-item ${isHome ? 'active' : ''}">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="/categories" class="m-bar-item ${isCategories ? 'active' : ''}">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/><circle cx="2" cy="7" r="1.5"/><circle cx="2" cy="12" r="1.5"/><circle cx="2" cy="17" r="1.5"/></svg>
+        <span>Categories</span>
+      </a>
+      <a href="/products" class="m-bar-item ${isProducts ? 'active' : ''}">
+        <svg viewBox="0 0 24 24"><path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12z"/></svg>
+        <span>Products</span>
+      </a>
+      <a href="${SITE_CONFIG.whatsappLink}?text=${encodeURIComponent('Hi KTECH, I am interested in your home and kitchen appliances.')}" target="_blank" rel="noopener noreferrer" class="m-bar-item m-bar-wa">
+        <svg viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 18.06c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.03 8.03 0 0 1-1.24-4.29c0-4.47 3.64-8.11 8.12-8.11 2.17 0 4.21.85 5.74 2.38a8.08 8.08 0 0 1 2.38 5.73c-.01 4.47-3.65 8.05-8.21 8.05z"/></svg>
+        <span>WhatsApp</span>
+      </a>
+      <button type="button" class="m-bar-item m-bar-quote" onclick="openQuoteModal('Mobile Quick Action')">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        <span>Quote</span>
+      </button>
+    `;
+  }
+
+  document.body.appendChild(bar);
+}
 
 // Render Unified Footer
 const footer = document.getElementById('site-footer');
@@ -304,7 +499,7 @@ if (footer) {
         <div class="footer-grid">
           <div>
             <a class="logo" href="/" aria-label="KTECH Home Appliances">
-              <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img footer-logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;object-fit:contain!important;" height="32">
+              <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img footer-logo-img" style="height:36px!important;max-height:38px!important;width:auto!important;object-fit:contain!important;" height="36">
             </a>
             <p>Quality kitchenware, home appliances and corporate gifting solutions for modern homes, retailers and businesses.</p>
             <div class="contact-details" style="margin-top:15px; font-size:13px; line-height:1.7;">
@@ -476,14 +671,115 @@ if (contactForm) {
   });
 }
 
+// ==========================================================================
+// DYNAMIC RUNNING NUMBERS ON SCROLL (IntersectionObserver Counter)
+// ==========================================================================
+function initScrollCounters() {
+  const metricContainers = document.querySelectorAll('.metrics, .client-metrics');
+  if (!metricContainers.length) return;
+
+  function parseCounterMeta(el) {
+    if (el._counterMeta) return el._counterMeta;
+
+    const hasExplicit = el.hasAttribute('data-target');
+    let target = 0;
+    let suffix = '+';
+    let hasComma = false;
+
+    if (hasExplicit) {
+      target = parseFloat(el.getAttribute('data-target')) || 0;
+      suffix = el.getAttribute('data-suffix') !== null ? el.getAttribute('data-suffix') : '+';
+      hasComma = el.getAttribute('data-format') === 'comma' || target >= 1000;
+    } else {
+      const raw = el.textContent.trim().replace(/\s+/g, '');
+      hasComma = raw.includes(',');
+      const match = raw.match(/^([\d,.]+)(.*)$/);
+      if (match) {
+        target = parseFloat(match[1].replace(/,/g, '')) || 0;
+        suffix = match[2] || '';
+      } else {
+        target = parseFloat(raw) || 0;
+      }
+    }
+
+    el._counterMeta = { target, suffix, hasComma };
+    return el._counterMeta;
+  }
+
+  function animateCounter(el) {
+    if (el._hasRun) return;
+    el._hasRun = true;
+
+    const meta = parseCounterMeta(el);
+    const startVal = 0;
+    const endVal = meta.target;
+    const duration = 1600; // 1.6 seconds smooth deceleration
+    let startTimestamp = null;
+
+    el.textContent = '0' + meta.suffix;
+
+    function update(timestamp) {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const elapsed = timestamp - startTimestamp;
+      const progress = Math.min(elapsed / duration, 1);
+
+      // Ease Out Cubic: fast acceleration, graceful deceleration
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const current = Math.floor(startVal + (endVal - startVal) * ease);
+
+      el.textContent = (meta.hasComma ? current.toLocaleString('en-IN') : current) + meta.suffix;
+
+      if (progress < 1) {
+        el._animFrame = requestAnimationFrame(update);
+      } else {
+        el.textContent = (meta.hasComma ? endVal.toLocaleString('en-IN') : endVal) + meta.suffix;
+        el._animFrame = null;
+      }
+    }
+
+    if (el._animFrame) cancelAnimationFrame(el._animFrame);
+    el._animFrame = requestAnimationFrame(update);
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const numbers = entry.target.querySelectorAll('strong');
+      if (entry.isIntersecting) {
+        numbers.forEach(el => animateCounter(el));
+      } else {
+        // Reset when scrolled out of view so it animates again when scrolling back
+        numbers.forEach(el => {
+          if (el._animFrame) {
+            cancelAnimationFrame(el._animFrame);
+            el._animFrame = null;
+          }
+          el._hasRun = false;
+        });
+      }
+    });
+  }, {
+    threshold: 0.25,
+    rootMargin: '0px 0px -40px 0px'
+  });
+
+  metricContainers.forEach(container => observer.observe(container));
+}
+
 // Check URL hash for modal trigger
 if (window.location.hash === '#request-quote' || window.location.hash === '#quote') {
   setTimeout(() => openQuoteModal('Quick Quotation'), 300);
 }
 
-// Enhance Header when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', enhanceHeader);
-} else {
+// Initialize Mobile Experience & Header Enhancement
+function initMobileExperience() {
   enhanceHeader();
+  initMobileDrawer();
+  initMobileBottomBar();
+  initScrollCounters();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initMobileExperience);
+} else {
+  initMobileExperience();
 }

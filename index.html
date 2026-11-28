@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,7 +7,7 @@
   <title>KTECH | Quality Kitchen Solutions</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=17">
 </head>
 <body>
   <div class="announcement">Quality kitchen solutions for everyday living · Retail & bulk orders welcome</div>
@@ -15,7 +15,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;max-width:110px!important;object-fit:contain!important;display:block!important;" height="32">
+        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -71,14 +71,111 @@
           </div>
           <a class="btn btn-primary" href="/about-us">Discover Our Story ↗</a>
         </div>
-        <div class="about-art">
-          <img src="/assets/about-emblem.png" alt="KTECH Brand Emblem" class="about-brand-emblem">
+                <div class="about-emblem-showcase" aria-label="KTECH Home Appliances Brand Showcase">
+          <div class="emblem-stage">
+            <!-- Ambient Radial Glow -->
+            <div class="emblem-ambient-glow" aria-hidden="true"></div>
+
+            <!-- Dynamic Outer Ring Layer - Clockwise Movement -->
+            <div class="dynamic-outer-ring-layer" aria-hidden="true">
+              <svg class="ring-svg-clockwise" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <!-- Premium Golden Gradient -->
+                  <linearGradient id="emblemGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FFF8D6" stop-opacity="1" />
+                    <stop offset="20%" stop-color="#E5BE53" stop-opacity="0.95" />
+                    <stop offset="45%" stop-color="#C69926" stop-opacity="0.45" />
+                    <stop offset="60%" stop-color="#FFE899" stop-opacity="1" />
+                    <stop offset="80%" stop-color="#D4AF37" stop-opacity="0.75" />
+                    <stop offset="100%" stop-color="#FFF8D6" stop-opacity="1" />
+                  </linearGradient>
+
+                  <!-- Mint / Cyan Accent Gradient -->
+                  <linearGradient id="emblemCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00C4B4" stop-opacity="0.9" />
+                    <stop offset="50%" stop-color="#008E7E" stop-opacity="0.2" />
+                    <stop offset="100%" stop-color="#25D366" stop-opacity="0.9" />
+                  </linearGradient>
+
+                  <!-- Soft Inner Aura Gradient -->
+                  <radialGradient id="discAuraGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+                    <stop offset="75%" stop-color="#F2FAF7" stop-opacity="0.95" />
+                    <stop offset="100%" stop-color="#DFF5ED" stop-opacity="0.4" />
+                  </radialGradient>
+
+                  <!-- Glow Filters -->
+                  <filter id="emblemGoldGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                  <filter id="flareGlow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="5" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                </defs>
+
+                <!-- Subtle Inner Disc Aura Fill -->
+                <circle cx="250" cy="250" r="185" fill="url(#discAuraGrad)" />
+
+                <!-- 1. Primary Dynamic Golden Ring with Clockwise Sweep -->
+                <circle cx="250" cy="250" r="185" stroke="url(#emblemGoldGrad)" stroke-width="3" filter="url(#emblemGoldGlow)" />
+
+                <!-- 2. Orbiting Golden Dash Rhythm Track -->
+                <circle cx="250" cy="250" r="185" stroke="#FFEAA7" stroke-width="2" stroke-dasharray="28 42 10 42" stroke-linecap="round" opacity="0.95" />
+
+                <!-- 3. Outer Concentric Mint / Cyan Halo Track -->
+                <circle cx="250" cy="250" r="204" stroke="url(#emblemCyanGrad)" stroke-width="1.5" stroke-dasharray="8 24 4 24" opacity="0.8" />
+
+                <!-- 4. Delicate Inner Golden Guide Ring -->
+                <circle cx="250" cy="250" r="168" stroke="#E5C158" stroke-width="1" stroke-dasharray="4 14" opacity="0.5" />
+
+                <!-- 5. Dynamic Orbiting Star Glints (Flares) along the clockwise perimeter -->
+                <!-- Flare 1: Primary Star (Top-Right ~ 45deg) -->
+                <g transform="translate(381, 119)">
+                  <circle cx="0" cy="0" r="5" fill="#FFFFFF" filter="url(#flareGlow)" />
+                  <path d="M 0 -14 L 3 -3 L 14 0 L 3 3 L 0 14 L -3 3 L -14 0 L -3 -3 Z" fill="#FFEAA7" opacity="0.95" />
+                  <circle cx="0" cy="0" r="2.5" fill="#FFFFFF" />
+                </g>
+
+                <!-- Flare 2: Secondary Star (Bottom-Left ~ 225deg) -->
+                <g transform="translate(119, 381)">
+                  <circle cx="0" cy="0" r="4.5" fill="#FFFFFF" filter="url(#flareGlow)" />
+                  <path d="M 0 -11 L 2.5 -2.5 L 11 0 L 2.5 2.5 L 0 11 L -2.5 2.5 L -11 0 L -2.5 -2.5 Z" fill="#FFEAA7" opacity="0.9" />
+                  <circle cx="0" cy="0" r="2" fill="#FFFFFF" />
+                </g>
+
+                <!-- Flare 3: Accent Spark (Top-Left ~ 315deg) -->
+                <g transform="translate(119, 119)">
+                  <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+                  <path d="M 0 -8 L 1.8 -1.8 L 8 0 L 1.8 1.8 L 0 8 L -1.8 1.8 L -8 0 L -1.8 -1.8 Z" fill="#FFEAA7" opacity="0.85" />
+                </g>
+
+                <!-- Flare 4: Accent Spark (Bottom-Right ~ 135deg) -->
+                <g transform="translate(381, 381)">
+                  <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+                  <path d="M 0 -8 L 1.8 -1.8 L 8 0 L 1.8 1.8 L 0 8 L -1.8 1.8 L -8 0 L -1.8 -1.8 Z" fill="#FFEAA7" opacity="0.85" />
+                </g>
+
+                <!-- Orbiting Luminous Golden Beads -->
+                <circle cx="250" cy="65" r="5" fill="#FFE082" filter="url(#emblemGoldGlow)" />
+                <circle cx="435" cy="250" r="4.5" fill="#FFFFFF" filter="url(#emblemGoldGlow)" />
+                <circle cx="250" cy="435" r="5" fill="#FFE082" filter="url(#emblemGoldGlow)" />
+                <circle cx="65" cy="250" r="4.5" fill="#FFFFFF" filter="url(#emblemGoldGlow)" />
+              </svg>
+            </div>
+
+            <!-- Center Logo Disc (Pristine, Stationary, Perfectly Upright & Centered) -->
+            <div class="emblem-center-disc">
+              <img src="/assets/ktech-logo-hires.png" alt="KTECH Home Appliances" class="center-brand-logo-img">
+            </div>
+          </div>
         </div>
       </div>
       <div class="container metrics">
-        <div><strong>10K+</strong><span>Happy Customers</span></div>
-        <div><strong>500+</strong><span>Products</span></div>
-        <div><strong>21+</strong><span>Years of Experience</span></div>
+        <div><strong data-target="10" data-suffix="K+">10K+</strong><span>Happy Customers</span></div>
+        <div><strong data-target="500" data-suffix="+">500+</strong><span>Products</span></div>
+        <div><strong data-target="21" data-suffix="+">21+</strong><span>Years of Experience</span></div>
       </div>
     </section>
 
@@ -147,9 +244,9 @@
           <div><img src="/assets/clients/client-prime.png" alt="Prime Business Solutions"></div>
         </div>
         <div class="metrics client-metrics">
-          <div><strong>500+</strong><span>Retail Buyers</span></div>
-          <div><strong>250+</strong><span>Corporate Clients</span></div>
-          <div><strong>10,000+</strong><span>Products Delivered</span></div>
+          <div><strong data-target="500" data-suffix="+">500+</strong><span>Retail Buyers</span></div>
+          <div><strong data-target="250" data-suffix="+">250+</strong><span>Corporate Clients</span></div>
+          <div><strong data-target="10000" data-suffix="+" data-format="comma">10,000+</strong><span>Products Delivered</span></div>
         </div>
         <div class="centered">
           <a class="btn btn-primary" href="/contact">Become a Business Partner ↗</a>
@@ -260,257 +357,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js"></script>
-</body>
-</html>
-  <header class="site-header">
-    <div class="container nav">
-      <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;max-width:110px!important;object-fit:contain!important;display:block!important;" height="32">
-      </a>
-      <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-      <nav class="nav-links" id="nav-links">
-        <a class="active" href="/">Home</a>
-        <a href="/categories">Categories</a>
-        <a href="/about-us">About Us</a>
-        <a href="/products">Products</a>
-        <a href="/bulk-solutions">Bulk Solutions</a>
-        <a href="/our-stores">Our Stores</a>
-        <a href="/blogs">Blogs</a>
-        <a href="/contact">Contact</a>
-      </nav>
-      <div class="nav-actions">
-        <a class="btn btn-outline btn-small" href="/request-quote">Request Catalogue</a>
-        <a class="btn btn-primary btn-small" href="/request-quote">Get Bulk Quote</a>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero section-waves">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <span class="eyebrow">✦ KTECH HOME APPLIANCES</span>
-          <h1>Quality Kitchen<br>Solutions for<br><em>Everyday Living</em></h1>
-          <p>Explore KTECH's range of kitchenware, home appliances and gifting products crafted for modern homes and businesses.</p>
-          <div class="button-row">
-            <a class="btn btn-primary" href="/products">Explore Products <span>↗</span></a>
-            <a class="btn btn-outline" href="/request-quote">Request Catalogue <span>↗</span></a>
-          </div>
-        </div>
-        <div class="hero-art">
-          <img src="/assets/hero-showcase.png" alt="KTECH cookware, appliances and kitchen products">
-        </div>
-      </div>
-      <div class="container stat-strip">
-        <div>✧ <strong>500+</strong><small>Products</small></div>
-        <div>♧ <strong>Retail & Bulk</strong><small>Solutions</small></div>
-        <div>◇ <strong>Trusted Brand</strong><small>Quality you can count on</small></div>
-      </div>
-    </section>
-
-    <section id="about" class="section about">
-      <div class="container split">
-        <div>
-          <span class="eyebrow">ABOUT KTECH</span>
-          <h2>Quality Products.<br><em>Trusted Partnerships.</em></h2>
-          <p>KTECH is a trusted name in kitchenware and home appliances, serving individuals, corporations and businesses with a wide range of quality products and bulk solutions.</p>
-          <div class="feature-line">
-            <span>◈ Quality Assured</span>
-            <span>◈ Modern Range</span>
-            <span>◈ Bulk & Business Support</span>
-          </div>
-          <a class="btn btn-primary" href="/about-us">Discover Our Story ↗</a>
-        </div>
-        <div class="about-art">
-          <img src="/assets/about-emblem.png" alt="KTECH Brand Emblem" class="about-brand-emblem">
-        </div>
-      </div>
-      <div class="container metrics">
-        <div><strong>10K+</strong><span>Happy Customers</span></div>
-        <div><strong>500+</strong><span>Products</span></div>
-        <div><strong>21+</strong><span>Years of Experience</span></div>
-      </div>
-    </section>
-
-    <section class="section collections" id="collections">
-      <div class="container">
-        <div class="section-head centered">
-          <span class="eyebrow">OUR PRODUCT CATEGORIES</span>
-          <h2>Browse Our <em>Collections</em></h2>
-          <p>Find everyday essentials and premium kitchen products for every need.</p>
-        </div>
-        <div class="category-grid" id="home-categories"></div>
-      </div>
-    </section>
-
-    <section id="bulk" class="section bulk section-waves">
-      <div class="container split bulk-grid">
-        <div>
-          <span class="eyebrow">FOR BUSINESSES & INSTITUTIONS</span>
-          <h2>Bulk & Gifting<br><em>Solutions</em></h2>
-          <p>From corporate gifting and celebrations to hospitality and institutional requirements, KTECH helps you find the right products at the right scale.</p>
-          <a class="btn btn-primary" href="/bulk-solutions">Enquire for Bulk & Gifting ↗</a>
-        </div>
-        <div class="bulk-photo">
-          <img src="/images/08-corporate-gifting-boxes.jpg" alt="Bulk corporate gifting and cookware solutions">
-        </div>
-      </div>
-      <div class="container service-grid">
-        <article>
-          <img src="/images/10-cookware.jpg" alt="Wholesale & Bulk Supply" class="solution-card-img">
-          <h3>Wholesale & Bulk Supply</h3>
-          <p>Direct factory options and volume supply for retail partners.</p>
-        </article>
-        <article>
-          <img src="/images/08-corporate-gifting-boxes.jpg" alt="Corporate Gifting" class="solution-card-img">
-          <h3>Corporate Gifting</h3>
-          <p>Thoughtful executive cookware & appliance gifts for teams and clients.</p>
-        </article>
-        <article>
-          <img src="/images/05-combo-gift-set.jpg" alt="Wedding & Return Gifts" class="solution-card-img">
-          <h3>Wedding & Return Gifts</h3>
-          <p>Useful, memorable cookware sets and insulated casserole combos.</p>
-        </article>
-        <article>
-          <img src="/images/09-festival-gifting-mixer.jpg" alt="Festival & Gifting" class="solution-card-img">
-          <h3>Festival & Gifting</h3>
-          <p>Celebrate Diwali, Pongal & milestones with practical premium sets.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section customers">
-      <div class="container">
-        <div class="section-head centered">
-          <span class="eyebrow">TRUSTED BY OUR CUSTOMERS</span>
-          <h2>Our Valuable <em>Customers</em></h2>
-          <p>Building lasting relationships through products and service.</p>
-        </div>
-        <div class="client-grid">
-          <div><img src="/assets/clients/client-pothys.png" alt="Pothys"></div>
-          <div><img src="/assets/clients/client-theni-anandham.png" alt="Theni Anandham"></div>
-          <div><img src="/assets/clients/client-southern-retail.png" alt="Southern Retail Mart"></div>
-          <div><img src="/assets/clients/client-elite-corporate.png" alt="Elite Corporate Gifts"></div>
-          <div><img src="/assets/clients/client-greenleaf.png" alt="GreenLeaf Traders"></div>
-          <div><img src="/assets/clients/client-metro.png" alt="Metro Distributors"></div>
-          <div><img src="/assets/clients/client-sri-lakshmi.png" alt="Sri Lakshmi Stores"></div>
-          <div><img src="/assets/clients/client-prime.png" alt="Prime Business Solutions"></div>
-        </div>
-        <div class="metrics client-metrics">
-          <div><strong>500+</strong><span>Retail Buyers</span></div>
-          <div><strong>250+</strong><span>Corporate Clients</span></div>
-          <div><strong>10,000+</strong><span>Products Delivered</span></div>
-        </div>
-        <div class="centered">
-          <a class="btn btn-primary" href="/contact">Become a Business Partner ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <section id="stores" class="section stores section-waves">
-      <div class="container split">
-        <div>
-          <span class="eyebrow">OUR RETAIL STORES</span>
-          <h2>Visit Our<br><em>Retail Stores</em></h2>
-          <p>Explore our complete range of KTECH home and kitchen appliances at our retail outlets.</p>
-          <img class="store-img" src="/assets/storefront-facade.png" alt="KTECH retail store">
-        </div>
-        <div class="store-grid">
-          <article>
-            <span>01</span>
-            <h3>KTECH – Theni New Home</h3>
-            <p>Home & kitchen essentials</p>
-            <a href="/contact" class="enquire-card-link" data-item="Store: KTECH Theni New Home">Enquire ↗</a>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>KTECH – Paradise Appliances</h3>
-            <p>Appliances & accessories</p>
-            <a href="/contact" class="enquire-card-link" data-item="Store: KTECH Paradise Appliances">Enquire ↗</a>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>KTECH – KPS Home Appliances</h3>
-            <p>Kitchen & home products</p>
-            <a href="/contact" class="enquire-card-link" data-item="Store: KTECH KPS Home Appliances">Enquire ↗</a>
-          </article>
-          <article>
-            <span>04</span>
-            <h3>KTECH – Coimbatore Hub</h3>
-            <p>Factory dispatch & wholesale hub</p>
-            <a href="/contact" class="enquire-card-link" data-item="Store: KTECH Coimbatore Hub">Enquire ↗</a>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section testimonials">
-      <div class="container">
-        <div class="section-head centered">
-          <span class="eyebrow">CUSTOMER TESTIMONIALS</span>
-          <h2>Real Stories from <em>Our Customers</em></h2>
-          <p>Hear how our products and service make a difference.</p>
-        </div>
-        <div class="review-grid">
-          <article>
-            <div class="stars">★★★★★</div>
-            <p>“Great variety of kitchen essentials and helpful service. A pleasant experience throughout.”</p>
-            <strong>Retail Customer</strong>
-          </article>
-          <article class="featured-review">
-            <div class="stars">★★★★★</div>
-            <p>“We found useful products for our gifting needs and appreciated the responsive team.”</p>
-            <strong>Business Customer</strong>
-          </article>
-          <article>
-            <div class="stars">★★★★★</div>
-            <p>“Good options for everyday home needs. We enjoyed exploring the range.”</p>
-            <strong>Home Customer</strong>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="blogs" class="section blogs section-waves">
-      <div class="container split">
-        <div>
-          <span class="eyebrow">OUR BLOG</span>
-          <h2>Blogs &<br><em>Insights</em></h2>
-          <p>Explore helpful tips, kitchen inspiration and product insights to make everyday living easier.</p>
-          <a class="btn btn-primary" href="/blogs">Explore Blogs ↗</a>
-        </div>
-        <div class="blog-list">
-          <article>
-            <img src="/images/07-pressure-cooker.jpg" alt="Cookware buying tips">
-            <div>
-              <span class="eyebrow">BUYING GUIDE</span>
-              <h3>How to Choose the Right Pressure Cooker for Your Home</h3>
-              <a href="/blogs">Explore cookware ↗</a>
-            </div>
-          </article>
-          <article>
-            <img src="/images/08-corporate-gifting-boxes.jpg" alt="Kitchen gifting">
-            <div>
-              <span class="eyebrow">GIFTING IDEAS</span>
-              <h3>Best Kitchenware Gift Ideas for Corporate & Bulk Gifting</h3>
-              <a href="/bulk-solutions">Explore gifting ↗</a>
-            </div>
-          </article>
-          <article>
-            <img src="/images/03-lpg-gas-stove.jpg" alt="Gas stove guide">
-            <div>
-              <span class="eyebrow">PRODUCT GUIDE</span>
-              <h3>Easy Care Tips to Keep Your LPG Gas Stove Long Lasting</h3>
-              <a href="/blogs">Explore stoves ↗</a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div id="site-footer"></div>
-  <script src="/script.js"></script>
+  <script src="/script.js?v=17"></script>
+  
 </body>
 </html>

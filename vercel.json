@@ -12,6 +12,9 @@
     { "source": "/request-quote", "destination": "/quote.html" },
     { "source": "/privacy-policy", "destination": "/privacy.html" },
     { "source": "/terms-of-use", "destination": "/terms.html" },
-    { "source": "/products/:slug", "destination": "/product-detail.html" }
+    { "source": "/products/:slug", "destination": "/product-detail.html" },
+    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/categories.html" },
+    { "source": "/categories/:slug", "destination": "/categories.html" },
+    { "source": "/api/(.*)", "destination": "/server.js" }
   ]
 }

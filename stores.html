@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,13 +7,14 @@
   <title>Our Retail Stores & Factory Hub | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=17">
   <style>
     .store-card { background: #fff; border-radius: 20px; border: 1px solid var(--color-border); padding: 28px 25px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; justify-content: space-between; transition: transform .2s ease; }
     .store-card:hover { transform: translateY(-4px); }
     .store-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
     .badge-retail { background: #e8faf3; color: var(--color-primary); }
     .badge-hub { background: #fff3db; color: #b07800; border: 1px solid #ffd88a; }
+    @media(max-width: 600px) { .store-card { padding: 18px 14px; border-radius: 16px; } }
   </style>
 </head>
 <body>
@@ -22,7 +23,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:32px!important;max-height:32px!important;width:auto!important;max-width:110px!important;object-fit:contain!important;display:block!important;" height="32">
+        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -85,7 +86,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js"></script>
+  <script src="/script.js?v=17"></script>
   <script>
     // Load stores dynamically from SQLite
     async function loadStores() {

@@ -1,7 +1,7 @@
 /**
  * KTECH Home Appliances - Web Server & Dynamic Routing Engine
  * High-performance full-stack Node.js server powered by native SQLite
- * Runs locally on http://localhost:5001
+ * Runs locally on http://localhost:3000
  */
 
 const http = require('http');
@@ -11,7 +11,7 @@ const url = require('url');
 const db = require('./db');
 const seedDatabase = require('./seed');
 
-const PORT = parseInt(process.env.PORT, 10) || 5001;
+const PORT = parseInt(process.env.PORT, 10) || 3000;
 const BASE_DIR = __dirname;
 const DATA_DIR = path.join(BASE_DIR, 'data');
 
@@ -153,28 +153,103 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // Single Category with Products
-    if (pathname.startsWith('/api/categories/') && req.method === 'GET') {
-      const slug = pathname.replace('/api/categories/', '').trim();
+    // Subcategories List (supports ?category=)
+    if (pathname === '/api/subcategories' && req.method === 'GET') {
       try {
-        const category = db.prepare('SELECT * FROM categories WHERE slug = ? OR id = ?').get(slug, slug);
-        if (!category) {
-          return sendJson(res, 404, { success: false, error: 'Category not found' });
+        let sql = `
+          SELECT s.*, c.name as category_name, c.slug as category_slug, COUNT(p.id) as product_count
+          FROM subcategories s
+          LEFT JOIN categories c ON s.category_id = c.id
+          LEFT JOIN products p ON p.subcategory_id = s.id
+        `;
+        const params = [];
+        if (query.category) {
+          sql += ` WHERE (s.category_id = ? OR c.slug = ?)`;
+          params.push(query.category, query.category);
         }
-        const products = db.prepare("SELECT * FROM products WHERE category_id = ? AND status = 'published' ORDER BY featured DESC, name ASC").all(category.id);
-        return sendJson(res, 200, { success: true, category, products });
+        sql += ` GROUP BY s.id ORDER BY s.order_num ASC`;
+
+        const subcategories = db.prepare(sql).all(...params);
+        return sendJson(res, 200, { success: true, count: subcategories.length, subcategories });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
       }
     }
 
-    // Products List (supports ?category=, ?search=, ?featured=1)
+    // Single Category with Subcategories & Products, OR Nested Subcategory (/api/categories/:catSlug/:subcatSlug)
+    if (pathname.startsWith('/api/categories/') && req.method === 'GET') {
+      const rest = pathname.replace('/api/categories/', '').trim();
+      const parts = rest.split('/').filter(Boolean);
+
+      try {
+        if (parts.length === 2) {
+          // Subcategory route: /api/categories/:catSlug/:subcatSlug
+          const [catSlug, subcatSlug] = parts;
+          const category = db.prepare('SELECT * FROM categories WHERE slug = ? OR id = ?').get(catSlug, catSlug);
+          if (!category) {
+            return sendJson(res, 404, { success: false, error: 'Category not found' });
+          }
+          const subcategory = db.prepare(`
+            SELECT s.*, c.name as category_name, c.slug as category_slug
+            FROM subcategories s
+            JOIN categories c ON s.category_id = c.id
+            WHERE (s.slug = ? OR s.id = ?) AND s.category_id = ?
+          `).get(subcatSlug, subcatSlug, category.id);
+
+          if (!subcategory) {
+            return sendJson(res, 404, { success: false, error: 'Subcategory not found' });
+          }
+
+          const products = db.prepare(`
+            SELECT p.*, c.name as category_name, c.slug as category_slug, s.name as subcategory_name, s.slug as subcategory_slug
+            FROM products p
+            LEFT JOIN categories c ON p.category_id = c.id
+            LEFT JOIN subcategories s ON p.subcategory_id = s.id
+            WHERE p.subcategory_id = ? AND p.status = 'published'
+            ORDER BY p.featured DESC, p.name ASC
+          `).all(subcategory.id);
+
+          return sendJson(res, 200, { success: true, category, subcategory, products });
+        } else {
+          // Category route: /api/categories/:catSlug
+          const slug = parts[0];
+          const category = db.prepare('SELECT * FROM categories WHERE slug = ? OR id = ?').get(slug, slug);
+          if (!category) {
+            return sendJson(res, 404, { success: false, error: 'Category not found' });
+          }
+          const subcategories = db.prepare(`
+            SELECT s.*, COUNT(p.id) as product_count
+            FROM subcategories s
+            LEFT JOIN products p ON p.subcategory_id = s.id
+            WHERE s.category_id = ?
+            GROUP BY s.id
+            ORDER BY s.order_num ASC
+          `).all(category.id);
+
+          const products = db.prepare(`
+            SELECT p.*, c.name as category_name, c.slug as category_slug, s.name as subcategory_name, s.slug as subcategory_slug
+            FROM products p
+            LEFT JOIN categories c ON p.category_id = c.id
+            LEFT JOIN subcategories s ON p.subcategory_id = s.id
+            WHERE p.category_id = ? AND p.status = 'published'
+            ORDER BY p.featured DESC, p.name ASC
+          `).all(category.id);
+
+          return sendJson(res, 200, { success: true, category, subcategories, products });
+        }
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
+      }
+    }
+
+    // Products List (supports ?category=, ?subcategory=, ?search=, ?featured=1)
     if (pathname === '/api/products' && req.method === 'GET') {
       try {
         let sql = `
-          SELECT p.*, c.name as category_name, c.slug as category_slug
+          SELECT p.*, c.name as category_name, c.slug as category_slug, s.name as subcategory_name, s.slug as subcategory_slug
           FROM products p
           LEFT JOIN categories c ON p.category_id = c.id
+          LEFT JOIN subcategories s ON p.subcategory_id = s.id
           WHERE p.status = 'published'
         `;
         const params = [];
@@ -182,6 +257,11 @@ const server = http.createServer(async (req, res) => {
         if (query.category) {
           sql += ` AND (p.category_id = ? OR c.slug = ?)`;
           params.push(query.category, query.category);
+        }
+
+        if (query.subcategory) {
+          sql += ` AND (p.subcategory_id = ? OR s.slug = ?)`;
+          params.push(query.subcategory, query.subcategory);
         }
 
         if (query.featured) {
@@ -208,9 +288,10 @@ const server = http.createServer(async (req, res) => {
       const slug = pathname.replace('/api/products/', '').trim();
       try {
         const product = db.prepare(`
-          SELECT p.*, c.name as category_name, c.slug as category_slug
+          SELECT p.*, c.name as category_name, c.slug as category_slug, s.name as subcategory_name, s.slug as subcategory_slug
           FROM products p
           LEFT JOIN categories c ON p.category_id = c.id
+          LEFT JOIN subcategories s ON p.subcategory_id = s.id
           WHERE p.slug = ? OR p.id = ?
         `).get(slug, slug);
 
