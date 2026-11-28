@@ -9,12 +9,32 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 
-const DATA_DIR = path.join(__dirname, 'data');
+const BUNDLED_DATA_DIR = path.join(__dirname, 'data');
+const BUNDLED_DB_PATH = path.join(BUNDLED_DATA_DIR, 'ktech.db');
+
+function isDirWritable(dir) {
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+const isLocalWritable = !process.env.VERCEL && isDirWritable(BUNDLED_DATA_DIR);
+const DATA_DIR = isLocalWritable ? BUNDLED_DATA_DIR : '/tmp/ktech-data';
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
 const DB_PATH = path.join(DATA_DIR, 'ktech.db');
+if (!isLocalWritable && !fs.existsSync(DB_PATH) && fs.existsSync(BUNDLED_DB_PATH)) {
+  fs.copyFileSync(BUNDLED_DB_PATH, DB_PATH);
+}
+
 const db = new DatabaseSync(DB_PATH);
 
 // Pragmas for performance and data integrity

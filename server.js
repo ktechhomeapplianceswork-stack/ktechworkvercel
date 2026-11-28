@@ -21,6 +21,17 @@ const {
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const BASE_DIR = __dirname;
+const WRITABLE_IMG_BASE = (() => {
+  try {
+    if (!process.env.VERCEL) {
+      fs.accessSync(BASE_DIR, fs.constants.W_OK);
+      return BASE_DIR;
+    }
+  } catch (_) {}
+  const tmpBase = '/tmp/ktech-storage';
+  if (!fs.existsSync(tmpBase)) fs.mkdirSync(tmpBase, { recursive: true });
+  return tmpBase;
+})();
 const AUTH_SECRET = process.env.KTECH_AUTH_SECRET || crypto.createHash('sha256').update(BASE_DIR + '-ktech-admin-secret-v1').digest('hex');
 
 // Ensure database is populated on start
@@ -709,7 +720,7 @@ const server = http.createServer(async (req, res) => {
         let mainImageWeb = '';
         if (data.imageUpload && typeof data.imageUpload === 'string') {
           mainImageWeb = saveProductUploadedImage({
-            baseDir: BASE_DIR,
+            baseDir: WRITABLE_IMG_BASE,
             categoryName: category.name,
             productName: name,
             dataUrlOrBase64: data.imageUpload,
@@ -718,8 +729,14 @@ const server = http.createServer(async (req, res) => {
         } else {
           // Use explicitly provided path or category cover image, synced directly into product folder named Product_name.ext
           const seedSource = (data.image && String(data.image).trim()) || category.image || '/Images/categories/Cookware.png';
+          const sourceDisk = resolveWebToDisk(BASE_DIR, seedSource);
+          if (WRITABLE_IMG_BASE !== BASE_DIR && sourceDisk && fs.existsSync(sourceDisk)) {
+            const tmpCopy = resolveWebToDisk(WRITABLE_IMG_BASE, seedSource);
+            fs.mkdirSync(path.dirname(tmpCopy), { recursive: true });
+            fs.copyFileSync(sourceDisk, tmpCopy);
+          }
           const synced = syncProductImages({
-            baseDir: BASE_DIR,
+            baseDir: WRITABLE_IMG_BASE,
             targetCategoryName: category.name,
             targetProductName: name,
             currentImage: seedSource,
@@ -735,7 +752,7 @@ const server = http.createServer(async (req, res) => {
           data.galleryUploads.forEach((b64, idx) => {
             if (b64 && typeof b64 === 'string') {
               const gPath = saveProductUploadedImage({
-                baseDir: BASE_DIR,
+                baseDir: WRITABLE_IMG_BASE,
                 categoryName: category.name,
                 productName: name,
                 dataUrlOrBase64: b64,
@@ -848,16 +865,16 @@ const server = http.createServer(async (req, res) => {
         const hasNewMainUpload = Boolean(data.imageUpload && typeof data.imageUpload === 'string');
 
         if (hasNewMainUpload) {
-          // Delete old main image inside product folder if its filename/folder differs
-          const oldMainDisk = resolveWebToDisk(BASE_DIR, existing.image);
+          // Delete old main image inside writable product folder if its filename/folder differs
+          const oldMainDisk = resolveWebToDisk(WRITABLE_IMG_BASE, existing.image);
           newMainImage = saveProductUploadedImage({
-            baseDir: BASE_DIR,
+            baseDir: WRITABLE_IMG_BASE,
             categoryName: category.name,
             productName: finalName,
             dataUrlOrBase64: data.imageUpload,
             index: 0
           });
-          const newMainDisk = resolveWebToDisk(BASE_DIR, newMainImage);
+          const newMainDisk = resolveWebToDisk(WRITABLE_IMG_BASE, newMainImage);
           if (
             oldMainDisk &&
             newMainDisk &&
@@ -871,9 +888,21 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
+        // If serverless /tmp is used and bundled image exists in read-only BASE_DIR, stage copy into WRITABLE_IMG_BASE first
+        if (WRITABLE_IMG_BASE !== BASE_DIR) {
+          [existing.image, ...keptGallery].filter(Boolean).forEach(rel => {
+            const bDisk = resolveWebToDisk(BASE_DIR, rel);
+            const tDisk = resolveWebToDisk(WRITABLE_IMG_BASE, rel);
+            if (bDisk && tDisk && fs.existsSync(bDisk) && !fs.existsSync(tDisk)) {
+              fs.mkdirSync(path.dirname(tDisk), { recursive: true });
+              fs.copyFileSync(bDisk, tDisk);
+            }
+          });
+        }
+
         // Sync existing/renamed main image + remaining gallery images into Images/<Category>/<Product Name>/<Product_name>[_N].<ext>
         const synced = syncProductImages({
-          baseDir: BASE_DIR,
+          baseDir: WRITABLE_IMG_BASE,
           targetCategoryName: category.name,
           targetProductName: finalName,
           currentImage: hasNewMainUpload ? newMainImage : existing.image,
@@ -889,7 +918,7 @@ const server = http.createServer(async (req, res) => {
           data.galleryUploads.forEach(b64 => {
             if (b64 && typeof b64 === 'string') {
               const gPath = saveProductUploadedImage({
-                baseDir: BASE_DIR,
+                baseDir: WRITABLE_IMG_BASE,
                 categoryName: category.name,
                 productName: finalName,
                 dataUrlOrBase64: b64,
@@ -963,7 +992,7 @@ const server = http.createServer(async (req, res) => {
 
         db.prepare('DELETE FROM products WHERE id = ?').run(productId);
         deleteProductImages({
-          baseDir: BASE_DIR,
+          baseDir: WRITABLE_IMG_BASE,
           categoryName: existing.category_name || 'Cookware',
           productName: existing.name,
           image: existing.image,
@@ -1032,7 +1061,7 @@ const server = http.createServer(async (req, res) => {
         let newImage = cat.image;
         if (data.imageUpload && typeof data.imageUpload === 'string') {
           newImage = saveCategoryUploadedImage({
-            baseDir: BASE_DIR,
+            baseDir: WRITABLE_IMG_BASE,
             categoryName: cat.name,
             dataUrlOrBase64: data.imageUpload
           });
@@ -1417,12 +1446,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   const safePath = path.normalize(decodeURIComponent(pathname)).replace(/^(\.\.[\/\\])+/, '');
-  const filePath = path.join(BASE_DIR, safePath);
+  let filePath = path.join(BASE_DIR, safePath);
 
   if (!filePath.startsWith(BASE_DIR)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('403 Forbidden');
     return;
+  }
+
+  // Fallback to runtime /tmp/ktech-storage when running on serverless read-only FS
+  if (!fs.existsSync(filePath) && WRITABLE_IMG_BASE !== BASE_DIR) {
+    const tmpCandidate = path.join(WRITABLE_IMG_BASE, safePath);
+    if (tmpCandidate.startsWith(WRITABLE_IMG_BASE) && fs.existsSync(tmpCandidate)) {
+      filePath = tmpCandidate;
+    }
   }
 
   fs.stat(filePath, (err, stats) => {

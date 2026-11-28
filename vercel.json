@@ -1,29 +1,29 @@
 {
   "cleanUrls": true,
   "functions": {
-    "server.js": {
-      "includeFiles": "{*.html,styles.css,script.js,image-helper.js,db.js,seed.js,favicon.ico,Images/**,data/**,api/**}"
+    "api/index.js": {
+      "includeFiles": "{*.html,styles.css,script.js,image-helper.js,db.js,seed.js,server.js,favicon.ico,Images/**,data/**,api/**}"
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/server.js" },
-    { "source": "/about-us", "destination": "/server.js" },
-    { "source": "/bulk-solutions", "destination": "/server.js" },
-    { "source": "/our-stores", "destination": "/server.js" },
-    { "source": "/blogs", "destination": "/server.js" },
-    { "source": "/contact", "destination": "/server.js" },
-    { "source": "/request-quote", "destination": "/server.js" },
-    { "source": "/enquire", "destination": "/server.js" },
-    { "source": "/privacy-policy", "destination": "/server.js" },
-    { "source": "/terms-of-use", "destination": "/server.js" },
-    { "source": "/admin", "destination": "/server.js" },
-    { "source": "/products", "destination": "/server.js" },
-    { "source": "/products/:slug", "destination": "/server.js" },
-    { "source": "/categories", "destination": "/server.js" },
-    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/server.js" },
-    { "source": "/categories/:slug", "destination": "/server.js" },
-    { "source": "/sitemap.xml", "destination": "/server.js" },
-    { "source": "/robots.txt", "destination": "/server.js" },
-    { "source": "/api/(.*)", "destination": "/server.js" }
+    { "source": "/", "destination": "/api/index.js" },
+    { "source": "/about-us", "destination": "/api/index.js" },
+    { "source": "/bulk-solutions", "destination": "/api/index.js" },
+    { "source": "/our-stores", "destination": "/api/index.js" },
+    { "source": "/blogs", "destination": "/api/index.js" },
+    { "source": "/contact", "destination": "/api/index.js" },
+    { "source": "/request-quote", "destination": "/api/index.js" },
+    { "source": "/enquire", "destination": "/api/index.js" },
+    { "source": "/privacy-policy", "destination": "/api/index.js" },
+    { "source": "/terms-of-use", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/products", "destination": "/api/index.js" },
+    { "source": "/products/:slug", "destination": "/api/index.js" },
+    { "source": "/categories", "destination": "/api/index.js" },
+    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/api/index.js" },
+    { "source": "/categories/:slug", "destination": "/api/index.js" },
+    { "source": "/sitemap.xml", "destination": "/api/index.js" },
+    { "source": "/robots.txt", "destination": "/api/index.js" },
+    { "source": "/api/(.*)", "destination": "/api/index.js" }
   ]
 }
