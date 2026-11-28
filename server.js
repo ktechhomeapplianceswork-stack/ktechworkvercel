@@ -178,28 +178,7 @@ function encodeWebPath(p) {
 }
 
 function syncStaticApiFallbacks() {
-  try {
-    const categories = db.prepare(`
-      SELECT c.*, COUNT(p.id) as product_count
-      FROM categories c
-      LEFT JOIN products p ON p.category_id = c.id
-      GROUP BY c.id
-      ORDER BY c.order_num ASC
-    `).all();
-    fs.writeFileSync(path.join(BASE_DIR, 'api/categories.json'), JSON.stringify({ success: true, count: categories.length, categories }, null, 2));
-
-    const products = db.prepare(`
-      SELECT p.*, c.name as category_name, c.slug as category_slug, s.name as subcategory_name, s.slug as subcategory_slug
-      FROM products p
-      LEFT JOIN categories c ON p.category_id = c.id
-      LEFT JOIN subcategories s ON p.subcategory_id = s.id
-      WHERE p.status = 'published'
-      ORDER BY p.featured DESC, p.created_at DESC
-    `).all();
-    fs.writeFileSync(path.join(BASE_DIR, 'api/products.json'), JSON.stringify({ success: true, count: products.length, products }, null, 2));
-  } catch (err) {
-    console.warn('Static JSON sync skipped:', err.message);
-  }
+  // All API routes read dynamically from SQLite via /api/index.js
 }
 
 // ==========================================
