@@ -36,6 +36,8 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
@@ -43,8 +45,9 @@ body {
   color: var(--color-body);
   font: 16px/1.65 'DM Sans', Arial, sans-serif;
   background: #fff;
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
+  max-width: 100%;
 }
 
 body.mobile-nav-locked {
@@ -283,6 +286,8 @@ img {
 }
 
 .section-waves {
+  position: relative;
+  overflow: hidden;
   background: radial-gradient(ellipse at 100% 8%, #baf3e8 0, transparent 36%), radial-gradient(ellipse at 0% 90%, #d6f6e5 0, transparent 35%), linear-gradient(120deg, #f8fffd, #f3fff9)
 }
 
@@ -299,6 +304,8 @@ img {
 }
 
 .hero {
+  position: relative;
+  overflow: hidden;
   padding: 20px 0 10px;
 }
 
@@ -1141,13 +1148,17 @@ p {
     flex-direction: column;
     padding: 0;
     transform: translateX(105%);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
 
   .ktech-mobile-drawer.open {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
 
   /* Drawer Top Bar */
@@ -1340,6 +1351,15 @@ p {
     box-sizing: border-box !important;
   }
 
+  /* Mobile Decorative Waves Clipped Strictly */
+  .section-waves:after {
+    width: 260px !important;
+    height: 260px !important;
+    right: -130px !important;
+    top: -130px !important;
+    border-width: 36px !important;
+  }
+
   /* Section Padding */
   .section {
     padding: 28px 0 !important;
@@ -1513,7 +1533,11 @@ p {
   .split,
   .bulk-grid {
     grid-template-columns: 1fr !important;
-    gap: 16px !important;
+    gap: 14px !important;
+  }
+
+  .section.about .split {
+    gap: 8px !important;
   }
 
   /* Feature Line Pills */
@@ -1521,7 +1545,7 @@ p {
     display: flex !important;
     flex-wrap: wrap !important;
     gap: 6px !important;
-    margin: 10px 0 14px !important;
+    margin: 10px 0 12px !important;
   }
 
   .feature-line span {
@@ -1533,18 +1557,42 @@ p {
     color: var(--color-primary-dark) !important;
   }
 
-  /* About Brand Medallion (Compact & High Impact) */
+  /* About Brand Medallion (Compact, Crisp & Tight Spacing) */
   .about-emblem-showcase {
-    padding: 8px 0 !important;
-    margin: 4px auto !important;
+    padding: 0 !important;
+    margin: 6px auto 2px !important;
   }
 
   .emblem-stage {
-    width: 210px !important;
-    max-width: 210px !important;
-    height: 210px !important;
+    width: 190px !important;
+    max-width: 190px !important;
+    height: 190px !important;
     aspect-ratio: 1 / 1 !important;
     margin: 0 auto !important;
+  }
+
+  .emblem-ambient-glow {
+    inset: -4% !important;
+  }
+
+  .ring-svg-clockwise {
+    width: 116% !important;
+    height: 116% !important;
+  }
+
+  .emblem-center-disc {
+    width: 74% !important;
+    height: 74% !important;
+    padding: 12px !important;
+    box-shadow: 0 8px 26px rgba(0, 142, 126, 0.14), 0 0 0 1.5px rgba(212, 175, 55, 0.45) !important;
+  }
+
+  .center-brand-logo-img {
+    max-width: 118px !important;
+  }
+
+  .section.about .metrics {
+    margin-top: 8px !important;
   }
 
   /* Metrics Strip (About & Customers) */
@@ -1612,12 +1660,12 @@ p {
   .category-card h3 a {
     font-size: 12.5px !important;
     font-weight: 700 !important;
-    line-height: 1.3 !important;
+    line-height: 1.35 !important;
     display: -webkit-box !important;
     -webkit-line-clamp: 2 !important;
     -webkit-box-orient: vertical !important;
     overflow: hidden !important;
-    height: 32px !important;
+    height: 36px !important;
   }
 
   .category-card .enquire-card-link {
@@ -2033,7 +2081,7 @@ p {
 /* Extra Small Phones (<= 480px) */
 @media(max-width:480px) {
   .container {
-    width: calc(100% - 18px) !important;
+    width: calc(100% - 28px) !important;
   }
 
   .client-grid {
@@ -2432,6 +2480,8 @@ p {
 
 /* Inner Page Hero Banners */
 .page-hero {
+  position: relative;
+  overflow: hidden;
   padding: 36px 0 24px;
   background: radial-gradient(ellipse at 100% 0%, #baf3e8 0, transparent 40%), linear-gradient(135deg, #f8fffd, #f2fffa);
   border-bottom: 1px solid var(--color-border)
@@ -2713,28 +2763,28 @@ p {
 /* Mobile Responsiveness for Brand Emblem */
 @media(max-width: 768px) {
   .emblem-stage {
-    max-width: 330px;
+    max-width: 190px;
   }
   .emblem-center-disc {
-    width: 68%;
-    height: 68%;
+    width: 74%;
+    height: 74%;
     padding: 12px;
   }
   .center-brand-logo-img {
-    max-width: 185px;
+    max-width: 118px;
   }
 }
 
 @media(max-width: 480px) {
   .emblem-stage {
-    max-width: 290px;
+    max-width: 190px;
   }
   .emblem-center-disc {
-    width: 70%;
-    height: 70%;
+    width: 74%;
+    height: 74%;
     padding: 10px;
   }
   .center-brand-logo-img {
-    max-width: 165px;
+    max-width: 118px;
   }
 }
