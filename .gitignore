@@ -7,3 +7,6 @@ __pycache__/
 Thumbs.db
 
 .vercel
+
+data/*.db-wal
+data/*.db-shm

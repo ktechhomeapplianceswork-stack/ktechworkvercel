@@ -2,28 +2,28 @@
   "cleanUrls": true,
   "functions": {
     "api/index.js": {
-      "includeFiles": "{*.html,styles.css,script.js,image-helper.js,db.js,seed.js,server.js,favicon.ico,Images/**,data/**,api/**}"
+      "includeFiles": "{*.html,styles.css,script.js,image-helper.js,db.js,seed.js,server.js,favicon.ico,Images/**,data/**}"
     }
   },
   "rewrites": [
-    { "source": "/", "destination": "/api/index.js" },
-    { "source": "/about-us", "destination": "/api/index.js" },
-    { "source": "/bulk-solutions", "destination": "/api/index.js" },
-    { "source": "/our-stores", "destination": "/api/index.js" },
-    { "source": "/blogs", "destination": "/api/index.js" },
-    { "source": "/contact", "destination": "/api/index.js" },
-    { "source": "/request-quote", "destination": "/api/index.js" },
-    { "source": "/enquire", "destination": "/api/index.js" },
-    { "source": "/privacy-policy", "destination": "/api/index.js" },
-    { "source": "/terms-of-use", "destination": "/api/index.js" },
-    { "source": "/admin", "destination": "/api/index.js" },
-    { "source": "/products", "destination": "/api/index.js" },
-    { "source": "/products/:slug", "destination": "/api/index.js" },
-    { "source": "/categories", "destination": "/api/index.js" },
-    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/api/index.js" },
-    { "source": "/categories/:slug", "destination": "/api/index.js" },
-    { "source": "/sitemap.xml", "destination": "/api/index.js" },
-    { "source": "/robots.txt", "destination": "/api/index.js" },
-    { "source": "/api/(.*)", "destination": "/api/index.js" }
+    { "source": "/", "destination": "/api" },
+    { "source": "/about-us", "destination": "/api" },
+    { "source": "/bulk-solutions", "destination": "/api" },
+    { "source": "/our-stores", "destination": "/api" },
+    { "source": "/blogs", "destination": "/api" },
+    { "source": "/contact", "destination": "/api" },
+    { "source": "/request-quote", "destination": "/api" },
+    { "source": "/enquire", "destination": "/api" },
+    { "source": "/privacy-policy", "destination": "/api" },
+    { "source": "/terms-of-use", "destination": "/api" },
+    { "source": "/admin", "destination": "/api" },
+    { "source": "/products", "destination": "/api" },
+    { "source": "/products/:slug", "destination": "/api" },
+    { "source": "/categories", "destination": "/api" },
+    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/api" },
+    { "source": "/categories/:slug", "destination": "/api" },
+    { "source": "/sitemap.xml", "destination": "/api" },
+    { "source": "/robots.txt", "destination": "/api" },
+    { "source": "/api/(.*)", "destination": "/api" }
   ]
 }
