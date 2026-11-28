@@ -7,7 +7,7 @@
   <title>KTECH Administration & SEO Portal</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=19">
+  <link rel="stylesheet" href="/styles.css?v=32">
   <style>
     body { background: #f3f8f6; min-height: 100vh; }
 
@@ -572,7 +572,7 @@
                 <th>Product Image</th>
                 <th>Product &amp; Storage Folder</th>
                 <th>Listed Category</th>
-                <th>SKU</th>
+                <th>Price (₹)</th>
                 <th>SEO Health</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -710,12 +710,16 @@
               </select>
             </div>
             <div class="field-group">
-              <label for="pf-sku">SKU / Model Code</label>
-              <input id="pf-sku" type="text" placeholder="e.g. KT-TP-5L">
+              <label for="pf-price">Price (₹ INR) *</label>
+              <input id="pf-price" type="number" min="0" step="1" required placeholder="e.g. 2490">
             </div>
           </div>
 
           <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-sku">SKU / Model Code</label>
+              <input id="pf-sku" type="text" placeholder="e.g. KT-TP-5L">
+            </div>
             <div class="field-group">
               <label for="pf-status">Publish Status</label>
               <select id="pf-status">
@@ -723,6 +727,9 @@
                 <option value="draft">Draft (Hidden from Public)</option>
               </select>
             </div>
+          </div>
+
+          <div class="modal-grid-2">
             <div class="field-group">
               <label for="pf-featured">Featured on Storefront</label>
               <select id="pf-featured">
@@ -730,6 +737,7 @@
                 <option value="0">Standard Listing</option>
               </select>
             </div>
+            <div></div>
           </div>
         </div>
 
@@ -1120,7 +1128,10 @@
               <span class="badge badge-new">${esc(p.category_name || p.category_id)}</span>
               ${p.subcategory_name ? `<div style="font-size:11px; color:#555; margin-top:3px;">${esc(p.subcategory_name)}</div>` : ''}
             </td>
-            <td><code>${esc(p.sku || '-')}</code></td>
+            <td>
+              <strong style="color:var(--color-primary-dark); font-size:13.5px;">₹${Number(p.price || 0).toLocaleString('en-IN')}</strong>
+              <div style="font-size:10.5px; color:var(--color-muted);"><code>${esc(p.sku || '-')}</code></div>
+            </td>
             <td>
               <span class="badge ${seoCls}">SEO ${seoScore}/100</span>
             </td>
@@ -1252,6 +1263,7 @@
       document.getElementById('pf-name').value = p.name || '';
       document.getElementById('pf-category').value = p.category_id || '';
       populateSubcategorySelect(p.category_id || '', p.subcategory_id || '');
+      document.getElementById('pf-price').value = p.price !== undefined && p.price !== null ? p.price : 0;
       document.getElementById('pf-sku').value = p.sku || '';
       document.getElementById('pf-status').value = p.status || 'published';
       document.getElementById('pf-featured').value = String(p.featured ? 1 : 0);
@@ -1395,6 +1407,7 @@
         name: document.getElementById('pf-name').value.trim(),
         category_id: document.getElementById('pf-category').value,
         subcategory_id: document.getElementById('pf-subcategory').value || null,
+        price: Number(document.getElementById('pf-price').value || 0),
         sku: document.getElementById('pf-sku').value.trim(),
         status: document.getElementById('pf-status').value,
         featured: Number(document.getElementById('pf-featured').value),

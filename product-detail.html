@@ -6,10 +6,15 @@
   <title>Product Details | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=19">
+  <link rel="stylesheet" href="/styles.css?v=32">
   <style>
-    .product-detail-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 50px; align-items: start; }
-    .gallery-container { position: sticky; top: 90px; }
+    .product-detail-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 36px 50px; align-items: start; }
+    .gallery-container { position: static; min-width: 0; }
+    .product-info-panel { min-width: 0; }
+    .product-overview-section, .product-specs-section { min-width: 0; }
+    .product-overview-section h3, .product-specs-section h3 { font-size: 18px; color: var(--color-heading); margin: 0 0 12px; }
+    .overview-card-box { background: #fff; border-radius: 18px; border: 1px solid var(--color-border); padding: 22px 24px; box-shadow: var(--shadow-card); }
+    .overview-card-box p { font-size: 14.5px; color: var(--color-muted); line-height: 1.72; margin: 0; }
     .main-image-box { width: 100%; height: 420px; border-radius: 20px; border: 1px solid var(--color-border); background: #fff; padding: 20px; box-shadow: var(--shadow-card); display: flex; align-items: center; justify-content: center; cursor: zoom-in; position: relative; }
     .main-image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .main-image-box .zoom-hint { position: absolute; bottom: 14px; right: 14px; background: rgba(7,60,55,.8); color: #fff; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 20px; pointer-events: none; letter-spacing: 0.03em; }
@@ -27,21 +32,26 @@
     .feature-bullets { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 10px; }
     .feature-bullets li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--color-body); }
     .feature-bullets li:before { content: '✓'; color: var(--color-primary); font-weight: 800; }
-    .spec-table-box { background: #fff; border-radius: 18px; border: 1px solid var(--color-border); overflow: hidden; margin-top: 25px; box-shadow: var(--shadow-card); }
+    .spec-table-box { background: #fff; border-radius: 18px; border: 1px solid var(--color-border); overflow: hidden; margin-top: 0; box-shadow: var(--shadow-card); }
     .spec-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .spec-table tr:nth-child(even) { background: #f9fdfb; }
     .spec-table th, .spec-table td { padding: 12px 18px; text-align: left; border-bottom: 1px solid #eef5f2; }
     .spec-table th { width: 38%; color: var(--color-primary-dark); font-weight: 700; background: #f0f7f4; }
     .related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-top: 30px; }
-    @media(max-width: 860px) { .product-detail-layout { grid-template-columns: 1fr; } .gallery-container { position: static; } }
+    @media(max-width: 860px) { .product-detail-layout { grid-template-columns: 1fr; gap: 24px; } .gallery-container { position: static; } }
     @media(max-width: 768px) {
       .product-detail-layout { grid-template-columns: 1fr; gap: 20px; }
-      .gallery-container { position: static; }
+      .gallery-container { position: static; order: 1; }
+      .product-info-panel { order: 2; }
+      .product-overview-section { order: 3; }
+      .product-specs-section { order: 4; }
+      .overview-card-box { padding: 16px 18px; border-radius: 14px; }
       .main-image-box { height: 280px; padding: 12px; border-radius: 16px; }
       .thumbnail-row { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; gap: 8px; }
       .thumbnail-item { width: 62px; height: 62px; flex-shrink: 0; }
       .related-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
-      .button-row { display: none !important; }
+      .detail-actions-row { display: flex !important; flex-wrap: wrap; gap: 8px; margin-bottom: 20px !important; }
+      .detail-actions-row .btn, .detail-actions-row .whatsapp-chat-link { flex: 1; min-width: 140px; justify-content: center; }
     }
   </style>
 </head>
@@ -65,7 +75,6 @@
         <a href="/contact">Contact</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-outline btn-small" href="/request-quote">Request Catalogue</a>
         <a class="btn btn-primary btn-small" href="/request-quote">Get Bulk Quote</a>
       </div>
     </div>
@@ -84,7 +93,7 @@
         </div>
 
         <div class="product-detail-layout" id="product-detail-content">
-          <!-- Gallery on Left -->
+          <!-- Row 1 Left: Product Images Gallery -->
           <div class="gallery-container">
             <div class="main-image-box" onclick="openLightbox()">
               <img id="main-product-img" src="/Images/categories/Cookware.png" alt="Product Image">
@@ -93,40 +102,48 @@
             <div class="thumbnail-row" id="thumbnail-row"></div>
           </div>
 
-          <!-- Product Specifications on Right -->
-          <div>
+          <!-- Row 1 Right: Summary, Price, Quote Actions & Key Features -->
+          <div class="product-info-panel">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
               <span class="eyebrow" id="prod-category-badge">KTECH APPLIANCE</span>
               <span class="sku-badge" id="prod-sku">SKU: KT-000</span>
             </div>
-            <h1 id="prod-title" style="font-size:clamp(26px,3.2vw,38px); line-height:1.2; margin-bottom:14px; color:var(--color-heading);">
+            <h1 id="prod-title" style="font-size:clamp(26px,3.2vw,38px); line-height:1.2; margin-bottom:10px; color:var(--color-heading);">
               Loading product details...
             </h1>
+            <div style="display:inline-flex; align-items:baseline; gap:10px; margin-bottom:14px; padding:7px 14px; background:#effbf7; border:1px solid #c7ebe0; border-radius:12px;">
+              <strong id="prod-price" style="font-size:22px; color:var(--color-primary-dark); font-weight:800;">₹0</strong>
+              <span style="font-size:12px; color:var(--color-muted);">Unit Price · Bulk volume rates available</span>
+            </div>
             <p id="prod-short-desc" style="font-size:15.5px; color:var(--color-body); line-height:1.6; margin-bottom:20px;">
               Please wait while we load specifications from database.
             </p>
 
             <!-- Conversion Action Buttons -->
-            <div class="button-row" style="margin-bottom:30px;">
-              <button class="btn btn-primary" id="btn-request-quote">Request Quotation ↗</button>
-              <button class="btn btn-outline" id="btn-enquire-now">Enquire Now ↗</button>
+            <div class="button-row detail-actions-row" style="margin-bottom:26px;">
+              <button class="btn btn-primary" id="btn-add-to-quote">+ Add to Quote</button>
+              <button class="btn btn-outline" id="btn-request-quote">Request Bulk Quote ↗</button>
               <a href="https://wa.me/917708878603" target="_blank" class="whatsapp-chat-link" style="margin-top:0;">💬 Chat on WhatsApp</a>
             </div>
 
             <!-- Key Features -->
             <h3 style="font-size:18px; color:var(--color-heading); margin-bottom:10px;">Key Features</h3>
             <ul class="feature-bullets" id="prod-features"></ul>
+          </div>
 
-            <!-- Technical Specifications Table -->
-            <h3 style="font-size:18px; color:var(--color-heading); margin-top:30px; margin-bottom:10px;">Technical Specifications</h3>
+          <!-- Row 2 Left (below Product Images): Product Overview -->
+          <div class="product-overview-section">
+            <h3>Product Overview</h3>
+            <div class="overview-card-box">
+              <p id="prod-full-desc"></p>
+            </div>
+          </div>
+
+          <!-- Row 2 Right: Technical Specifications -->
+          <div class="product-specs-section">
+            <h3>Technical Specifications</h3>
             <div class="spec-table-box">
               <table class="spec-table" id="spec-table-body"></table>
-            </div>
-
-            <!-- Full Product Description -->
-            <div style="margin-top:30px;">
-              <h3 style="font-size:18px; color:var(--color-heading); margin-bottom:10px;">Product Overview</h3>
-              <p id="prod-full-desc" style="font-size:14px; color:var(--color-muted); line-height:1.7;"></p>
             </div>
           </div>
         </div>
@@ -151,7 +168,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=19"></script>
+  <script src="/script.js?v=32"></script>
   <script>
     // Extract slug from URL pathname (e.g. /products/ktech-750w-heavy-duty-mixer-grinder)
     const pathParts = window.location.pathname.split('/').filter(Boolean);
@@ -200,6 +217,7 @@
           `;
         }
         document.getElementById('prod-title').textContent = p.name;
+        document.getElementById('prod-price').textContent = window.formatPriceINR ? window.formatPriceINR(p.price) : ('₹' + Number(p.price || 0).toLocaleString('en-IN'));
         document.getElementById('prod-sku').textContent = `SKU: ${p.sku || 'KT-GEN'}`;
         document.getElementById('prod-category-badge').textContent = (p.category_name || 'KTECH').toUpperCase();
         document.getElementById('prod-short-desc').textContent = p.short_description || '';
@@ -239,9 +257,19 @@
           `).join('');
         }
 
-        // Wire Up Buttons
-        document.getElementById('btn-request-quote').onclick = () => openQuoteModal(p.name);
-        document.getElementById('btn-enquire-now').onclick = () => selectProductForEnquiry(p.name);
+        // Wire Up Buttons -> Separate Quote Cart & Right-Side Bulk Quote Sidebar
+        const addBtn = document.getElementById('btn-add-to-quote');
+        if (addBtn) {
+          addBtn.onclick = () => {
+            if (window.addProductToQuote) window.addProductToQuote(p, 1, true);
+          };
+        }
+        const bulkBtn = document.getElementById('btn-request-quote');
+        if (bulkBtn) {
+          bulkBtn.onclick = () => {
+            if (window.openQuoteSidebar) window.openQuoteSidebar('bulk-quote', p);
+          };
+        }
 
         // Update Mobile Bottom Bar
         const mobileWa = document.getElementById('m-bar-wa-prod');
@@ -252,17 +280,7 @@
         // Related Products
         const relatedGrid = document.getElementById('related-products-grid');
         if (data.related && data.related.length) {
-          relatedGrid.innerHTML = data.related.map(r => `
-            <article class="category-card">
-              <a href="/products/${r.slug}">
-                <img loading="lazy" src="${norm(r.image)}" alt="${r.name}">
-              </a>
-              <div class="card-bottom">
-                <h3><a href="/products/${r.slug}">${r.name}</a></h3>
-                <a href="#contact" onclick="event.preventDefault(); openQuoteModal('${r.name}')" class="enquire-card-link">Quote ↗</a>
-              </div>
-            </article>
-          `).join('');
+          relatedGrid.innerHTML = data.related.map(r => window.renderProductCardHtml(r)).join('');
         } else {
           relatedGrid.innerHTML = '<p style="color:var(--color-muted);">No additional products in this range.</p>';
         }

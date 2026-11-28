@@ -7,7 +7,7 @@
   <title>KTECH | Quality Kitchen Solutions</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=19">
+  <link rel="stylesheet" href="/styles.css?v=32">
 </head>
 <body>
   <div class="announcement">Quality kitchen solutions for everyday living · Retail & bulk orders welcome</div>
@@ -29,32 +29,42 @@
         <a href="/contact">Contact</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-outline btn-small" href="/request-quote">Request Catalogue</a>
         <a class="btn btn-primary btn-small" href="/request-quote">Get Bulk Quote</a>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="hero section-waves">
-      <div class="container hero-grid">
+    <section class="hero hero-banner">
+      <div class="hero-banner-media" aria-hidden="true">
+        <img src="/Images/Home/hero-banner.jpg" alt="" class="hero-bg-sharp">
+        <img src="/Images/Home/hero-banner.jpg" alt="" class="hero-bg-blur">
+        <div class="hero-bg-scrim"></div>
+      </div>
+
+      <div class="container hero-banner-inner">
         <div class="hero-copy">
           <span class="eyebrow">✦ KTECH HOME APPLIANCES</span>
           <h1>Quality Kitchen <br>Solutions for <br><em>Everyday Living</em></h1>
           <p>Explore KTECH's range of kitchenware, home appliances and gifting products crafted for modern homes and businesses.</p>
+          <div class="hero-trust-pills">
+            <span>✧ Premium Quality</span>
+            <span>◈ Direct Factory Pricing</span>
+            <span>♧ Pan-India Dispatch</span>
+          </div>
           <div class="button-row">
             <a class="btn btn-primary" href="/products">Explore Products <span>↗</span></a>
-            <a class="btn btn-outline" href="/request-quote">Request Catalogue <span>↗</span></a>
+            <a class="btn btn-outline hero-btn-glass" href="/request-quote">Request Catalogue <span>↗</span></a>
+          </div>
+          <div class="hero-mobile-card">
+            <img src="/Images/Home/hero-banner.jpg" alt="KTECH cookware, appliances and kitchen products">
+          </div>
+          <div class="hero-left-metrics">
+            <div><strong>500+</strong><span>Products</span></div>
+            <div><strong>10K+</strong><span>Happy Customers</span></div>
+            <div><strong>21+</strong><span>Years Experience</span></div>
           </div>
         </div>
-        <div class="hero-art">
-          <img src="/Images/Home/hero-showcase.png" alt="KTECH cookware, appliances and kitchen products">
-        </div>
-      </div>
-      <div class="container stat-strip">
-        <div>✧ <strong>500+</strong><small>Products</small></div>
-        <div>♧ <strong>Retail & Bulk</strong><small>Solutions</small></div>
-        <div>◇ <strong>Trusted Brand</strong><small>Quality you can count on</small></div>
       </div>
     </section>
 
@@ -71,41 +81,62 @@
           </div>
           <a class="btn btn-primary" href="/about-us">Discover Our Story ↗</a>
         </div>
-                <div class="about-emblem-showcase" aria-label="KTECH Home Appliances Brand Showcase">
+        <div class="about-emblem-showcase" aria-label="KTECH Home Appliances Brand Showcase">
           <div class="emblem-stage">
-            <!-- Ambient Radial Glow -->
+            <!-- Ambient Radial Teal Glow -->
             <div class="emblem-ambient-glow" aria-hidden="true"></div>
 
-            <!-- Dynamic Outer Ring Layer - Clockwise Movement -->
+            <!-- Expanding Subtle Teal Halo Pulse Ripples -->
+            <div class="emblem-pulse-ring" aria-hidden="true"></div>
+            <div class="emblem-pulse-ring emblem-pulse-ring-delayed" aria-hidden="true"></div>
+
+            <!-- Counter-Clockwise Outer Halo & Inner Guide Ring -->
+            <div class="dynamic-counter-ring-layer" aria-hidden="true">
+              <svg class="ring-svg-counter" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="emblemTealHaloGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#008E7E" stop-opacity="0.9" />
+                    <stop offset="50%" stop-color="#04B7AE" stop-opacity="0.3" />
+                    <stop offset="100%" stop-color="#5EEAD4" stop-opacity="0.9" />
+                  </linearGradient>
+                  <radialGradient id="discAuraGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+                    <stop offset="72%" stop-color="#F0FCF8" stop-opacity="0.95" />
+                    <stop offset="100%" stop-color="#CCFBF1" stop-opacity="0.45" />
+                  </radialGradient>
+                </defs>
+
+                <!-- Subtle Inner Disc Teal Aura Fill -->
+                <circle cx="250" cy="250" r="185" fill="url(#discAuraGrad)" />
+
+                <!-- Outer Concentric Teal Halo Track -->
+                <circle cx="250" cy="250" r="204" stroke="url(#emblemTealHaloGrad)" stroke-width="1.75" stroke-dasharray="10 22 4 22" stroke-linecap="round" opacity="0.85" />
+
+                <!-- Delicate Inner Teal Guide Ring -->
+                <circle cx="250" cy="250" r="168" stroke="#008E7E" stroke-width="1.25" stroke-dasharray="5 14" opacity="0.52" />
+
+                <!-- Subtle Counter-Orbiting Teal Beads -->
+                <circle cx="250" cy="46" r="3.5" fill="#04B7AE" opacity="0.85" />
+                <circle cx="250" cy="454" r="3.5" fill="#008E7E" opacity="0.85" />
+              </svg>
+            </div>
+
+            <!-- Primary Outer Ring Layer - Clockwise Movement -->
             <div class="dynamic-outer-ring-layer" aria-hidden="true">
               <svg class="ring-svg-clockwise" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <defs>
-                  <!-- Premium Golden Gradient -->
-                  <linearGradient id="emblemGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#FFF8D6" stop-opacity="1" />
-                    <stop offset="20%" stop-color="#E5BE53" stop-opacity="0.95" />
-                    <stop offset="45%" stop-color="#C69926" stop-opacity="0.45" />
-                    <stop offset="60%" stop-color="#FFE899" stop-opacity="1" />
-                    <stop offset="80%" stop-color="#D4AF37" stop-opacity="0.75" />
-                    <stop offset="100%" stop-color="#FFF8D6" stop-opacity="1" />
+                  <!-- Signature Brand Teal Gradient -->
+                  <linearGradient id="emblemTealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#99F6E4" stop-opacity="1" />
+                    <stop offset="22%" stop-color="#04B7AE" stop-opacity="0.98" />
+                    <stop offset="48%" stop-color="#008E7E" stop-opacity="0.65" />
+                    <stop offset="70%" stop-color="#2DD4BF" stop-opacity="1" />
+                    <stop offset="88%" stop-color="#0F766E" stop-opacity="0.88" />
+                    <stop offset="100%" stop-color="#CCFBF1" stop-opacity="1" />
                   </linearGradient>
 
-                  <!-- Mint / Cyan Accent Gradient -->
-                  <linearGradient id="emblemCyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#00C4B4" stop-opacity="0.9" />
-                    <stop offset="50%" stop-color="#008E7E" stop-opacity="0.2" />
-                    <stop offset="100%" stop-color="#25D366" stop-opacity="0.9" />
-                  </linearGradient>
-
-                  <!-- Soft Inner Aura Gradient -->
-                  <radialGradient id="discAuraGrad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
-                    <stop offset="75%" stop-color="#F2FAF7" stop-opacity="0.95" />
-                    <stop offset="100%" stop-color="#DFF5ED" stop-opacity="0.4" />
-                  </radialGradient>
-
-                  <!-- Glow Filters -->
-                  <filter id="emblemGoldGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <!-- Teal Glow Filters -->
+                  <filter id="emblemTealGlow" x="-30%" y="-30%" width="160%" height="160%">
                     <feGaussianBlur stdDeviation="4" result="blur" />
                     <feComposite in="SourceGraphic" in2="blur" operator="over" />
                   </filter>
@@ -115,53 +146,52 @@
                   </filter>
                 </defs>
 
-                <!-- Subtle Inner Disc Aura Fill -->
-                <circle cx="250" cy="250" r="185" fill="url(#discAuraGrad)" />
+                <!-- 1. Primary Dynamic Teal Ring with Clockwise Sweep -->
+                <circle cx="250" cy="250" r="185" stroke="url(#emblemTealGrad)" stroke-width="3.5" filter="url(#emblemTealGlow)" />
 
-                <!-- 1. Primary Dynamic Golden Ring with Clockwise Sweep -->
-                <circle cx="250" cy="250" r="185" stroke="url(#emblemGoldGrad)" stroke-width="3" filter="url(#emblemGoldGlow)" />
+                <!-- 2. Orbiting Aqua Dash Rhythm Track -->
+                <circle cx="250" cy="250" r="185" stroke="#5EEAD4" stroke-width="2" stroke-dasharray="28 42 10 42" stroke-linecap="round" opacity="0.92" />
 
-                <!-- 2. Orbiting Golden Dash Rhythm Track -->
-                <circle cx="250" cy="250" r="185" stroke="#FFEAA7" stroke-width="2" stroke-dasharray="28 42 10 42" stroke-linecap="round" opacity="0.95" />
-
-                <!-- 3. Outer Concentric Mint / Cyan Halo Track -->
-                <circle cx="250" cy="250" r="204" stroke="url(#emblemCyanGrad)" stroke-width="1.5" stroke-dasharray="8 24 4 24" opacity="0.8" />
-
-                <!-- 4. Delicate Inner Golden Guide Ring -->
-                <circle cx="250" cy="250" r="168" stroke="#E5C158" stroke-width="1" stroke-dasharray="4 14" opacity="0.5" />
-
-                <!-- 5. Dynamic Orbiting Star Glints (Flares) along the clockwise perimeter -->
+                <!-- 3. Dynamic Orbiting Teal Star Glints (Twinkling Flares) -->
                 <!-- Flare 1: Primary Star (Top-Right ~ 45deg) -->
                 <g transform="translate(381, 119)">
-                  <circle cx="0" cy="0" r="5" fill="#FFFFFF" filter="url(#flareGlow)" />
-                  <path d="M 0 -14 L 3 -3 L 14 0 L 3 3 L 0 14 L -3 3 L -14 0 L -3 -3 Z" fill="#FFEAA7" opacity="0.95" />
-                  <circle cx="0" cy="0" r="2.5" fill="#FFFFFF" />
+                  <g class="emblem-star-glint emblem-star-1">
+                    <circle cx="0" cy="0" r="5" fill="#CCFBF1" filter="url(#flareGlow)" />
+                    <path d="M 0 -14 L 3 -3 L 14 0 L 3 3 L 0 14 L -3 3 L -14 0 L -3 -3 Z" fill="#5EEAD4" opacity="0.96" />
+                    <circle cx="0" cy="0" r="2.5" fill="#FFFFFF" />
+                  </g>
                 </g>
 
                 <!-- Flare 2: Secondary Star (Bottom-Left ~ 225deg) -->
                 <g transform="translate(119, 381)">
-                  <circle cx="0" cy="0" r="4.5" fill="#FFFFFF" filter="url(#flareGlow)" />
-                  <path d="M 0 -11 L 2.5 -2.5 L 11 0 L 2.5 2.5 L 0 11 L -2.5 2.5 L -11 0 L -2.5 -2.5 Z" fill="#FFEAA7" opacity="0.9" />
-                  <circle cx="0" cy="0" r="2" fill="#FFFFFF" />
+                  <g class="emblem-star-glint emblem-star-2">
+                    <circle cx="0" cy="0" r="4.5" fill="#CCFBF1" filter="url(#flareGlow)" />
+                    <path d="M 0 -11 L 2.5 -2.5 L 11 0 L 2.5 2.5 L 0 11 L -2.5 2.5 L -11 0 L -2.5 -2.5 Z" fill="#2DD4BF" opacity="0.92" />
+                    <circle cx="0" cy="0" r="2" fill="#FFFFFF" />
+                  </g>
                 </g>
 
                 <!-- Flare 3: Accent Spark (Top-Left ~ 315deg) -->
                 <g transform="translate(119, 119)">
-                  <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
-                  <path d="M 0 -8 L 1.8 -1.8 L 8 0 L 1.8 1.8 L 0 8 L -1.8 1.8 L -8 0 L -1.8 -1.8 Z" fill="#FFEAA7" opacity="0.85" />
+                  <g class="emblem-star-glint emblem-star-3">
+                    <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+                    <path d="M 0 -8 L 1.8 -1.8 L 8 0 L 1.8 1.8 L 0 8 L -1.8 1.8 L -8 0 L -1.8 -1.8 Z" fill="#5EEAD4" opacity="0.88" />
+                  </g>
                 </g>
 
                 <!-- Flare 4: Accent Spark (Bottom-Right ~ 135deg) -->
                 <g transform="translate(381, 381)">
-                  <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
-                  <path d="M 0 -8 L 1.8 -1.8 L 8 0 L 1.8 1.8 L 0 8 L -1.8 1.8 L -8 0 L -1.8 -1.8 Z" fill="#FFEAA7" opacity="0.85" />
+                  <g class="emblem-star-glint emblem-star-4">
+                    <circle cx="0" cy="0" r="3.5" fill="#FFFFFF" />
+                    <path d="M 0 -8 L 1.8 -1.8 L 8 0 L 1.8 1.8 L 0 8 L -1.8 1.8 L -8 0 L -1.8 -1.8 Z" fill="#2DD4BF" opacity="0.88" />
+                  </g>
                 </g>
 
-                <!-- Orbiting Luminous Golden Beads -->
-                <circle cx="250" cy="65" r="5" fill="#FFE082" filter="url(#emblemGoldGlow)" />
-                <circle cx="435" cy="250" r="4.5" fill="#FFFFFF" filter="url(#emblemGoldGlow)" />
-                <circle cx="250" cy="435" r="5" fill="#FFE082" filter="url(#emblemGoldGlow)" />
-                <circle cx="65" cy="250" r="4.5" fill="#FFFFFF" filter="url(#emblemGoldGlow)" />
+                <!-- Orbiting Luminous Teal Beads -->
+                <circle cx="250" cy="65" r="5" fill="#2DD4BF" filter="url(#emblemTealGlow)" />
+                <circle cx="435" cy="250" r="4.5" fill="#CCFBF1" filter="url(#emblemTealGlow)" />
+                <circle cx="250" cy="435" r="5" fill="#04B7AE" filter="url(#emblemTealGlow)" />
+                <circle cx="65" cy="250" r="4.5" fill="#CCFBF1" filter="url(#emblemTealGlow)" />
               </svg>
             </div>
 
@@ -248,9 +278,6 @@
           <div><strong data-target="250" data-suffix="+">250+</strong><span>Corporate Clients</span></div>
           <div><strong data-target="10000" data-suffix="+" data-format="comma">10,000+</strong><span>Products Delivered</span></div>
         </div>
-        <div class="centered">
-          <a class="btn btn-primary" href="/contact">Become a Business Partner ↗</a>
-        </div>
       </div>
     </section>
 
@@ -318,46 +345,193 @@
       </div>
     </section>
 
-    <section id="blogs" class="section blogs section-waves">
-      <div class="container split">
-        <div>
-          <span class="eyebrow">OUR BLOG</span>
-          <h2>Blogs & <br><em>Insights</em></h2>
-          <p>Explore helpful tips, kitchen inspiration and product insights to make everyday living easier.</p>
-          <a class="btn btn-primary" href="/blogs">Explore Blogs ↗</a>
+    <section id="blogs" class="section blogs blogs-showcase-section">
+      <!-- Subtle Decorative Mint Waves & Dot Grid Backdrop -->
+      <div class="blogs-bg-decor" aria-hidden="true">
+        <span class="blogs-dots blogs-dots-tr"></span>
+        <span class="blogs-dots blogs-dots-bl"></span>
+      </div>
+
+      <div class="container blogs-showcase">
+        <!-- Left Circular Hub Card with Curved Orbital Connector -->
+        <div class="blogs-hub-wrap">
+          <svg class="blogs-orbit-svg" viewBox="0 0 470 540" fill="none" aria-hidden="true">
+            <!-- Outer circular halo ring around the hub -->
+            <circle cx="185" cy="270" r="196" stroke="#B7ECE2" stroke-width="1.5" stroke-opacity="0.85" />
+            <!-- Active curved connector arc + branch stems to each blog card -->
+            <path d="M 314 122 A 196 196 0 0 1 381 270 A 196 196 0 0 1 314 418" stroke="#6BD4C3" stroke-width="2" stroke-linecap="round" />
+            <line x1="342" y1="84" x2="438" y2="84" stroke="#9BE2D6" stroke-width="1.5" />
+            <path d="M 314 122 Q 326 98 342 84" stroke="#6BD4C3" stroke-width="1.75" fill="none" />
+            <line x1="381" y1="270" x2="462" y2="270" stroke="#9BE2D6" stroke-width="1.5" />
+            <path d="M 314 418 Q 326 442 342 456" stroke="#6BD4C3" stroke-width="1.75" fill="none" />
+            <line x1="342" y1="456" x2="438" y2="456" stroke="#9BE2D6" stroke-width="1.5" />
+            <!-- Connector Nodes -->
+            <circle cx="342" cy="84" r="9" fill="#E6FAF5" />
+            <circle cx="342" cy="84" r="5" fill="#008E7E" />
+            <circle cx="381" cy="270" r="9" fill="#E6FAF5" />
+            <circle cx="381" cy="270" r="5" fill="#008E7E" />
+            <circle cx="342" cy="456" r="9" fill="#E6FAF5" />
+            <circle cx="342" cy="456" r="5" fill="#008E7E" />
+          </svg>
+
+          <div class="blogs-hub-circle">
+            <span class="blogs-hub-pill">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+              Our Blog
+            </span>
+
+            <h2>
+              Blogs &amp; <br>
+              <span class="blogs-accent-word">
+                <em>Insights</em>
+                <svg class="blogs-underline-svg" viewBox="0 0 160 12" fill="none" aria-hidden="true">
+                  <path d="M4 9 C 48 2, 112 2, 156 7" stroke="#008E7E" stroke-width="2.6" stroke-linecap="round" />
+                </svg>
+              </span>
+            </h2>
+
+            <p>Kitchen tips, buying guides, gifting ideas and the latest updates from KTECH.</p>
+
+            <a class="blogs-hub-cta" href="/blogs">
+              View All Blogs
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </a>
+          </div>
         </div>
-        <div class="blog-list">
-          <article>
-            <img src="/Images/Home/blog-pressure-cooker.jpg" alt="Cookware buying tips">
-            <div>
-              <span class="eyebrow">BUYING GUIDE</span>
-              <h3>How to Choose the Right Pressure Cooker for Your Home</h3>
-              <a href="/blogs">Explore cookware ↗</a>
+
+        <!-- Right Staggered Blog Cards Stack -->
+        <div class="blogs-cards-stack">
+          <a class="blog-feature-card" href="/blogs">
+            <div class="blog-feature-media">
+              <img src="/Images/Home/blog-pressure-cooker.jpg" alt="How to Choose the Right Pressure Cooker for Your Home">
+              <span class="blog-cat-pill">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                  <line x1="7" y1="7" x2="7.01" y2="7" />
+                </svg>
+                Buying Guide
+              </span>
             </div>
-          </article>
-          <article>
-            <img src="/Images/Home/blog-corporate-gifting.jpg" alt="Kitchen gifting">
-            <div>
-              <span class="eyebrow">GIFTING IDEAS</span>
-              <h3>Best Kitchenware Gift Ideas for Corporate & Bulk Gifting</h3>
-              <a href="/bulk-solutions">Explore gifting ↗</a>
+            <div class="blog-feature-body">
+              <h3>How to Choose the Right <br><em>Pressure Cooker</em> for Your Home</h3>
+              <p>A simple buying guide to help you select the best pressure cooker based on size, material and your cooking needs.</p>
+              <div class="blog-feature-meta">
+                <div class="blog-meta-items">
+                  <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    Nov 08, 2026
+                  </span>
+                  <span class="blog-meta-sep" aria-hidden="true"></span>
+                  <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    4 min read
+                  </span>
+                </div>
+                <span class="blog-card-arrow" aria-hidden="true">→</span>
+              </div>
             </div>
-          </article>
-          <article>
-            <img src="/Images/Home/blog-lpg-gas-stove.jpg" alt="Gas stove guide">
-            <div>
-              <span class="eyebrow">PRODUCT GUIDE</span>
-              <h3>Easy Care Tips to Keep Your LPG Gas Stove Long Lasting</h3>
-              <a href="/blogs">Explore stoves ↗</a>
+          </a>
+
+          <a class="blog-feature-card blog-feature-card-offset" href="/blogs">
+            <div class="blog-feature-media">
+              <img src="/Images/Home/blog-corporate-gifting.jpg" alt="Best Kitchenware Gift Ideas for Corporate and Bulk Gifting">
+              <span class="blog-cat-pill">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 12 20 22 4 22 4 12" />
+                  <rect x="2" y="7" width="20" height="5" />
+                  <line x1="12" y1="22" x2="12" y2="7" />
+                  <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                  <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                </svg>
+                Gifting Ideas
+              </span>
             </div>
-          </article>
+            <div class="blog-feature-body">
+              <h3>Best Kitchenware Gift Ideas <br>for <em>Corporate &amp; Bulk Gifting</em></h3>
+              <p>Explore useful and premium kitchenware gift options for corporate events, employee rewards and bulk requirements.</p>
+              <div class="blog-feature-meta">
+                <div class="blog-meta-items">
+                  <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    Nov 08, 2026
+                  </span>
+                  <span class="blog-meta-sep" aria-hidden="true"></span>
+                  <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    5 min read
+                  </span>
+                </div>
+                <span class="blog-card-arrow" aria-hidden="true">→</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="blog-feature-card" href="/blogs">
+            <div class="blog-feature-media">
+              <img src="/Images/Home/blog-lpg-gas-stove.jpg" alt="Easy Care Tips to Keep Your LPG Gas Stove Long-Lasting">
+              <span class="blog-cat-pill">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                </svg>
+                Product Care
+              </span>
+            </div>
+            <div class="blog-feature-body">
+              <h3>Easy Care Tips to Keep Your <br><em>LPG Gas Stove</em> Long-Lasting</h3>
+              <p>Simple maintenance and cleaning tips to keep your LPG gas stove safe, efficient and durable for years.</p>
+              <div class="blog-feature-meta">
+                <div class="blog-meta-items">
+                  <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    Nov 08, 2026
+                  </span>
+                  <span class="blog-meta-sep" aria-hidden="true"></span>
+                  <span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    3 min read
+                  </span>
+                </div>
+                <span class="blog-card-arrow" aria-hidden="true">→</span>
+              </div>
+            </div>
+          </a>
         </div>
       </div>
     </section>
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=19"></script>
+  <script src="/script.js?v=32"></script>
   
 </body>
 </html>

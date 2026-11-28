@@ -7,7 +7,7 @@
   <title id="page-title">Product Categories | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=19">
+  <link rel="stylesheet" href="/styles.css?v=32">
   <style>
     .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; background: #fff; padding: 16px 20px; border-radius: 16px; border: 1px solid #c9e6dc; margin-bottom: 30px; }
     .search-input-group { position: relative; flex: 1; min-width: 240px; }
@@ -73,7 +73,6 @@
         <a href="/contact">Contact</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-outline btn-small" href="/request-quote">Request Catalogue</a>
         <a class="btn btn-primary btn-small" href="/request-quote">Get Bulk Quote</a>
       </div>
     </div>
@@ -87,7 +86,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=19"></script>
+  <script src="/script.js?v=32"></script>
   <script>
     const pathParts = window.location.pathname.replace(/^\/categories\/?/, '').split('/').filter(Boolean);
     const catSlug = pathParts[0] || '';
@@ -299,28 +298,7 @@
               </div>
 
               <div class="category-grid">
-                ${prods.map(p => `
-                  <article class="category-card">
-                    <a href="/products/${p.slug}">
-                      <img loading="lazy" src="${norm(p.image)}" alt="${p.image_alt || p.name}">
-                    </a>
-                    <div class="card-bottom" style="flex-direction:column; align-items:flex-start; gap:8px; width:100%; box-sizing:border-box; padding:12px 6px 4px;">
-                      <div style="width:100%;">
-                        <span style="font-family:monospace; font-size:11px; color:var(--color-muted);">${p.sku || 'KTECH'}</span>
-                        <h3 style="margin:4px 0 6px; font-size:14px; line-height:1.35;">
-                          <a href="/products/${p.slug}">${p.name}</a>
-                        </h3>
-                        <p style="font-size:12px; color:var(--color-muted); margin:0; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
-                          ${p.short_description || ''}
-                        </p>
-                      </div>
-                      <div style="display:flex; justify-content:space-between; align-items:center; width:100%; border-top:1px solid #f2f8f5; padding-top:8px;">
-                        <a href="/products/${p.slug}" style="font-size:12px; font-weight:700; color:var(--color-primary);">View Details ↗</a>
-                        <button onclick="openQuoteModal('${p.name}')" class="btn btn-outline btn-small" style="padding:4px 10px; font-size:11px;">Request Quote ↗</button>
-                      </div>
-                    </div>
-                  </article>
-                `).join('')}
+                ${prods.map(p => window.renderProductCardHtml(p)).join('')}
               </div>
             </div>
           </section>
@@ -426,28 +404,7 @@
           </div>
         `;
       }
-      return items.map(p => `
-        <article class="category-card">
-          <a href="/products/${p.slug}">
-            <img loading="lazy" src="${norm(p.image)}" alt="${p.name}">
-          </a>
-          <div class="card-bottom" style="flex-direction:column; align-items:flex-start; gap:8px; width:100%; box-sizing:border-box; padding:12px 6px 4px;">
-            <div style="width:100%;">
-              <span style="font-family:monospace; font-size:11px; color:var(--color-muted);">${p.sku || 'KTECH'}</span>
-              <h3 style="margin:4px 0 6px; font-size:14px; line-height:1.35;">
-                <a href="/products/${p.slug}">${p.name}</a>
-              </h3>
-              <p style="font-size:12px; color:var(--color-muted); margin:0; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
-                ${p.short_description || ''}
-              </p>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; border-top:1px solid #f2f8f5; padding-top:8px;">
-              <a href="/products/${p.slug}" style="font-size:12px; font-weight:700; color:var(--color-primary);">View Details ↗</a>
-              <button onclick="openQuoteModal('${p.name}')" class="btn btn-outline btn-small" style="padding:4px 10px; font-size:11px;">Request Quote ↗</button>
-            </div>
-          </div>
-        </article>
-      `).join('');
+      return items.map(p => window.renderProductCardHtml(p)).join('');
     }
 
     function getQuoteCtaHtml() {

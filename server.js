@@ -680,6 +680,7 @@ const server = http.createServer(async (req, res) => {
         const id = 'prod-' + Date.now().toString(36) + '-' + Math.floor(100 + Math.random() * 900);
         const slug = makeUniqueSlug(data.slug || name);
         const sku = data.sku ? String(data.sku).trim() : `KT-${slug.slice(0, 6).toUpperCase()}`;
+        const price = Math.max(0, Number(data.price) || 0);
         const shortDesc = String(data.short_description || '').trim();
         const fullDesc = String(data.full_description || '').trim();
         const featured = data.featured === 0 || data.featured === false || data.featured === '0' ? 0 : 1;
@@ -754,13 +755,13 @@ const server = http.createServer(async (req, res) => {
 
         db.prepare(`
           INSERT INTO products (
-            id, name, slug, sku, category_id, subcategory_id, short_description, full_description,
+            id, name, slug, sku, price, category_id, subcategory_id, short_description, full_description,
             image, gallery, specifications, features, variants, featured, status,
             seo_title, seo_description, seo_keywords, image_alt, canonical_url, og_title, og_description, robots_meta
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
-          id, name, slug, sku, category.id, subcategoryId, shortDesc, fullDesc,
+          id, name, slug, sku, price, category.id, subcategoryId, shortDesc, fullDesc,
           mainImageWeb, JSON.stringify(galleryArr), JSON.stringify(specsObj), JSON.stringify(featuresArr), JSON.stringify(variantsArr),
           featured, status, seoTitle, seoDescription, seoKeywords, imageAlt, canonicalUrl, ogTitle, ogDescription, robotsMeta
         );
@@ -818,6 +819,7 @@ const server = http.createServer(async (req, res) => {
 
         const slug = data.slug !== undefined ? makeUniqueSlug(data.slug || finalName, productId) : existing.slug;
         const sku = data.sku !== undefined ? String(data.sku).trim() : existing.sku;
+        const price = data.price !== undefined ? Math.max(0, Number(data.price) || 0) : (Number(existing.price) || 0);
         const shortDesc = data.short_description !== undefined ? String(data.short_description).trim() : existing.short_description;
         const fullDesc = data.full_description !== undefined ? String(data.full_description).trim() : existing.full_description;
         const featured = data.featured !== undefined
@@ -920,7 +922,7 @@ const server = http.createServer(async (req, res) => {
 
         db.prepare(`
           UPDATE products SET
-            name = ?, slug = ?, sku = ?, category_id = ?, subcategory_id = ?,
+            name = ?, slug = ?, sku = ?, price = ?, category_id = ?, subcategory_id = ?,
             short_description = ?, full_description = ?, image = ?, gallery = ?,
             specifications = ?, features = ?, variants = ?, featured = ?, status = ?,
             seo_title = ?, seo_description = ?, seo_keywords = ?, image_alt = ?,
@@ -928,7 +930,7 @@ const server = http.createServer(async (req, res) => {
             updated_at = datetime('now')
           WHERE id = ?
         `).run(
-          finalName, slug, sku, category.id, subcategoryId,
+          finalName, slug, sku, price, category.id, subcategoryId,
           shortDesc, fullDesc, finalMainImage, JSON.stringify(finalGallery),
           JSON.stringify(specsObj), JSON.stringify(featuresArr), JSON.stringify(variantsArr), featured, status,
           seoTitle, seoDescription, seoKeywords, imageAlt, canonicalUrl, ogTitle, ogDescription, robotsMeta,
@@ -1238,7 +1240,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         const related = db.prepare(`
-          SELECT id, name, slug, image, image_alt, sku, short_description
+          SELECT id, name, slug, price, image, image_alt, sku, short_description
           FROM products
           WHERE category_id = ? AND id != ? AND status = 'published'
           LIMIT 4
@@ -1334,9 +1336,10 @@ const server = http.createServer(async (req, res) => {
         const data = await parseRequestBody(req);
         const {
           customerName, companyName, phone, email, customerType,
-          categoryId, productId, quantity, budgetRange, deliveryLocation,
+          categoryId, productId, product, quantity, budgetRange, deliveryLocation,
           requiredDate, customizationNotes
         } = data;
+        const resolvedProduct = productId || product || null;
         if (!customerName || !phone) {
           return sendJson(res, 400, { success: false, error: 'Full Name and Phone Number are required to request a quote.' });
         }
@@ -1356,7 +1359,7 @@ const server = http.createServer(async (req, res) => {
           email ? String(email).trim() : null,
           customerType ? String(customerType).trim() : 'Corporate',
           categoryId ? String(categoryId).trim() : null,
-          productId ? String(productId).trim() : null,
+          resolvedProduct ? String(resolvedProduct).trim() : null,
           quantity ? String(quantity).trim() : 'Standard Bulk',
           budgetRange ? String(budgetRange).trim() : null,
           deliveryLocation ? String(deliveryLocation).trim() : null,

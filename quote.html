@@ -7,7 +7,7 @@
   <title>Request a Quotation | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=19">
+  <link rel="stylesheet" href="/styles.css?v=32">
   <style>
     .quote-container { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; margin-top: 10px; }
     .quote-form-card { background: #fff; border-radius: 24px; border: 1px solid var(--color-border); padding: 35px 30px; box-shadow: var(--shadow-card); }
@@ -46,7 +46,6 @@
         <a href="/contact">Contact</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-outline btn-small" href="/request-quote">Request Catalogue</a>
         <a class="btn btn-primary btn-small" href="/request-quote">Get Bulk Quote</a>
       </div>
     </div>
@@ -70,8 +69,12 @@
       <div class="container quote-container">
         <!-- Quote Form -->
         <div class="quote-form-card">
-          <h2 style="font-size:24px; margin:0 0 8px; color:var(--color-heading);">Quotation Details</h2>
-          <p style="font-size:13px; color:var(--color-muted); margin:0;">Fill in the form below and our commercial division will prepare your formal quotation.</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h2 style="font-size:24px; margin:0; color:var(--color-heading);">Quotation Details</h2>
+            <button type="button" class="btn btn-outline btn-small" onclick="openQuoteSidebar('quote-list')">Open Quote Sidebar ↗</button>
+          </div>
+          <p style="font-size:13px; color:var(--color-muted); margin:6px 0 0;">Fill in the form below and our commercial division will prepare your formal quotation.</p>
+          <div id="dedicated-quote-cart-banner" style="display:none; margin-top:14px; padding:12px 14px; border-radius:14px; background:#effbf7; border:1px solid #c5e8dc; font-size:12.5px; color:#073c37;"></div>
 
           <form id="dedicated-quote-form" class="quote-form-grid">
             <div>
@@ -176,8 +179,33 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=19"></script>
+  <script src="/script.js?v=32"></script>
   <script>
+    window.syncDedicatedQuotePageCart = function() {
+      const banner = document.getElementById('dedicated-quote-cart-banner');
+      if (!banner || typeof localStorage === 'undefined') return;
+      try {
+        const list = JSON.parse(localStorage.getItem('ktech_quote_list_v1') || '[]');
+        if (!Array.isArray(list) || list.length === 0) {
+          banner.style.display = 'none';
+          return;
+        }
+        const totalUnits = list.reduce((s, i) => s + (Number(i.qty) || 1), 0);
+        const totalVal = list.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+        banner.style.display = 'block';
+        banner.innerHTML = `<strong>${list.length} product(s)</strong> (${totalUnits} units · Est. ₹${Math.round(totalVal).toLocaleString('en-IN')}) in your Separate Quote List. <a href="#sidebar" onclick="event.preventDefault(); openQuoteSidebar('quote-list');" style="color:var(--color-primary); font-weight:700; text-decoration:underline;">Review in Right Sidebar ↗</a>`;
+        const prodInput = document.querySelector('#dedicated-quote-form input[name="product"]');
+        const qtyInput = document.querySelector('#dedicated-quote-form input[name="quantity"]');
+        if (prodInput && !prodInput.value.trim()) {
+          prodInput.value = list.map(i => `${i.name} × ${i.qty}`).join(', ');
+        }
+        if (qtyInput && !qtyInput.value.trim()) {
+          qtyInput.value = `${totalUnits} units`;
+        }
+      } catch (_) {}
+    };
+    document.addEventListener('DOMContentLoaded', window.syncDedicatedQuotePageCart);
+
     // Handle Dedicated Quote Form Submission
     const quoteForm = document.getElementById('dedicated-quote-form');
     if (quoteForm) {

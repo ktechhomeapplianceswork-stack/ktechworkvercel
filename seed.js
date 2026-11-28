@@ -758,15 +758,16 @@ function seedDatabase() {
 
   const insertProduct = db.prepare(`
     INSERT INTO products (
-      id, name, slug, sku, category_id, subcategory_id, short_description, full_description,
+      id, name, slug, sku, price, category_id, subcategory_id, short_description, full_description,
       image, gallery, specifications, features, variants, featured, status,
       seo_title, seo_description, seo_keywords, image_alt, canonical_url, og_title, og_description, robots_meta
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, 'index, follow')
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, 'index, follow')
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
       slug = excluded.slug,
       sku = excluded.sku,
+      price = excluded.price,
       category_id = excluded.category_id,
       subcategory_id = excluded.subcategory_id,
       short_description = excluded.short_description,
@@ -783,14 +784,22 @@ function seedDatabase() {
       image_alt = excluded.image_alt
   `);
 
+  const seededPrices = {
+    'prod-01': 3890, 'prod-02': 2490, 'prod-03': 4690, 'prod-04': 3290, 'prod-05': 2750,
+    'prod-06': 3450, 'prod-07': 3190, 'prod-08': 1850, 'prod-09': 4150, 'prod-10': 2890,
+    'prod-11': 1690, 'prod-12': 890, 'prod-13': 790, 'prod-14': 1290, 'prod-15': 2190
+  };
+
   rawProducts.forEach(p => {
     const catName = catNameById[p.category_id] || 'Cookware';
     const paths = buildSeededProductPaths(catName, p.name, p.extMain, p.extraExts);
+    const priceVal = Number(p.price) || seededPrices[p.id] || 1990;
     insertProduct.run(
       p.id,
       p.name,
       p.slug,
       p.sku,
+      priceVal,
       p.category_id,
       p.subcategory_id,
       p.short_description,

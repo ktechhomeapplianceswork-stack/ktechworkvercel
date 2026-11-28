@@ -46,85 +46,372 @@ const defaultCategories = [
   ['Value Series', '/Images/categories/Value_Series.jpg', 'value-series']
 ];
 
-// Helper: Open Modal Dialog for Request Quote
-function openQuoteModal(productName = '') {
-  let modal = document.getElementById('ktech-quote-modal');
-  if (!modal) {
-    createQuoteModalElement();
-    modal = document.getElementById('ktech-quote-modal');
-  }
-  const prodInput = modal.querySelector('input[name="product"]');
-  if (prodInput && productName) {
-    prodInput.value = productName;
-  }
-  modal.classList.add('open');
-  document.body.style.overflow = 'hidden';
+// ==========================================================================
+// PRODUCT PRICING, SEPARATE QUOTE CART & RIGHT-SIDE QUOTE SIDEBAR
+// ==========================================================================
+const QUOTE_STORAGE_KEY = 'ktech_quote_list_v1';
+window.__ktechProdRegistry = window.__ktechProdRegistry || {};
+
+window.formatPriceINR = function(price) {
+  const num = Number(price);
+  if (!Number.isFinite(num) || num <= 0) return '₹1,990';
+  return '₹' + Math.round(num).toLocaleString('en-IN');
+};
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-// Helper: Close all modals
-function closeModals() {
-  document.querySelectorAll('.ktech-modal-backdrop').forEach(m => m.classList.remove('open'));
-  document.body.classList.remove('mobile-nav-locked');
-  document.body.style.overflow = '';
+function getQuoteList() {
+  try {
+    const raw = localStorage.getItem(QUOTE_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
 }
 
-// Helper: Create Quote Modal DOM
-function createQuoteModalElement() {
-  const div = document.createElement('div');
-  div.id = 'ktech-quote-modal';
-  div.className = 'ktech-modal-backdrop';
-  div.innerHTML = `
-    <div class="ktech-modal-box">
-      <button class="modal-close-btn" aria-label="Close dialog" onclick="closeModals()">✕</button>
-      <span class="eyebrow">✦ COMMERCIAL & BULK PRICING</span>
-      <h2 style="font-family:'Playfair Display',Georgia,serif; margin:10px 0 6px; color:var(--color-heading); font-size:clamp(22px, 5.5vw, 28px);">Request Quotation</h2>
-      <p style="color:var(--color-muted); font-size:13px; margin-bottom:16px; line-height:1.5;">
-        Share your product requirements and delivery destination. Our wholesale commercial desk responds within 24 hours with official B2B pricing.
-      </p>
-      <form id="modal-quote-form" class="contact-form">
-        <input name="customerName" placeholder="Your Name / Contact Person *" required autocomplete="name">
-        <input name="phone" type="tel" inputmode="tel" placeholder="Mobile / WhatsApp Number *" required autocomplete="tel">
-        <input name="companyName" placeholder="Company / Business Name (Optional)" autocomplete="organization">
-        <input name="email" type="email" inputmode="email" placeholder="Official Email Address" autocomplete="email">
-        <input name="product" placeholder="Product Required (e.g. 5L Pressure Cooker)">
-        <input name="quantity" inputmode="numeric" placeholder="Estimated Quantity (e.g. 50 pcs / 100 sets)">
-        <textarea name="customizationNotes" placeholder="Delivery destination, customization needs (e.g. logo engraving, special gift packaging) *" required style="grid-column:1/-1;"></textarea>
-        <div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <button type="submit" class="btn btn-primary" id="modal-quote-submit" style="flex:1; min-height:46px; justify-content:center;">Submit Quote Request ↗</button>
-          <a href="${SITE_CONFIG.whatsappLink}" target="_blank" class="whatsapp-chat-link" style="margin-top:0; flex:1; justify-content:center; min-height:46px;">💬 Quote via WhatsApp</a>
+function saveQuoteList(list) {
+  try {
+    localStorage.setItem(QUOTE_STORAGE_KEY, JSON.stringify(list));
+  } catch (_) {}
+  updateAllQuoteUI();
+}
+
+function getQuoteTotals(list = getQuoteList()) {
+  const uniqueCount = list.length;
+  const totalQty = list.reduce((sum, it) => sum + (Number(it.qty) || 1), 0);
+  const estAmount = list.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+  return { uniqueCount, totalQty, estAmount };
+}
+
+window.registerQuoteProduct = function(p) {
+  if (!p) return '';
+  const key = String(p.id || p.slug || p.name || '').trim();
+  if (!key) return '';
+  window.__ktechProdRegistry[key] = {
+    id: p.id || key,
+    name: p.name || 'KTECH Appliance',
+    slug: p.slug || '',
+    price: Number(p.price) || 0,
+    sku: p.sku || '',
+    category_name: p.category_name || '',
+    image: window.normalizeImg ? window.normalizeImg(p.image) : (p.image || '/Images/categories/Cookware.png')
+  };
+  return key;
+};
+
+window.renderProductCardHtml = function(p) {
+  const key = window.registerQuoteProduct(p);
+  const imgSrc = window.normalizeImg ? window.normalizeImg(p.image) : (p.image && p.image.startsWith('/') ? p.image : '/' + (p.image || ''));
+  const alt = escHtml(p.image_alt || p.name);
+  const nameHtml = escHtml(p.name);
+  const slug = encodeURIComponent(p.slug || p.id || '');
+  const list = getQuoteList();
+  const inCart = list.find(it => String(it.id) === String(key));
+  const addBtnClass = inCart ? 'btn-add-quote is-added' : 'btn-add-quote';
+  const addBtnLabel = inCart ? `✓ In Quote (${inCart.qty})` : '+ Add to Quote';
+
+  return `
+    <article class="category-card ktech-product-card" data-product-id="${escHtml(key)}">
+      <a href="/products/${slug}" class="ktech-prod-img-wrap">
+        <img loading="lazy" src="${imgSrc}" alt="${alt}">
+      </a>
+      <div class="card-bottom ktech-prod-body">
+        <h3 class="ktech-prod-title">
+          <a href="/products/${slug}">${nameHtml}</a>
+        </h3>
+        <div class="ktech-prod-price">${window.formatPriceINR(p.price)}</div>
+        <div class="ktech-prod-actions">
+          <button type="button" class="${addBtnClass}" data-qid="${escHtml(key)}" onclick="handleAddToQuoteByKey('${escHtml(key)}', this)">
+            ${addBtnLabel}
+          </button>
+          <button type="button" class="btn-bulk-quote" onclick="handleBulkQuoteByKey('${escHtml(key)}')">
+            Request Bulk Quote ↗
+          </button>
         </div>
-      </form>
-      <div class="form-status" id="modal-quote-status"></div>
-    </div>
+      </div>
+    </article>
   `;
-  document.body.appendChild(div);
+};
 
-  // Close when clicking outside modal box
-  div.addEventListener('click', e => {
-    if (e.target === div) closeModals();
+window.addProductToQuote = function(prod, qty = 1, openDrawer = false) {
+  if (!prod || !prod.name) return;
+  const list = getQuoteList();
+  const id = String(prod.id || prod.slug || prod.name);
+  const existing = list.find(it => String(it.id) === id);
+  const addQty = Math.max(1, Number(qty) || 1);
+  if (existing) {
+    existing.qty = (Number(existing.qty) || 1) + addQty;
+    if (prod.price) existing.price = Number(prod.price);
+    if (prod.image) existing.image = prod.image;
+  } else {
+    list.push({
+      id,
+      name: prod.name,
+      slug: prod.slug || '',
+      price: Number(prod.price) || 0,
+      sku: prod.sku || '',
+      image: prod.image || '/Images/categories/Cookware.png',
+      qty: addQty
+    });
+  }
+  saveQuoteList(list);
+  if (openDrawer) {
+    openQuoteSidebar('quote-list');
+  } else {
+    showQuoteToast(`Added "${prod.name}" to Separate Quote`);
+  }
+};
+
+window.handleAddToQuoteByKey = function(key, btnEl) {
+  const prod = window.__ktechProdRegistry[key];
+  if (!prod) return;
+  window.addProductToQuote(prod, 1, false);
+  if (btnEl) {
+    btnEl.classList.add('is-added');
+  }
+};
+
+window.handleBulkQuoteByKey = function(key) {
+  const prod = window.__ktechProdRegistry[key];
+  if (!prod) return;
+  openQuoteSidebar('bulk-quote', prod);
+};
+
+function updateQuoteItemQty(idx, delta) {
+  const list = getQuoteList();
+  if (!list[idx]) return;
+  const next = (Number(list[idx].qty) || 1) + delta;
+  if (next <= 0) {
+    list.splice(idx, 1);
+  } else {
+    list[idx].qty = next;
+  }
+  saveQuoteList(list);
+}
+
+function setQuoteItemQty(idx, val) {
+  const list = getQuoteList();
+  if (!list[idx]) return;
+  const parsed = parseInt(val, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    list.splice(idx, 1);
+  } else {
+    list[idx].qty = parsed;
+  }
+  saveQuoteList(list);
+}
+
+function removeQuoteItem(idx) {
+  const list = getQuoteList();
+  list.splice(idx, 1);
+  saveQuoteList(list);
+}
+
+function clearQuoteList() {
+  saveQuoteList([]);
+}
+
+function showQuoteToast(message) {
+  let toast = document.getElementById('ktech-quote-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'ktech-quote-toast';
+    toast.className = 'ktech-quote-toast';
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `
+    <span class="ktech-toast-msg">✓ ${escHtml(message)}</span>
+    <button type="button" class="ktech-toast-action" onclick="openQuoteSidebar('quote-list')">View Quote →</button>
+  `;
+  toast.classList.add('show');
+  clearTimeout(window.__quoteToastTimer);
+  window.__quoteToastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3600);
+}
+
+function updateAllQuoteUI() {
+  const list = getQuoteList();
+  const { uniqueCount, totalQty } = getQuoteTotals(list);
+
+  // Sync product card "+ Add to Quote" buttons visible in DOM
+  document.querySelectorAll('.btn-add-quote[data-qid]').forEach(btn => {
+    const qid = btn.getAttribute('data-qid');
+    const found = list.find(it => String(it.id) === String(qid));
+    if (found) {
+      btn.classList.add('is-added');
+      btn.textContent = `✓ In Quote (${found.qty})`;
+    } else {
+      btn.classList.remove('is-added');
+      btn.textContent = '+ Add to Quote';
+    }
   });
 
-  // Modal Form Submission
-  const form = div.querySelector('#modal-quote-form');
+  // Sync Navbar Quote Bag & Mobile Badges
+  document.querySelectorAll('.quote-count-badge').forEach(badge => {
+    badge.textContent = String(uniqueCount);
+    badge.style.display = uniqueCount > 0 ? 'inline-flex' : 'none';
+  });
+  const navBagLabel = document.getElementById('nav-quote-bag-count');
+  if (navBagLabel) navBagLabel.textContent = String(uniqueCount);
+
+  // Sync Sidebar if rendered
+  renderQuoteSidebarBody();
+  if (typeof window.syncDedicatedQuotePageCart === 'function') {
+    window.syncDedicatedQuotePageCart();
+  }
+}
+
+let activeSidebarTab = 'quote-list';
+let activeBulkPresetProduct = null;
+
+function ensureQuoteSidebarDOM() {
+  if (document.getElementById('ktech-quote-sidebar')) return;
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'ktech-quote-backdrop';
+  backdrop.className = 'ktech-quote-backdrop';
+  backdrop.onclick = closeModals;
+  document.body.appendChild(backdrop);
+
+  const sidebar = document.createElement('aside');
+  sidebar.id = 'ktech-quote-sidebar';
+  sidebar.className = 'ktech-quote-sidebar';
+  sidebar.setAttribute('aria-label', 'Quote Sidebar Drawer');
+  sidebar.innerHTML = `
+    <div class="qside-header">
+      <div>
+        <span class="qside-eyebrow">✦ KTECH QUOTATION DESK</span>
+        <h2 id="qside-title">Your Quote Request</h2>
+      </div>
+      <button type="button" class="qside-close-btn" aria-label="Close Quote Sidebar" onclick="closeModals()">✕</button>
+    </div>
+
+    <div class="qside-tabs" role="tablist">
+      <button type="button" class="qside-tab active" data-qtab="quote-list" onclick="switchQuoteSidebarTab('quote-list')">
+        Separate Quote (<span id="qside-tab-count">0</span>)
+      </button>
+      <button type="button" class="qside-tab" data-qtab="bulk-quote" onclick="switchQuoteSidebarTab('bulk-quote')">
+        Request Bulk Quote
+      </button>
+    </div>
+
+    <div class="qside-body" id="qside-body">
+      <!-- Tab 1: Separate Quote List (Cart) -->
+      <div class="qside-pane" id="qside-pane-list">
+        <div id="qside-items-container"></div>
+        <div id="qside-list-summary" class="qside-summary" style="display:none;"></div>
+
+        <form id="sidebar-separate-form" class="qside-form" style="display:none;">
+          <div class="qside-form-title">Submit Selected Items for Separate Quote</div>
+          <div class="qside-input-grid">
+            <input name="customerName" placeholder="Your Full Name *" required autocomplete="name">
+            <input name="phone" type="tel" inputmode="tel" placeholder="Mobile / WhatsApp *" required autocomplete="tel">
+            <input name="companyName" placeholder="Company / Shop (Optional)" autocomplete="organization">
+            <input name="email" type="email" inputmode="email" placeholder="Email Address (Optional)" autocomplete="email">
+          </div>
+          <textarea name="customizationNotes" placeholder="Delivery city or notes on sizing / delivery..." rows="2"></textarea>
+          <button type="submit" class="btn btn-primary qside-submit-btn" id="qside-sep-submit">Submit Separate Quote ↗</button>
+        </form>
+        <div class="form-status" id="qside-sep-status"></div>
+      </div>
+
+      <!-- Tab 2: Request Bulk Quote -->
+      <div class="qside-pane" id="qside-pane-bulk" style="display:none;">
+        <div id="qside-bulk-product-banner"></div>
+        <form id="sidebar-bulk-form" class="qside-form">
+          <div class="qside-form-title">Commercial &amp; Factory Bulk Enquiry</div>
+          <div class="qside-input-grid">
+            <input name="customerName" placeholder="Your Name / Contact *" required autocomplete="name">
+            <input name="phone" type="tel" inputmode="tel" placeholder="Mobile / WhatsApp *" required autocomplete="tel">
+            <input name="companyName" placeholder="Company / Business Name" autocomplete="organization">
+            <input name="email" type="email" inputmode="email" placeholder="Official Email Address" autocomplete="email">
+            <select name="customerType">
+              <option value="Corporate">Corporate / Enterprise Gifting</option>
+              <option value="Retailer">Retail Store / Dealer</option>
+              <option value="Wholesale">Wholesale Distributor</option>
+              <option value="Institution">Institution / Hospitality</option>
+              <option value="Wedding">Wedding / Function Combo</option>
+            </select>
+            <input name="quantity" placeholder="Est. Bulk Qty (e.g. 50 pcs) *" required value="50 units">
+          </div>
+          <input name="product" id="qside-bulk-product-input" placeholder="Product(s) or Range Required *" required>
+          <label class="qside-attach-check" id="qside-attach-cart-row" style="display:none;">
+            <input type="checkbox" id="qside-attach-cart-cb" checked>
+            <span id="qside-attach-cart-label">Also include my Separate Quote items</span>
+          </label>
+          <textarea name="customizationNotes" placeholder="Delivery destination, custom logo engraving, gift packaging needs... *" required rows="3"></textarea>
+          <div class="qside-action-pair">
+            <button type="submit" class="btn btn-primary qside-submit-btn" id="qside-bulk-submit">Request Bulk Quote ↗</button>
+            <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link qside-wa-link">💬 WhatsApp Desk</a>
+          </div>
+        </form>
+        <div class="form-status" id="qside-bulk-status"></div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(sidebar);
+
+  wireSidebarFormSubmit('#sidebar-separate-form', '#qside-sep-status', '#qside-sep-submit', 'separate');
+  wireSidebarFormSubmit('#sidebar-bulk-form', '#qside-bulk-status', '#qside-bulk-submit', 'bulk');
+}
+
+function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) {
+  const form = document.querySelector(formSelector);
+  if (!form) return;
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    const statusEl = div.querySelector('#modal-quote-status');
-    const submitBtn = div.querySelector('#modal-quote-submit');
-    const formData = new FormData(form);
+    const statusEl = document.querySelector(statusSelector);
+    const submitBtn = document.querySelector(btnSelector);
+    const fd = new FormData(form);
+    const list = getQuoteList();
+    const totals = getQuoteTotals(list);
+
+    let productSummary = '';
+    let quantityText = '';
+    let notes = fd.get('customizationNotes')?.toString().trim() || '';
+
+    if (mode === 'separate') {
+      productSummary = list.map(it => `${it.name} × ${it.qty} (${window.formatPriceINR(it.price)} ea)`).join(' | ');
+      quantityText = `${totals.totalQty} units across ${totals.uniqueCount} items (Est. ${window.formatPriceINR(totals.estAmount)})`;
+      if (!productSummary) {
+        statusEl.className = 'form-status show error';
+        statusEl.textContent = 'Please add at least one product to your Separate Quote list first.';
+        return;
+      }
+    } else {
+      const bulkProd = fd.get('product')?.toString().trim() || '';
+      const attachCart = document.getElementById('qside-attach-cart-cb')?.checked && list.length > 0;
+      const cartText = attachCart
+        ? ' || Cart Items: ' + list.map(it => `${it.name} × ${it.qty}`).join(', ')
+        : '';
+      productSummary = bulkProd + cartText;
+      quantityText = fd.get('quantity')?.toString().trim() || '50 units';
+    }
 
     statusEl.className = 'form-status show loading';
-    statusEl.textContent = 'Submitting quotation request to KTECH sales desk...';
-    submitBtn.disabled = true;
+    statusEl.textContent = 'Submitting your quote request to KTECH commercial desk...';
+    if (submitBtn) submitBtn.disabled = true;
 
     try {
       const payload = {
-        customerName: formData.get('customerName')?.toString().trim(),
-        phone: formData.get('phone')?.toString().trim(),
-        companyName: formData.get('companyName')?.toString().trim(),
-        email: formData.get('email')?.toString().trim(),
-        product: formData.get('product')?.toString().trim(),
-        quantity: formData.get('quantity')?.toString().trim(),
-        customizationNotes: formData.get('customizationNotes')?.toString().trim()
+        customerName: fd.get('customerName')?.toString().trim(),
+        phone: fd.get('phone')?.toString().trim(),
+        companyName: fd.get('companyName')?.toString().trim(),
+        email: fd.get('email')?.toString().trim(),
+        customerType: fd.get('customerType')?.toString().trim() || (mode === 'separate' ? 'Separate Quote' : 'Corporate'),
+        productId: productSummary,
+        product: productSummary,
+        quantity: quantityText,
+        customizationNotes: notes || `${mode === 'separate' ? 'Separate Product Quote' : 'Bulk Commercial Quote'} submitted via Right Sidebar`
       };
 
       const res = await fetch('/api/quotes', {
@@ -137,26 +424,175 @@ function createQuoteModalElement() {
       if (res.ok && data.success) {
         statusEl.className = 'form-status show success';
         statusEl.innerHTML = `
-          <div>✓ Thank you, <strong>${payload.customerName}</strong>! Your quote request has been recorded. <span class="ref-badge">Ref: ${data.referenceId}</span></div>
-          <div style="margin-top:6px; font-size:12px;">Our team will email or call you with pricing. You can also chat directly:</div>
-          <a href="${data.whatsappUrl}" target="_blank" class="whatsapp-chat-link">💬 Open WhatsApp with Reference ↗</a>
+          <div>✓ Request received! <span class="ref-badge">Ref: ${data.referenceId}</span></div>
+          <div style="margin-top:5px; font-size:12px;">Our commercial desk will share pricing shortly.</div>
+          <a href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link" style="margin-top:8px;">💬 Send Reference via WhatsApp ↗</a>
         `;
         form.reset();
+        if (mode === 'separate') {
+          clearQuoteList();
+        }
       } else {
         throw new Error(data.error || 'Failed to submit quote request.');
       }
     } catch (err) {
       statusEl.className = 'form-status show error';
-      statusEl.textContent = 'Unable to connect to server. Please call +91 77088 78603 or use WhatsApp.';
+      statusEl.textContent = err.message || 'Unable to connect right now. Call +91 77088 78603 or use WhatsApp.';
     } finally {
-      submitBtn.disabled = false;
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 }
 
+window.switchQuoteSidebarTab = function(tab) {
+  activeSidebarTab = tab === 'bulk-quote' ? 'bulk-quote' : 'quote-list';
+  ensureQuoteSidebarDOM();
+  document.querySelectorAll('.qside-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-qtab') === activeSidebarTab);
+  });
+  const listPane = document.getElementById('qside-pane-list');
+  const bulkPane = document.getElementById('qside-pane-bulk');
+  if (listPane) listPane.style.display = activeSidebarTab === 'quote-list' ? 'block' : 'none';
+  if (bulkPane) bulkPane.style.display = activeSidebarTab === 'bulk-quote' ? 'block' : 'none';
+  renderQuoteSidebarBody();
+};
+
+function renderQuoteSidebarBody() {
+  const list = getQuoteList();
+  const totals = getQuoteTotals(list);
+  const tabCount = document.getElementById('qside-tab-count');
+  if (tabCount) tabCount.textContent = String(totals.uniqueCount);
+
+  const itemsBox = document.getElementById('qside-items-container');
+  const summaryBox = document.getElementById('qside-list-summary');
+  const sepForm = document.getElementById('sidebar-separate-form');
+
+  if (itemsBox && summaryBox && sepForm) {
+    if (list.length === 0) {
+      itemsBox.innerHTML = `
+        <div class="qside-empty">
+          <div class="qside-empty-icon">🛍</div>
+          <h3>Your Separate Quote List is Empty</h3>
+          <p>Click <strong>+ Add to Quote</strong> on any product card to compile items here and request one consolidated quotation.</p>
+          <a href="/products" class="btn btn-primary btn-small" onclick="closeModals()">Browse Products ↗</a>
+        </div>
+      `;
+      summaryBox.style.display = 'none';
+      sepForm.style.display = 'none';
+    } else {
+      itemsBox.innerHTML = list.map((it, idx) => {
+        const linePrice = (Number(it.price) || 0) * (Number(it.qty) || 1);
+        const imgUrl = window.normalizeImg ? window.normalizeImg(it.image) : it.image;
+        return `
+          <div class="qside-item">
+            <img src="${imgUrl}" alt="${escHtml(it.name)}" class="qside-item-img">
+            <div class="qside-item-info">
+              <a href="${it.slug ? '/products/' + encodeURIComponent(it.slug) : '/products'}" class="qside-item-name">${escHtml(it.name)}</a>
+              <div class="qside-item-unit">${window.formatPriceINR(it.price)} / unit</div>
+              <div class="qside-item-controls">
+                <div class="qside-stepper">
+                  <button type="button" aria-label="Decrease quantity" onclick="updateQuoteItemQty(${idx}, -1)">−</button>
+                  <input type="number" min="1" value="${it.qty}" aria-label="Quantity" onchange="setQuoteItemQty(${idx}, this.value)">
+                  <button type="button" aria-label="Increase quantity" onclick="updateQuoteItemQty(${idx}, 1)">+</button>
+                </div>
+                <strong class="qside-line-total">${window.formatPriceINR(linePrice)}</strong>
+              </div>
+            </div>
+            <button type="button" class="qside-remove-btn" aria-label="Remove item" onclick="removeQuoteItem(${idx})">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      summaryBox.style.display = 'block';
+      summaryBox.innerHTML = `
+        <div class="qside-sum-row"><span>Products Selected</span><strong>${totals.uniqueCount}</strong></div>
+        <div class="qside-sum-row"><span>Total Units</span><strong>${totals.totalQty}</strong></div>
+        <div class="qside-sum-row qside-sum-total">
+          <span>Estimated Catalogue Total</span>
+          <strong>${window.formatPriceINR(totals.estAmount)}</strong>
+        </div>
+        <div style="text-align:right; margin-top:6px;">
+          <button type="button" class="qside-clear-btn" onclick="clearQuoteList()">Clear Quote List</button>
+        </div>
+      `;
+      sepForm.style.display = 'flex';
+    }
+  }
+
+  // Update Bulk tab attach-cart checkbox & product banner
+  const attachRow = document.getElementById('qside-attach-cart-row');
+  const attachLabel = document.getElementById('qside-attach-cart-label');
+  if (attachRow && attachLabel) {
+    attachRow.style.display = totals.uniqueCount > 0 ? 'flex' : 'none';
+    attachLabel.textContent = `Include my ${totals.uniqueCount} Separate Quote item(s) (${totals.totalQty} units)`;
+  }
+
+  const bulkBanner = document.getElementById('qside-bulk-product-banner');
+  if (bulkBanner) {
+    if (activeBulkPresetProduct && activeBulkPresetProduct.name) {
+      const hasPrice = Number(activeBulkPresetProduct.price) > 0;
+      bulkBanner.innerHTML = `
+        <div class="qside-preset-banner">
+          ${activeBulkPresetProduct.image ? `<img src="${window.normalizeImg(activeBulkPresetProduct.image)}" alt="">` : ''}
+          <div>
+            <small>SELECTED FOR BULK QUOTE</small>
+            <strong>${escHtml(activeBulkPresetProduct.name)}</strong>
+            ${hasPrice ? `<span>Unit Rate: ${window.formatPriceINR(activeBulkPresetProduct.price)} · Bulk discounts apply on 25+ units</span>` : ''}
+          </div>
+        </div>
+      `;
+    } else {
+      bulkBanner.innerHTML = '';
+    }
+  }
+}
+
+window.openQuoteSidebar = function(tab = 'quote-list', presetProduct = null) {
+  const toast = document.getElementById('ktech-quote-toast');
+  if (toast) toast.classList.remove('show');
+  ensureQuoteSidebarDOM();
+  if (presetProduct) {
+    activeBulkPresetProduct = presetProduct;
+    const bulkInput = document.getElementById('qside-bulk-product-input');
+    if (bulkInput && presetProduct.name) {
+      bulkInput.value = presetProduct.name;
+    }
+  }
+  switchQuoteSidebarTab(tab);
+
+  const sidebar = document.getElementById('ktech-quote-sidebar');
+  const backdrop = document.getElementById('ktech-quote-backdrop');
+  if (sidebar) sidebar.classList.add('open');
+  if (backdrop) backdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+};
+
+// Backward-compatible wrapper so all existing openQuoteModal(...) calls open the Right Quote Sidebar
+function openQuoteModal(productName = '') {
+  const preset = typeof productName === 'string'
+    ? (productName ? { name: productName } : null)
+    : productName;
+  openQuoteSidebar('bulk-quote', preset);
+}
+
+// Helper: Close all modals & right sidebar
+function closeModals() {
+  document.querySelectorAll('.ktech-modal-backdrop').forEach(m => m.classList.remove('open'));
+  const sidebar = document.getElementById('ktech-quote-sidebar');
+  const backdrop = document.getElementById('ktech-quote-backdrop');
+  if (sidebar) sidebar.classList.remove('open');
+  if (backdrop) backdrop.classList.remove('open');
+  document.body.classList.remove('mobile-nav-locked');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModals();
+});
+
 // Pre-fill contact form with specific enquiry
 function selectProductForEnquiry(productName) {
-  const form = document.querySelector('#contact-form');
+  const form = document.querySelector('#contact-page-form, #contact-form');
   const subjectInput = form?.querySelector('input[name="subject"]');
   const messageInput = form?.querySelector('textarea[name="message"]');
   const nameInput = form?.querySelector('input[name="name"]');
@@ -167,7 +603,7 @@ function selectProductForEnquiry(productName) {
     setTimeout(() => subjectInput.classList.remove('highlight-field'), 1800);
   }
 
-  const contactSection = document.getElementById('contact');
+  const contactSection = form ? form.closest('section') : null;
   if (contactSection) {
     contactSection.scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => {
@@ -178,8 +614,7 @@ function selectProductForEnquiry(productName) {
       }
     }, 600);
   } else {
-    // If on a page without in-page contact section, open Quote Modal
-    openQuoteModal(productName);
+    openQuoteSidebar('bulk-quote', { name: productName });
   }
 }
 
@@ -208,7 +643,172 @@ function renderCards(target, items) {
     .join('');
 }
 
-// Enhance Header with Categories Dropdown and Active Links
+// Rich Category Metadata for Mega-Menu Details & Spotlight Card
+const megaCategoryDetails = {
+  'cookware': {
+    desc: 'Heavy-gauge food-grade SS 304 pots, deep kadais, saucepans, and encapsulated induction vessels built for everyday cooking.',
+    badge: 'SIGNATURE STEEL RANGE',
+    sub: 'SS 304 Grade · Induction & Gas Ready'
+  },
+  'non-stick-cookware': {
+    desc: 'PFOA-free 5-layer granite and scratch-resistant non-stick fry pans, kadais, and crisp dosa tawas with stay-cool handles.',
+    badge: 'LOW-OIL COOKING',
+    sub: '5-Layer German Coating · Easy Clean'
+  },
+  'tri-ply-cookware': {
+    desc: '3-layer bonded construction pairing SS 304 interior, aluminium heat core, and induction base for rapid uniform heating.',
+    badge: 'CHEF GRADE 3-PLY',
+    sub: 'Zero Hotspots · 5–10 Year Warranty'
+  },
+  'lpg-gas-stoves': {
+    desc: 'ISI-certified 2, 3, and 4 burner gas stoves featuring 7mm toughened glass tops and heavy tri-pin forged brass burners.',
+    badge: 'ISI CERTIFIED',
+    sub: 'Forged Brass Burners · High Thermal Efficiency'
+  },
+  'mixer-grinders': {
+    desc: 'High-torque 500W to 1000W 100% copper motor mixer grinders & tabletop wet grinders with heavy flow-breaker SS jars.',
+    badge: 'PURE COPPER MOTOR',
+    sub: 'Overload Protection · Heavy Gauge SS Jars'
+  },
+  'electronic-appliances': {
+    desc: 'Energy-efficient 2000W induction cooktops with Indian preset menus, cordless electric kettles, and daily kitchen aids.',
+    badge: 'SMART APPLIANCES',
+    sub: 'Fast Heating · Auto Shut-Off Safety'
+  },
+  'dining-serving': {
+    desc: 'Double-wall PUF insulated hotpot casseroles and SS 304 serving bowls engineered to keep food hot and aromatic for hours.',
+    badge: 'THERMAL RETENTION',
+    sub: 'Twist-Lock Lid · 6+ Hours Hot Hold'
+  },
+  'dinner-sets': {
+    desc: 'Mirror-finished heavy gauge stainless steel family dinner sets, royal thalis, and celebratory housewarming gift boxes.',
+    badge: 'FAMILY & GIFTING',
+    sub: '24 to 51 Piece Services · Rust-Proof Steel'
+  },
+  'drinkware': {
+    desc: 'Vacuum insulated 24-hour thermal flasks, BPA-free SS water bottles, and mirror-finish South Indian steel tumblers.',
+    badge: '24H HOT & COLD',
+    sub: 'Copper Vacuum Insulated · SS 304 Interior'
+  },
+  'combo-gift-sets': {
+    desc: 'Curated home and cookware combination sets packed in rigid laminated boxes tailored for weddings and bulk celebrations.',
+    badge: 'CURATED COMBOS',
+    sub: 'Custom Bulk Sleeves · Gift Ready Boxes'
+  },
+  'festival-gift-packs': {
+    desc: 'High-demand Diwali, Pongal, and employee milestone packs supplied factory-direct from our Coimbatore dispatch hub.',
+    badge: 'FESTIVE & CORPORATE',
+    sub: '50+ MOQ Logo Branding · GST B2B Supply'
+  },
+  'value-series': {
+    desc: 'Dependable, budget-friendly ISI pressure cookers and everyday kitchen essentials built with uncompromised durability.',
+    badge: 'HIGH-VALUE UTILITY',
+    sub: 'Retail & Wholesale Trade Best-Sellers'
+  }
+};
+
+let cachedMegaCategories = defaultCategories.map(([name, img, slug], idx) => ({
+  num: String(idx + 1).padStart(2, '0'),
+  name,
+  image: img,
+  slug,
+  ...(megaCategoryDetails[slug] || {
+    desc: 'Explore KTECH retail and bulk kitchenware essentials crafted for modern homes.',
+    badge: 'RETAIL & BULK READY',
+    sub: 'Direct Factory & Wholesale Desk'
+  })
+}));
+
+function buildMegaMenuMarkup(categoriesList) {
+  const first = categoriesList[0];
+  return `
+    <div class="mega-menu-grid">
+      <div class="mega-details-col">
+        <div>
+          <span class="mega-eyebrow" id="mega-eyebrow">${first.num} · KTECH COLLECTION</span>
+          <h3 class="mega-title" id="mega-title">${first.name}</h3>
+          <p class="mega-desc" id="mega-desc">${first.desc}</p>
+        </div>
+        <div class="mega-details-footer">
+          <a href="/categories/${first.slug}" class="mega-cta-link" id="mega-cta-link">
+            <span>Explore ${first.name}</span>
+            <span>→</span>
+          </a>
+          <a href="/categories" class="mega-all-link">Browse All ${categoriesList.length} Categories ↗</a>
+        </div>
+      </div>
+
+      <div class="mega-list-col">
+        <div class="mega-list-header">
+          <span>BROWSE CATEGORIES (${categoriesList.length})</span>
+          <small>Hover category for details</small>
+        </div>
+        <div class="mega-cat-grid" id="mega-cat-grid">
+          ${categoriesList.map((cat, idx) => `
+            <a href="/categories/${cat.slug}" class="mega-cat-item ${idx === 0 ? 'is-active' : ''}" data-mega-idx="${idx}">
+              <span class="mega-num">${cat.num}</span>
+              <span class="mega-name">${cat.name}</span>
+            </a>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="mega-spotlight-col">
+        <a href="/categories/${first.slug}" class="mega-spotlight-card" id="mega-spotlight-card">
+          <div class="mega-spotlight-img-box">
+            <img id="mega-spotlight-img" src="${window.normalizeImg(first.image)}" alt="${first.name}">
+          </div>
+          <div class="mega-spotlight-meta">
+            <span class="mega-spotlight-badge" id="mega-spotlight-badge">${first.badge}</span>
+            <strong id="mega-spotlight-title">${first.name}</strong>
+            <small id="mega-spotlight-sub">${first.sub}</small>
+          </div>
+        </a>
+      </div>
+    </div>
+  `;
+}
+
+function wireMegaMenuInteractions(dropdownEl, categoriesList) {
+  const eyebrow = dropdownEl.querySelector('#mega-eyebrow');
+  const title = dropdownEl.querySelector('#mega-title');
+  const desc = dropdownEl.querySelector('#mega-desc');
+  const cta = dropdownEl.querySelector('#mega-cta-link');
+  const card = dropdownEl.querySelector('#mega-spotlight-card');
+  const img = dropdownEl.querySelector('#mega-spotlight-img');
+  const badge = dropdownEl.querySelector('#mega-spotlight-badge');
+  const sTitle = dropdownEl.querySelector('#mega-spotlight-title');
+  const sSub = dropdownEl.querySelector('#mega-spotlight-sub');
+  const items = dropdownEl.querySelectorAll('.mega-cat-item');
+
+  function activateItem(idx) {
+    const cat = categoriesList[idx];
+    if (!cat) return;
+    items.forEach((el, i) => el.classList.toggle('is-active', i === idx));
+    if (eyebrow) eyebrow.textContent = `${cat.num} · KTECH COLLECTION`;
+    if (title) title.textContent = cat.name;
+    if (desc) desc.textContent = cat.desc;
+    if (cta) {
+      cta.href = `/categories/${cat.slug}`;
+      cta.innerHTML = `<span>Explore ${cat.name}</span><span>→</span>`;
+    }
+    if (card) card.href = `/categories/${cat.slug}`;
+    if (img) {
+      img.src = window.normalizeImg(cat.image);
+      img.alt = cat.name;
+    }
+    if (badge) badge.textContent = cat.product_count ? `${cat.product_count} MODEL(S) · ${cat.badge}` : cat.badge;
+    if (sTitle) sTitle.textContent = cat.name;
+    if (sSub) sSub.textContent = cat.sub;
+  }
+
+  items.forEach((item, idx) => {
+    item.addEventListener('mouseenter', () => activateItem(idx));
+    item.addEventListener('focus', () => activateItem(idx));
+  });
+}
+
+// Enhance Header with Categories Mega-Menu, Quote Sidebar Trigger & Active Links
 function enhanceHeader() {
   const currentPath = window.location.pathname.toLowerCase();
   document.querySelectorAll('.nav-links a').forEach(a => {
@@ -218,7 +818,28 @@ function enhanceHeader() {
     }
   });
 
-  // Add Categories Dropdown Menu if not present
+  // Add Quote Cart Bag Pill in Desktop Navbar Actions
+  const navActions = document.querySelector('.site-header .nav-actions');
+  if (navActions && !document.getElementById('nav-quote-bag-btn')) {
+    const bagBtn = document.createElement('button');
+    bagBtn.type = 'button';
+    bagBtn.id = 'nav-quote-bag-btn';
+    bagBtn.className = 'nav-quote-bag-btn';
+    bagBtn.setAttribute('aria-label', 'Open Separate Quote Sidebar');
+    bagBtn.onclick = () => openQuoteSidebar('quote-list');
+    bagBtn.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 0 1-8 0"/>
+      </svg>
+      <span>Quote</span>
+      <span class="nav-quote-bag-pill" id="nav-quote-bag-count">0</span>
+    `;
+    navActions.insertBefore(bagBtn, navActions.firstChild);
+  }
+
+  // Add Desktop Categories Mega-Menu if not present
   const catLink = document.querySelector('.nav-links a[href="products.html"], .nav-links a[href="/products"], .nav-links a[href="/categories"]');
   if (catLink && !catLink.parentElement.classList.contains('nav-dropdown')) {
     const wrapper = document.createElement('div');
@@ -230,24 +851,10 @@ function enhanceHeader() {
     catLink.innerHTML = `${catLink.textContent}`;
 
     const dropdown = document.createElement('div');
-    dropdown.className = 'nav-dropdown-menu';
-    dropdown.innerHTML = `
-      <div style="font-size:11px; font-weight:800; color:var(--color-primary); padding:6px 14px 4px; text-transform:uppercase; letter-spacing:0.08em;">Browse Categories (12)</div>
-      <a href="/categories"><img src="/Images/categories/Cookware.png" alt="All"> All Categories ↗</a>
-      <a href="/categories/cookware"><img src="/Images/categories/Cookware.png" alt="Cookware"> Cookware</a>
-      <a href="/categories/non-stick-cookware"><img src="/Images/categories/Non-Stick_Cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
-      <a href="/categories/tri-ply-cookware"><img src="/Images/categories/Tri-Ply_Cookware.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
-      <a href="/categories/lpg-gas-stoves"><img src="/Images/categories/LPG_Gas_Stoves.jpg" alt="Gas Stoves"> LPG Gas Stoves</a>
-      <a href="/categories/mixer-grinders"><img src="/Images/categories/Mixer_Grinders.jpg" alt="Mixers"> Mixer & Grinders</a>
-      <a href="/categories/electronic-appliances"><img src="/Images/categories/Electronic_Appliances.jpg" alt="Appliances"> Electronic Appliances</a>
-      <a href="/categories/dining-serving"><img src="/Images/categories/Dining_Serving.jpg" alt="Dining"> Dining & Serving</a>
-      <a href="/categories/dinner-sets"><img src="/Images/categories/Dinner_Sets.png" alt="Dinner Sets"> Dinner Sets</a>
-      <a href="/categories/drinkware"><img src="/Images/categories/Drinkware.jpg" alt="Drinkware"> Drinkware</a>
-      <a href="/categories/combo-gift-sets"><img src="/Images/categories/Combo_Gift_Sets.jpg" alt="Combos"> Combo Gift Sets</a>
-      <a href="/categories/festival-gift-packs"><img src="/Images/categories/Festival_Gift_Packs.jpg" alt="Festivals"> Festival Gift Packs</a>
-      <a href="/categories/value-series"><img src="/Images/categories/Value_Series.jpg" alt="Value"> Value Series</a>
-    `;
+    dropdown.className = 'nav-dropdown-menu ktech-mega-menu';
+    dropdown.innerHTML = buildMegaMenuMarkup(cachedMegaCategories);
     wrapper.appendChild(dropdown);
+    wireMegaMenuInteractions(dropdown, cachedMegaCategories);
   }
 }
 
@@ -263,6 +870,25 @@ fetch('/api/categories')
       const liveItems = data.categories.map(c => [c.name, c.image, c.slug]);
       renderCards('home-categories', liveItems);
       renderCards('product-category-grid', liveItems);
+
+      cachedMegaCategories = data.categories.map((c, idx) => {
+        const meta = megaCategoryDetails[c.slug] || {};
+        return {
+          num: String(idx + 1).padStart(2, '0'),
+          name: c.name,
+          image: c.image,
+          slug: c.slug,
+          desc: c.description || meta.desc || 'Explore KTECH quality home and kitchen essentials.',
+          badge: meta.badge || 'KTECH OFFICIAL RANGE',
+          sub: meta.sub || 'Retail & Bulk Supply Available',
+          product_count: c.product_count
+        };
+      });
+      const existingMega = document.querySelector('.nav-dropdown-menu.ktech-mega-menu');
+      if (existingMega) {
+        existingMega.innerHTML = buildMegaMenuMarkup(cachedMegaCategories);
+        wireMegaMenuInteractions(existingMega, cachedMegaCategories);
+      }
     }
   })
   .catch(err => console.log('Serving default catalogue data'));
@@ -276,18 +902,20 @@ document.addEventListener('click', e => {
     selectProductForEnquiry(itemName);
   }
 
-  // Handle CTA buttons
+  // Handle CTA buttons -> open Right-Side Quote Sidebar cleanly
   const btn = e.target.closest('a');
   if (btn) {
     const text = btn.textContent.trim().toLowerCase();
-    if (text.includes('request quote') || text.includes('get bulk quote')) {
+    if (text.includes('request quote') || text.includes('get bulk quote') || text.includes('bulk quote') || text.includes('bulk quotation')) {
       if (btn.getAttribute('href') === '#contact' || btn.getAttribute('href') === '/request-quote') {
         e.preventDefault();
-        openQuoteModal('Bulk & Corporate Quotation');
+        openQuoteSidebar('bulk-quote', { name: 'Bulk & Corporate Quotation' });
       }
-    } else if (text.includes('request catalogue') && btn.getAttribute('href') === '#contact') {
-      e.preventDefault();
-      selectProductForEnquiry('Product Catalogue & Price List');
+    } else if (text.includes('request catalogue') || text.includes('request corporate catalogue')) {
+      if (btn.getAttribute('href') === '#contact' || btn.getAttribute('href') === '/request-quote') {
+        e.preventDefault();
+        openQuoteSidebar('bulk-quote', { name: 'KTECH Product Catalogue & Price List' });
+      }
     }
   }
 });
@@ -302,12 +930,27 @@ function initMobileDrawer() {
   // Clean up any previously injected elements in .nav-links if present
   document.querySelectorAll('.nav-links .nav-drawer-top, .nav-links .nav-drawer-contact-bar, .nav-links .nav-drawer-actions').forEach(el => el.remove());
 
-  // 1. Group mobile header actions (WhatsApp + Hamburger Menu)
+  // 1. Group mobile header actions (Quote Bag + WhatsApp + Hamburger Menu)
   let mobileActions = siteHeader ? siteHeader.querySelector('.mobile-header-actions') : null;
   if (siteHeader && menuToggle && !mobileActions) {
     mobileActions = document.createElement('div');
     mobileActions.className = 'mobile-header-actions';
     menuToggle.parentNode.insertBefore(mobileActions, menuToggle);
+
+    const qBagBtn = document.createElement('button');
+    qBagBtn.type = 'button';
+    qBagBtn.className = 'nav-header-quote-btn';
+    qBagBtn.setAttribute('aria-label', 'Open Separate Quote Cart');
+    qBagBtn.onclick = () => openQuoteSidebar('quote-list');
+    qBagBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 0 1-8 0"/>
+      </svg>
+      <span class="quote-count-badge" style="display:none;">0</span>
+    `;
+    mobileActions.appendChild(qBagBtn);
 
     const waBtn = document.createElement('a');
     waBtn.href = `${SITE_CONFIG.whatsappLink}?text=${encodeURIComponent('Hi KTECH, I am interested in your products and would like details.')}`;
@@ -491,9 +1134,10 @@ function initMobileBottomBar() {
         <svg viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 18.06c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.03 8.03 0 0 1-1.24-4.29c0-4.47 3.64-8.11 8.12-8.11 2.17 0 4.21.85 5.74 2.38a8.08 8.08 0 0 1 2.38 5.73c-.01 4.47-3.65 8.05-8.21 8.05z"/></svg>
         <span>WhatsApp</span>
       </a>
-      <button type="button" class="m-bar-item m-bar-quote" onclick="openQuoteModal('Mobile Quick Action')">
-        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
-        <span>Quote</span>
+      <button type="button" class="m-bar-item m-bar-quote" onclick="openQuoteSidebar('quote-list')" style="position:relative;">
+        <svg viewBox="0 0 24 24"><path d="M19 6h-2c0-2.76-2.24-5-5-5S7 3.24 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.66 0 3 1.34 3 3H9c0-1.66 1.34-3 3-3zm7 17H5V8h14v12z"/></svg>
+        <span>Quote Cart</span>
+        <span class="quote-count-badge m-bar-quote-badge" style="display:none;">0</span>
       </button>
     `;
   }
@@ -505,79 +1149,233 @@ function initMobileBottomBar() {
 const footer = document.getElementById('site-footer');
 if (footer) {
   footer.innerHTML = `
-    <footer id="contact" class="footer">
-      <div class="container">
-        <div class="footer-grid">
-          <div>
-            <a class="logo" href="/" aria-label="KTECH Home Appliances">
-              <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img footer-logo-img" style="height:36px!important;max-height:38px!important;width:auto!important;object-fit:contain!important;" height="36">
-            </a>
-            <p>Quality kitchenware, home appliances and corporate gifting solutions for modern homes, retailers and businesses.</p>
-            <div class="contact-details" style="margin-top:15px; font-size:13px; line-height:1.7;">
-              <div class="contact-item"><strong>📞 Phone:</strong> <a href="tel:${SITE_CONFIG.phoneRaw}" style="color:var(--color-primary-dark);">${SITE_CONFIG.phone}</a></div>
-              <div class="contact-item"><strong>💬 WhatsApp:</strong> <a href="${SITE_CONFIG.whatsappLink}" target="_blank" style="color:var(--color-primary); font-weight:700;">+91 77088 78603</a></div>
-              <div class="contact-item"><strong>✉ Email:</strong> <a href="mailto:${SITE_CONFIG.email}" style="color:var(--color-primary-dark);">${SITE_CONFIG.email}</a></div>
-              <div class="contact-item"><strong>📍 Hub:</strong> <span>${SITE_CONFIG.address}</span></div>
+    <footer id="contact" class="footer ktech-footer">
+      <!-- Top Gentle Aqua Wave Background Layer -->
+      <div class="footer-top-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+          <path d="M0,48 C240,86 520,12 820,42 C1080,68 1280,18 1440,38 L1440,90 L0,90 Z" fill="rgba(222, 248, 240, 0.55)" />
+        </svg>
+      </div>
+
+      <div class="footer-surface">
+        <div class="container">
+          <div class="footer-main-grid">
+            <!-- Brand & Contact Column -->
+            <div class="footer-brand-col">
+              <a class="logo footer-logo-link" href="/" aria-label="KTECH Home Appliances">
+                <img src="/Images/Home/ktech-logo-hires.png" alt="KTECH Home Appliances" class="logo-img footer-logo-img" height="44">
+              </a>
+              <p class="footer-brand-desc">Your trusted partner for quality kitchen appliances and home essentials. We bring comfort, convenience and value to every home and business.</p>
+              <div class="footer-brand-divider" aria-hidden="true"></div>
+
+              <div class="footer-contact-list">
+                <a class="footer-contact-row" href="tel:${SITE_CONFIG.phoneRaw}">
+                  <span class="footer-contact-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  </span>
+                  <span>${SITE_CONFIG.phone}</span>
+                </a>
+                <a class="footer-contact-row" href="mailto:${SITE_CONFIG.email}">
+                  <span class="footer-contact-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  </span>
+                  <span>${SITE_CONFIG.email}</span>
+                </a>
+                <div class="footer-contact-row">
+                  <span class="footer-contact-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  </span>
+                  <span>Coimbatore, Tamil Nadu – 641001</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Links Column -->
+            <div class="footer-link-col">
+              <h3>Quick Links</h3>
+              <nav class="footer-links-list" aria-label="Quick Links">
+                <a href="/"><span class="footer-chevron">›</span> Home</a>
+                <a href="/about-us"><span class="footer-chevron">›</span> About Us</a>
+                <a href="/products"><span class="footer-chevron">›</span> Our Products</a>
+                <a href="/categories"><span class="footer-chevron">›</span> Categories</a>
+                <a href="/blogs"><span class="footer-chevron">›</span> Blogs</a>
+                <a href="/contact"><span class="footer-chevron">›</span> Contact Us</a>
+              </nav>
+            </div>
+
+            <!-- Our Products Column -->
+            <div class="footer-link-col">
+              <h3>Our Products</h3>
+              <nav class="footer-links-list" aria-label="Our Products">
+                <a href="/categories/cookware"><span class="footer-chevron">›</span> Cookware</a>
+                <a href="/categories/non-stick-cookware"><span class="footer-chevron">›</span> Non-Stick Cookware</a>
+                <a href="/categories/lpg-gas-stoves"><span class="footer-chevron">›</span> LPG Gas Stoves</a>
+                <a href="/categories/mixer-grinders"><span class="footer-chevron">›</span> Mixer &amp; Grinders</a>
+                <a href="/categories/pressure-cookers"><span class="footer-chevron">›</span> Pressure Cookers</a>
+                <a href="/categories/dinner-sets"><span class="footer-chevron">›</span> Dining &amp; Serving</a>
+                <a href="/categories/electronic-appliances"><span class="footer-chevron">›</span> Electronic Appliances</a>
+              </nav>
+            </div>
+
+            <!-- Customer Support Column -->
+            <div class="footer-link-col">
+              <h3>Customer Support</h3>
+              <nav class="footer-links-list" aria-label="Customer Support">
+                <a href="/request-quote" onclick="event.preventDefault(); openQuoteModal('Catalogue Request');"><span class="footer-chevron">›</span> Request Catalogue</a>
+                <a href="/bulk-solutions"><span class="footer-chevron">›</span> Bulk Solutions</a>
+                <a href="/request-quote"><span class="footer-chevron">›</span> Get Bulk Quote</a>
+                <a href="/our-stores"><span class="footer-chevron">›</span> Our Retail Stores</a>
+                <a href="/blogs"><span class="footer-chevron">›</span> Buying &amp; Care Guides</a>
+                <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer"><span class="footer-chevron">›</span> WhatsApp Support</a>
+              </nav>
+            </div>
+
+            <!-- Newsletter & Social Column -->
+            <div class="footer-newsletter-col">
+              <h3>Subscribe to Our Newsletter</h3>
+              <p class="footer-newsletter-copy">Get the latest product updates, offers and kitchen tips.</p>
+
+              <form class="footer-newsletter-pill" id="footer-newsletter-form">
+                <span class="footer-mail-prefix" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                </span>
+                <input type="email" name="email" placeholder="Enter your email address" aria-label="Email address" required>
+                <button type="submit">Subscribe</button>
+              </form>
+              <div class="footer-newsletter-status" id="footer-newsletter-status" role="status"></div>
+
+              <div class="footer-follow-block">
+                <h4>Follow Us</h4>
+                <div class="footer-social-row">
+                  <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Facebook">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                  </a>
+                  <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="Instagram">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                  </a>
+                  <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="YouTube">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+                  </a>
+                  <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="LinkedIn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+                  </a>
+                  <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="footer-social-btn" aria-label="WhatsApp">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 18.06c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.03 8.03 0 0 1-1.24-4.29c0-4.47 3.64-8.11 8.12-8.11 2.17 0 4.21.85 5.74 2.38a8.08 8.08 0 0 1 2.38 5.73c-.01 4.47-3.65 8.05-8.21 8.05z"/></svg>
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
-          <div>
-            <h3>Quick Links</h3>
-            <a href="/">Home</a>
-            <a href="/about-us">About Us</a>
-            <a href="/categories">Categories</a>
-            <a href="/products">All Products</a>
-            <a href="/bulk-solutions">Bulk Solutions</a>
-            <a href="/our-stores">Our Stores</a>
-            <a href="/blogs">Blogs & Guides</a>
-            <a href="/contact">Contact Us</a>
-          </div>
-          <div>
-            <h3>Product Categories</h3>
-            <a href="/categories/cookware">Stainless Steel Cookware</a>
-            <a href="/categories/pressure-cookers">Pressure Cookers</a>
-            <a href="/categories/non-stick-cookware">Non-Stick Cookware</a>
-            <a href="/categories/lpg-gas-stoves">LPG Gas Stoves</a>
-            <a href="/categories/mixer-grinders">Mixer & Grinders</a>
-            <a href="/categories/electronic-appliances">Electronic Appliances</a>
-            <a href="/categories/dinner-sets">Dinner Sets & Dining</a>
-            <a href="/categories/combo-gift-sets">Combo Gift Sets</a>
-            <a href="/categories/corporate-gifting">Corporate Gifting</a>
-          </div>
-          <div>
-            <h3>Customer Support</h3>
-            <a href="/request-quote" onclick="event.preventDefault(); openQuoteModal('Catalogue Request');">Request Catalogue</a>
-            <a href="/request-quote" onclick="event.preventDefault(); openQuoteModal('Bulk Wholesale Enquiry');">Bulk Wholesale Enquiry</a>
-            <a href="/request-quote" onclick="event.preventDefault(); openQuoteModal('Corporate Gifting');">Corporate Gifting</a>
-            <a href="${SITE_CONFIG.whatsappLink}" target="_blank">Direct WhatsApp Assistance</a>
-            <h3 style="margin-top:20px;">Direct Dispatch</h3>
-            <p style="font-size:12px; margin:0;">Direct factory pricing and rapid dispatch across South India and pan-India.</p>
+        </div>
+      </div>
+
+      <!-- Trust Badges Ribbon -->
+      <div class="footer-trust-band">
+        <div class="container">
+          <div class="footer-trust-grid">
+            <div class="footer-trust-item">
+              <span class="footer-trust-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+              <div>
+                <strong>100% Original Products</strong>
+                <span>Trusted Quality</span>
+              </div>
+            </div>
+            <div class="footer-trust-item">
+              <span class="footer-trust-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+              </span>
+              <div>
+                <strong>Fast &amp; Safe Delivery</strong>
+                <span>South India &amp; Pan-India</span>
+              </div>
+            </div>
+            <div class="footer-trust-item">
+              <span class="footer-trust-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+              </span>
+              <div>
+                <strong>Dedicated Support</strong>
+                <span>We're Here to Help</span>
+              </div>
+            </div>
+            <div class="footer-trust-item">
+              <span class="footer-trust-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/><polyline points="9.5 8 11.2 9.7 14.5 6.4"/></svg>
+              </span>
+              <div>
+                <strong>Best Price Guarantee</strong>
+                <span>Direct Factory Pricing</span>
+              </div>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div class="contact-panel">
-          <h3>Request a Catalogue or Bulk Quote</h3>
-          <p class="contact-note">Submit your requirements below or contact our sales division directly. We respond within 24 hours.</p>
-          <form class="contact-form" id="contact-form">
-            <input name="name" placeholder="Your Full Name *" required>
-            <input name="phone" type="tel" placeholder="Phone / WhatsApp Number *" required>
-            <input name="email" type="email" placeholder="Email Address">
-            <input name="subject" placeholder="Product / Enquiry Type (e.g. Tri-Ply Cookware, Bulk Gifting)" required>
-            <textarea name="message" placeholder="Tell us your requirements (product models, estimated quantities, delivery destination) *" required></textarea>
-            <button class="btn btn-primary" id="submit-btn" type="submit">Send Enquiry ↗</button>
-          </form>
-          <div class="form-status" role="status"></div>
-        </div>
-
-        <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} KTECH Home Appliances. All rights reserved.</span>
-          <div style="display:flex; gap:16px;">
-            <a href="/privacy-policy" style="color:inherit;">Privacy Policy</a>
-            <a href="/terms-of-use" style="color:inherit;">Terms of Use</a>
+      <!-- Teal Wave Bottom Copyright Bar -->
+      <div class="footer-bottom-wave-wrap">
+        <svg class="footer-bottom-wave-svg" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,26 C320,46 620,2 980,24 C1220,38 1360,18 1440,12 L1440,46 L0,46 Z" fill="#008878" />
+        </svg>
+        <div class="footer-bottom-bar">
+          <div class="container footer-bottom-inner">
+            <span>© ${new Date().getFullYear()} KTECH Home Appliances. All rights reserved.</span>
+            <div class="footer-legal-links">
+              <a href="/privacy-policy">Privacy Policy</a>
+              <span aria-hidden="true">|</span>
+              <a href="/terms-of-use">Terms &amp; Conditions</a>
+              <span aria-hidden="true">|</span>
+              <a href="/categories">Sitemap</a>
+            </div>
           </div>
         </div>
       </div>
     </footer>
   `;
+
+  const nlForm = document.getElementById('footer-newsletter-form');
+  const nlStatus = document.getElementById('footer-newsletter-status');
+  if (nlForm) {
+    nlForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const input = nlForm.querySelector('input[type="email"]');
+      const btn = nlForm.querySelector('button[type="submit"]');
+      const email = input ? input.value.trim() : '';
+      if (!email) return;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+      }
+      try {
+        await fetch('/api/enquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name: 'Newsletter Subscriber',
+            phone: 'Newsletter',
+            email,
+            subject: 'Newsletter Subscription',
+            message: 'Subscribed via website footer newsletter bar.',
+            enquiryType: 'Newsletter',
+            sourceUrl: window.location.pathname
+          })
+        });
+      } catch (_) {
+        // Ignore network errors cleanly and show confirmation feedback
+      }
+      if (nlStatus) {
+        nlStatus.className = 'footer-newsletter-status show';
+        nlStatus.textContent = '✓ Subscribed! Thank you for joining KTECH updates.';
+      }
+      nlForm.reset();
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Subscribe';
+      }
+    });
+  }
 }
 
 // Add Floating WhatsApp Widget
@@ -776,9 +1574,9 @@ function initScrollCounters() {
   metricContainers.forEach(container => observer.observe(container));
 }
 
-// Check URL hash for modal trigger
+// Check URL hash for Right Quote Sidebar trigger
 if (window.location.hash === '#request-quote' || window.location.hash === '#quote') {
-  setTimeout(() => openQuoteModal('Quick Quotation'), 300);
+  setTimeout(() => openQuoteSidebar('bulk-quote', { name: 'Quick Quotation' }), 300);
 }
 
 // Initialize Mobile Experience & Header Enhancement
@@ -787,6 +1585,7 @@ function initMobileExperience() {
   initMobileDrawer();
   initMobileBottomBar();
   initScrollCounters();
+  updateAllQuoteUI();
 }
 
 if (document.readyState === 'loading') {

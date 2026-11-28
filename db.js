@@ -77,6 +77,7 @@ db.exec(`
     name TEXT NOT NULL,
     slug TEXT UNIQUE NOT NULL,
     sku TEXT,
+    price REAL DEFAULT 0,
     category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
     subcategory_id TEXT,
     short_description TEXT,
@@ -216,12 +217,37 @@ ensureColumn('categories', 'seo_title', 'TEXT');
 ensureColumn('categories', 'seo_description', 'TEXT');
 ensureColumn('categories', 'seo_keywords', 'TEXT');
 
+ensureColumn('products', 'price', 'REAL DEFAULT 0');
 ensureColumn('products', 'seo_keywords', 'TEXT');
 ensureColumn('products', 'image_alt', 'TEXT');
 ensureColumn('products', 'canonical_url', 'TEXT');
 ensureColumn('products', 'og_title', 'TEXT');
 ensureColumn('products', 'og_description', 'TEXT');
 ensureColumn('products', 'robots_meta', "TEXT DEFAULT 'index, follow'");
+
+// Populate unit prices for any existing products missing price
+const DEFAULT_PRODUCT_PRICES = {
+  'prod-01': 3890,
+  'prod-02': 2490,
+  'prod-03': 4690,
+  'prod-04': 3290,
+  'prod-05': 2750,
+  'prod-06': 3450,
+  'prod-07': 3190,
+  'prod-08': 1850,
+  'prod-09': 4150,
+  'prod-10': 2890,
+  'prod-11': 1690,
+  'prod-12': 890,
+  'prod-13': 790,
+  'prod-14': 1290,
+  'prod-15': 2190
+};
+try {
+  const updPrice = db.prepare('UPDATE products SET price = ? WHERE id = ? AND (price IS NULL OR price <= 0)');
+  Object.entries(DEFAULT_PRODUCT_PRICES).forEach(([pid, val]) => updPrice.run(val, pid));
+  db.prepare('UPDATE products SET price = 1990 WHERE price IS NULL OR price <= 0').run();
+} catch (_) {}
 
 // Secure Password Hashing Helpers
 function hashPassword(password) {
