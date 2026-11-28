@@ -2,19 +2,28 @@
   "cleanUrls": true,
   "functions": {
     "server.js": {
-      "includeFiles": "{*.html,styles.css,script.js,favicon.ico,assets/**,images/**,data/**,api/**}"
+      "includeFiles": "{*.html,styles.css,script.js,image-helper.js,db.js,seed.js,favicon.ico,Images/**,data/**,api/**}"
     }
   },
   "rewrites": [
-    { "source": "/about-us", "destination": "/about.html" },
-    { "source": "/bulk-solutions", "destination": "/bulk.html" },
-    { "source": "/our-stores", "destination": "/stores.html" },
-    { "source": "/request-quote", "destination": "/quote.html" },
-    { "source": "/privacy-policy", "destination": "/privacy.html" },
-    { "source": "/terms-of-use", "destination": "/terms.html" },
-    { "source": "/products/:slug", "destination": "/product-detail.html" },
-    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/categories.html" },
-    { "source": "/categories/:slug", "destination": "/categories.html" },
+    { "source": "/", "destination": "/server.js" },
+    { "source": "/about-us", "destination": "/server.js" },
+    { "source": "/bulk-solutions", "destination": "/server.js" },
+    { "source": "/our-stores", "destination": "/server.js" },
+    { "source": "/blogs", "destination": "/server.js" },
+    { "source": "/contact", "destination": "/server.js" },
+    { "source": "/request-quote", "destination": "/server.js" },
+    { "source": "/enquire", "destination": "/server.js" },
+    { "source": "/privacy-policy", "destination": "/server.js" },
+    { "source": "/terms-of-use", "destination": "/server.js" },
+    { "source": "/admin", "destination": "/server.js" },
+    { "source": "/products", "destination": "/server.js" },
+    { "source": "/products/:slug", "destination": "/server.js" },
+    { "source": "/categories", "destination": "/server.js" },
+    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/server.js" },
+    { "source": "/categories/:slug", "destination": "/server.js" },
+    { "source": "/sitemap.xml", "destination": "/server.js" },
+    { "source": "/robots.txt", "destination": "/server.js" },
     { "source": "/api/(.*)", "destination": "/server.js" }
   ]
 }

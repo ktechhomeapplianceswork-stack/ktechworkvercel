@@ -3,276 +3,1645 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>KTECH Administration Dashboard</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>KTECH Administration & SEO Portal</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
   <link rel="stylesheet" href="/styles.css?v=18">
   <style>
-    body { background: #f4f9f7; }
-    .admin-header { background: var(--color-primary-dark); color: #fff; padding: 16px 0; }
-    .admin-nav { display: flex; justify-content: space-between; align-items: center; }
-    .admin-tabs { display: flex; gap: 10px; margin: 25px 0; border-bottom: 2px solid var(--color-border); padding-bottom: 10px; }
-    .admin-tab { padding: 9px 18px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; border: none; background: #fff; color: var(--color-body); border: 1px solid var(--color-border); }
-    .admin-tab.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
-    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 30px; }
-    .stat-card { background: #fff; padding: 22px; border-radius: 18px; border: 1px solid var(--color-border); box-shadow: var(--shadow-card); }
-    .stat-card strong { display: block; font-size: 28px; color: var(--color-primary); margin-top: 4px; }
-    .data-table-container { background: #fff; border-radius: 18px; border: 1px solid var(--color-border); box-shadow: var(--shadow-card); overflow-x: auto; }
-    .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
-    .data-table th { background: #f0f7f4; color: var(--color-primary-dark); padding: 14px 18px; font-weight: 700; border-bottom: 1px solid var(--color-border); }
-    .data-table td { padding: 14px 18px; border-bottom: 1px solid #f0f4f2; color: var(--color-body); }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
-    .badge-new { background: #e6f9f2; color: var(--color-primary); border: 1px solid #99e8d4; }
-    .badge-quote { background: #fff3db; color: #a36f00; border: 1px solid #ffe1a6; }
+    body { background: #f3f8f6; min-height: 100vh; }
+
+    /* Login Gate */
+    .login-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(ellipse at 100% 0%, #c7f6ea 0, transparent 45%), linear-gradient(135deg, #f3fbf8 0%, #e7f6f0 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #d5ebe3;
+      border-radius: 22px;
+      box-shadow: 0 22px 60px rgba(7, 60, 55, 0.12);
+      padding: 34px 28px;
+    }
+    .login-logo {
+      height: 44px;
+      width: auto;
+      margin: 0 auto 12px;
+      display: block;
+    }
+    .login-card h1 {
+      font-size: 24px;
+      text-align: center;
+      margin: 6px 0 4px;
+    }
+    .login-card p.sub {
+      text-align: center;
+      font-size: 13px;
+      color: var(--color-muted);
+      margin-bottom: 22px;
+    }
+    .field-group {
+      margin-bottom: 14px;
+    }
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-primary-dark);
+      margin-bottom: 5px;
+      letter-spacing: 0.02em;
+    }
+    .field-group input,
+    .field-group select,
+    .field-group textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid #c5dfd6;
+      background: #fff;
+      font-size: 13.5px;
+      color: var(--color-body);
+      box-sizing: border-box;
+      outline-color: var(--color-primary);
+    }
+    .field-group textarea { min-height: 78px; resize: vertical; }
+    .pw-wrap { position: relative; }
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-primary);
+      cursor: pointer;
+    }
+
+    /* Admin Header */
+    .admin-header {
+      background: var(--color-primary-dark);
+      color: #fff;
+      padding: 12px 0;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+    .admin-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .admin-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .admin-brand img {
+      height: 30px;
+      background: #fff;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+    .admin-user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 5px 12px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .admin-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Stats & Tabs */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: #fff;
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--color-border);
+      box-shadow: 0 4px 14px rgba(7, 60, 55, 0.05);
+    }
+    .stat-card span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--color-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-card strong {
+      display: block;
+      font-size: 26px;
+      color: var(--color-primary);
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0 20px;
+      border-bottom: 2px solid var(--color-border);
+      padding-bottom: 10px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .admin-tab {
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      background: #fff;
+      color: var(--color-body);
+      border: 1px solid var(--color-border);
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .admin-tab.active {
+      background: var(--color-primary);
+      color: #fff;
+      border-color: var(--color-primary);
+    }
+
+    /* Toolbar */
+    .panel-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #fff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--color-border);
+      margin-bottom: 14px;
+    }
+    .toolbar-left {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+      flex-wrap: wrap;
+      min-width: 240px;
+    }
+    .toolbar-left input,
+    .toolbar-left select {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid #c5dfd6;
+      font-size: 13px;
+      background: #fff;
+    }
+    .toolbar-left input { flex: 1; min-width: 200px; }
+
+    /* Tables */
+    .data-table-container {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--color-border);
+      box-shadow: 0 4px 16px rgba(7, 60, 55, 0.05);
+      overflow-x: auto;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+    .data-table th {
+      background: #eef7f4;
+      color: var(--color-primary-dark);
+      padding: 12px 14px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--color-border);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f0f5f3;
+      vertical-align: middle;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-new { background: #e6f9f2; color: var(--color-primary-dark); border: 1px solid #99e8d4; }
+    .badge-quote { background: #fff4dd; color: #8c5c00; border: 1px solid #ffdca0; }
+    .badge-warn { background: #fff0f0; color: #a12020; border: 1px solid #f3b5b5; }
+    .badge-seo-good { background: #e6f9f2; color: #056b5d; border: 1px solid #95e6cf; }
+    .badge-seo-mid { background: #fff7e0; color: #8a5a00; border: 1px solid #f3da97; }
+
+    .btn-xs {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #cbe4db;
+      background: #f5fbf8;
+      color: var(--color-primary-dark);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-xs:hover { background: #e2f5ee; }
+    .btn-xs.danger {
+      background: #fff4f4;
+      color: #b42318;
+      border-color: #f3c2c2;
+    }
+    .btn-xs.danger:hover { background: #ffe4e4; }
+
+    /* Product CRUD + SEO Modal */
+    .admin-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 35, 31, 0.7);
+      backdrop-filter: blur(5px);
+      z-index: 900;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .admin-modal-backdrop.open { display: flex; }
+    .admin-modal {
+      background: #fff;
+      border-radius: 20px;
+      width: min(940px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 26px 26px 22px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .modal-section-card {
+      background: #f8fcfa;
+      border: 1px solid #dceee7;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .modal-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-primary);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .path-preview-banner {
+      background: #eef8f4;
+      border: 1px dashed #6dcab7;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #073c37;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+
+    .img-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .img-preview-thumb {
+      width: 92px;
+      height: 92px;
+      border-radius: 12px;
+      border: 1px solid #cce3da;
+      background: #fff;
+      object-fit: contain;
+      padding: 4px;
+    }
+    .gallery-thumbs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .gallery-thumb-item {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border: 1px solid #cbe2d9;
+      border-radius: 8px;
+      background: #fff;
+      padding: 3px;
+    }
+    .gallery-thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .gallery-thumb-rm {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #b42318;
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Google SERP Snippet Preview */
+    .serp-preview {
+      background: #fff;
+      border: 1px solid #dfe5e2;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-family: Arial, sans-serif;
+    }
+    .serp-url {
+      font-size: 12px;
+      color: #202124;
+      margin-bottom: 3px;
+      word-break: break-all;
+    }
+    .serp-title {
+      font-size: 18px;
+      color: #1a0dab;
+      line-height: 1.3;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    .serp-desc {
+      font-size: 13px;
+      color: #4d5156;
+      line-height: 1.45;
+    }
+    .char-counter {
+      float: right;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .char-ok { color: #056b5d; }
+    .char-warn { color: #b56c00; }
+
+    /* SEO Editor Cards */
+    .seo-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .seo-card {
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 14px rgba(7, 60, 55, 0.05);
+    }
+
+    .toast-bar {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 2000;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      display: none;
+    }
+    .toast-bar.ok { display: block; background: #073c37; color: #fff; }
+    .toast-bar.err { display: block; background: #a82020; color: #fff; }
+
     @media(max-width: 768px) {
-      .admin-nav { flex-direction: column; gap: 10px; align-items: flex-start; }
-      .admin-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 8px; flex-wrap: nowrap; }
-      .admin-tab { white-space: nowrap; font-size: 12.5px; padding: 8px 14px; }
-      .stats-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .stat-card { padding: 14px; }
-      .stat-card strong { font-size: 22px; }
+      .modal-grid-2, .seo-cards-grid { grid-template-columns: 1fr; }
+      .admin-modal { padding: 18px 14px; }
     }
   </style>
 </head>
 <body>
-  <header class="admin-header">
-    <div class="container admin-nav">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <img src="/assets/ktech-logo.webp" alt="KTECH" style="height:26px; filter:brightness(0) invert(1);">
-        <strong style="font-size:15px; letter-spacing:0.04em;">COMMERCIAL ADMINISTRATION PORTAL</strong>
-      </div>
-      <div>
-        <a href="/" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.4); background:transparent;">View Public Site ↗</a>
-      </div>
-    </div>
-  </header>
 
-  <main class="container" style="padding:30px 0 60px;">
-    <!-- Metric Stat Badges -->
-    <div class="stats-row">
-      <div class="stat-card">
-        <span style="font-size:12px; font-weight:700; color:var(--color-muted); text-transform:uppercase;">Total Enquiries</span>
-        <strong id="stat-enquiries">-</strong>
-      </div>
-      <div class="stat-card">
-        <span style="font-size:12px; font-weight:700; color:var(--color-muted); text-transform:uppercase;">Bulk Quote Requests</span>
-        <strong id="stat-quotes">-</strong>
-      </div>
-      <div class="stat-card">
-        <span style="font-size:12px; font-weight:700; color:var(--color-muted); text-transform:uppercase;">Active Products</span>
-        <strong id="stat-products">-</strong>
-      </div>
-      <div class="stat-card">
-        <span style="font-size:12px; font-weight:700; color:var(--color-muted); text-transform:uppercase;">Categories</span>
-        <strong id="stat-categories">-</strong>
-      </div>
-      <div class="stat-card">
-        <span style="font-size:12px; font-weight:700; color:var(--color-muted); text-transform:uppercase;">Subcategories</span>
-        <strong id="stat-subcategories">-</strong>
-      </div>
-    </div>
+  <!-- ===========================
+       ADMIN LOGIN GATE
+       =========================== -->
+  <section id="admin-login-screen" class="login-gate">
+    <div class="login-card">
+      <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="login-logo">
+      <h1>Admin Portal Login</h1>
+      <p class="sub">Sign in to manage KTECH products, category images, leads, and Search Engine Optimization (SEO).</p>
 
-    <!-- Tab Buttons -->
-    <div class="admin-tabs">
-      <button class="admin-tab active" onclick="switchTab('enquiries')">Customer Enquiries (<span id="tab-count-enq">0</span>)</button>
-      <button class="admin-tab" onclick="switchTab('quotes')">Quotation Requests (<span id="tab-count-quo">0</span>)</button>
-      <button class="admin-tab" onclick="switchTab('products')">Live Products (<span id="tab-count-prod">0</span>)</button>
-      <button class="admin-tab" onclick="switchTab('subcategories')">Subcategories (<span id="tab-count-sub">0</span>)</button>
-    </div>
+      <form id="login-form">
+        <div class="field-group">
+          <label for="login-username">Login ID</label>
+          <input id="login-username" name="username" type="text" placeholder="Enter Login ID (Admin)" autocomplete="username" required>
+        </div>
+        <div class="field-group">
+          <label for="login-password">Password</label>
+          <div class="pw-wrap">
+            <input id="login-password" name="password" type="password" placeholder="Enter Password" autocomplete="current-password" required>
+            <button type="button" class="pw-toggle" onclick="togglePasswordVisibility()">Show</button>
+          </div>
+        </div>
+        <div id="login-error" class="form-status error" style="margin:10px 0;"></div>
+        <button type="submit" id="login-submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:8px;">Sign In to Dashboard ↗</button>
+      </form>
 
-    <!-- Enquiries View -->
-    <div id="view-enquiries" class="data-table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Reference ID</th>
-            <th>Name & Phone</th>
-            <th>Subject / Product</th>
-            <th>Message</th>
-            <th>Date</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="enquiries-tbody">
-          <tr><td colspan="6" style="text-align:center; padding:30px;">Loading enquiries...</td></tr>
-        </tbody>
-      </table>
+      <div style="text-align:center; margin-top:16px;">
+        <a href="/" style="font-size:12.5px; color:var(--color-primary); font-weight:700;">← Return to KTECH Website</a>
+      </div>
     </div>
+  </section>
 
-    <!-- Quotes View -->
-    <div id="view-quotes" class="data-table-container" style="display:none;">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Reference ID</th>
-            <th>Customer & Company</th>
-            <th>Mobile</th>
-            <th>Product & Quantity</th>
-            <th>Destination</th>
-            <th>Date</th>
-          </tr>
-        </thead>
-        <tbody id="quotes-tbody">
-          <tr><td colspan="6" style="text-align:center; padding:30px;">Loading quotations...</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <!-- ===========================
+       AUTHENTICATED ADMIN PORTAL
+       =========================== -->
+  <div id="admin-app" style="display:none;">
+    <header class="admin-header">
+      <div class="container admin-nav">
+        <div class="admin-brand">
+          <img src="/Images/Home/ktech-logo.webp" alt="KTECH">
+          <div>
+            <strong style="font-size:14.5px; letter-spacing:0.03em; display:block;">KTECH ADMIN &amp; SEO PORTAL</strong>
+            <span style="font-size:11px; color:#b7e8da;">Products · Folder Image Manager · SEO Suite · Leads</span>
+          </div>
+        </div>
+        <div class="admin-header-actions">
+          <span class="admin-user-pill">● Signed in as <span id="admin-username-display">Admin</span></span>
+          <a href="/sitemap.xml" target="_blank" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">Sitemap XML ↗</a>
+          <a href="/" target="_blank" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">Public Site ↗</a>
+          <button type="button" onclick="logoutAdmin()" class="btn btn-small" style="background:#fff; color:#073c37;">Logout</button>
+        </div>
+      </div>
+    </header>
 
-    <!-- Products View -->
-    <div id="view-products" class="data-table-container" style="display:none;">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Image</th>
-            <th>Product Name</th>
-            <th>SKU</th>
-            <th>Category</th>
-            <th>Subcategory</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="products-tbody">
-          <tr><td colspan="6" style="text-align:center; padding:30px;">Loading catalogue...</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <main class="container" style="padding:24px 0 60px;">
+      <!-- Metrics -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <span>Active Products</span>
+          <strong id="stat-products">-</strong>
+        </div>
+        <div class="stat-card">
+          <span>Listed Categories</span>
+          <strong id="stat-categories">-</strong>
+        </div>
+        <div class="stat-card">
+          <span>Subcategories</span>
+          <strong id="stat-subcategories">-</strong>
+        </div>
+        <div class="stat-card">
+          <span>Customer Enquiries</span>
+          <strong id="stat-enquiries">-</strong>
+        </div>
+        <div class="stat-card">
+          <span>Bulk Quote Requests</span>
+          <strong id="stat-quotes">-</strong>
+        </div>
+      </div>
 
-    <!-- Subcategories View -->
-    <div id="view-subcategories" class="data-table-container" style="display:none;">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Subcategory Name</th>
-            <th>Parent Category</th>
-            <th>Slug</th>
-            <th>Description</th>
-            <th>Models Count</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="subcategories-tbody">
-          <tr><td colspan="6" style="text-align:center; padding:30px;">Loading subcategories...</td></tr>
-        </tbody>
-      </table>
+      <!-- Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="products" onclick="switchTab('products', this)">Products &amp; Images (<span id="tab-count-prod">0</span>)</button>
+        <button class="admin-tab" data-tab="seo" onclick="switchTab('seo', this)">SEO Optimizer Suite</button>
+        <button class="admin-tab" data-tab="enquiries" onclick="switchTab('enquiries', this)">Customer Enquiries (<span id="tab-count-enq">0</span>)</button>
+        <button class="admin-tab" data-tab="quotes" onclick="switchTab('quotes', this)">Quotation Requests (<span id="tab-count-quo">0</span>)</button>
+        <button class="admin-tab" data-tab="subcategories" onclick="switchTab('subcategories', this)">Categories &amp; Subcategories (<span id="tab-count-sub">0</span>)</button>
+      </div>
+
+      <!-- 1. PRODUCTS MANAGEMENT VIEW -->
+      <section id="view-products">
+        <div class="panel-toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="admin-prod-search" placeholder="Search products by name, SKU, or SEO title..." oninput="renderProductsTable()">
+            <select id="admin-prod-cat-filter" onchange="renderProductsTable()">
+              <option value="">All Listed Categories (12)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-small" onclick="openAddProductModal()">+ Add New Product</button>
+        </div>
+
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Product Image</th>
+                <th>Product &amp; Storage Folder</th>
+                <th>Listed Category</th>
+                <th>SKU</th>
+                <th>SEO Health</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="products-tbody">
+              <tr><td colspan="7" style="text-align:center; padding:30px;">Loading catalogue...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. SEO MANAGER SUITE VIEW -->
+      <section id="view-seo" style="display:none;">
+        <div class="panel-toolbar">
+          <div>
+            <strong style="font-size:15px; color:var(--color-heading);">Search Engine Optimization (SEO) Control Center</strong>
+            <div style="font-size:12.5px; color:var(--color-muted);">Optimize Meta Titles, Descriptions, Keywords, OpenGraph &amp; Robots rules across every page and all 12 categories. Live XML Sitemap: <a href="/sitemap.xml" target="_blank" style="color:var(--color-primary); font-weight:700;">/sitemap.xml</a> · <a href="/robots.txt" target="_blank" style="color:var(--color-primary); font-weight:700;">/robots.txt</a></div>
+          </div>
+        </div>
+
+        <h3 style="margin:18px 0 10px; font-size:16px; color:var(--color-primary-dark);">1. Main Website Pages SEO</h3>
+        <div id="seo-pages-grid" class="seo-cards-grid"></div>
+
+        <h3 style="margin:24px 0 10px; font-size:16px; color:var(--color-primary-dark);">2. Category SEO &amp; Category Folder Images (<code>/Images/categories/</code>)</h3>
+        <div id="seo-categories-grid" class="seo-cards-grid"></div>
+      </section>
+
+      <!-- 3. ENQUIRIES VIEW -->
+      <section id="view-enquiries" style="display:none;">
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference ID</th>
+                <th>Name &amp; Phone</th>
+                <th>Subject / Product</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="enquiries-tbody">
+              <tr><td colspan="6" style="text-align:center; padding:30px;">Loading enquiries...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. QUOTES VIEW -->
+      <section id="view-quotes" style="display:none;">
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference ID</th>
+                <th>Customer &amp; Company</th>
+                <th>Mobile</th>
+                <th>Product &amp; Quantity</th>
+                <th>Destination</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="quotes-tbody">
+              <tr><td colspan="6" style="text-align:center; padding:30px;">Loading quotations...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. SUBCATEGORIES VIEW -->
+      <section id="view-subcategories" style="display:none;">
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Subcategory Name</th>
+                <th>Parent Category</th>
+                <th>Slug</th>
+                <th>Description</th>
+                <th>Models Count</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="subcategories-tbody">
+              <tr><td colspan="6" style="text-align:center; padding:30px;">Loading subcategories...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===========================
+       ADD / EDIT PRODUCT + SEO MODAL
+       =========================== -->
+  <div id="product-modal" class="admin-modal-backdrop" onclick="if(event.target===this) closeProductModal()">
+    <div class="admin-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <span class="eyebrow" id="modal-eyebrow">PRODUCT CATALOGUE MANAGER</span>
+          <h2 id="modal-heading" style="margin:6px 0 0; font-size:24px;">Add New Product</h2>
+        </div>
+        <button type="button" class="modal-close-btn" style="position:static;" onclick="closeProductModal()">✕</button>
+      </div>
+
+      <form id="product-form">
+        <input type="hidden" id="pf-id">
+
+        <!-- Section 1: Basic Details & Listed Category Lock -->
+        <div class="modal-section-card">
+          <div class="modal-section-title">
+            <span>1. Product Details &amp; Listed Category</span>
+            <span style="font-size:11px; font-weight:600; color:var(--color-muted); text-transform:none;">Strictly assignable to existing listed categories only</span>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-name">Product Name *</label>
+              <input id="pf-name" type="text" required placeholder="e.g. KTECH 5L Tri-Ply Pressure Cooker" oninput="onProductNameInput()">
+            </div>
+            <div class="field-group">
+              <label for="pf-category">Listed Category * (Fixed List)</label>
+              <select id="pf-category" required onchange="onCategorySelectChange()">
+                <option value="">-- Select Listed Category --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-subcategory">Subcategory</label>
+              <select id="pf-subcategory">
+                <option value="">-- None / General --</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="pf-sku">SKU / Model Code</label>
+              <input id="pf-sku" type="text" placeholder="e.g. KT-TP-5L">
+            </div>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-status">Publish Status</label>
+              <select id="pf-status">
+                <option value="published">Published (Live on Website)</option>
+                <option value="draft">Draft (Hidden from Public)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="pf-featured">Featured on Storefront</label>
+              <select id="pf-featured">
+                <option value="1">Yes — Featured</option>
+                <option value="0">Standard Listing</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Standardized Product Image Upload & Auto-Rename Preview -->
+        <div class="modal-section-card">
+          <div class="modal-section-title">
+            <span>2. Product Image Folder &amp; Auto-Naming (<code>Product_name</code>)</span>
+          </div>
+          <div class="img-upload-box">
+            <img id="pf-img-preview" src="/Images/categories/Cookware.png" alt="Product Preview" class="img-preview-thumb">
+            <div style="flex:1; min-width:220px;">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Upload Main Product Image (PNG, JPG, WEBP)</label>
+              <input type="file" id="pf-image-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleMainImageSelect(this)">
+              <div class="path-preview-banner" id="pf-path-preview">
+                Target Storage: /Images/Categories/Product_Name/Product_name.jpg
+              </div>
+              <small style="display:block; margin-top:4px; font-size:11px; color:var(--color-muted);">
+                When editing or renaming this product, the image file is automatically renamed to <strong>Product_name</strong> inside <code>Images/&lt;Category&gt;/&lt;Product Name&gt;/</code>.
+              </small>
+            </div>
+          </div>
+
+          <div style="margin-top:14px; border-top:1px solid #d9ebe4; padding-top:12px;">
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Additional Gallery Images (Optional)</label>
+            <input type="file" id="pf-gallery-files" accept="image/png,image/jpeg,image/webp,image/gif" multiple onchange="handleGalleryFilesSelect(this)">
+            <div id="pf-gallery-preview" class="gallery-thumbs"></div>
+          </div>
+        </div>
+
+        <!-- Section 3: Specifications & Descriptions -->
+        <div class="modal-section-card">
+          <div class="modal-section-title"><span>3. Product Descriptions &amp; Specifications</span></div>
+          <div class="field-group">
+            <label for="pf-short-desc">Short Description</label>
+            <textarea id="pf-short-desc" style="min-height:60px;" placeholder="Concise summary displayed on product cards & hero..." oninput="updateLiveSerpPreview()"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="pf-full-desc">Full Overview Description</label>
+            <textarea id="pf-full-desc" placeholder="Detailed construction, material grade, usage & warranty overview..."></textarea>
+          </div>
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-features">Key Features (One per line)</label>
+              <textarea id="pf-features" placeholder="100% Copper Motor&#10;5 Years Warranty&#10;Food Grade SS 304"></textarea>
+            </div>
+            <div class="field-group">
+              <label for="pf-specs">Technical Specs (Key: Value per line)</label>
+              <textarea id="pf-specs" placeholder="Material: Stainless Steel 304&#10;Capacity: 5 Litres&#10;Warranty: 5 Years"></textarea>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="pf-variants">Variants / Sizes (Comma separated)</label>
+            <input id="pf-variants" type="text" placeholder="3 Litre, 5 Litre, 7.5 Litre">
+          </div>
+        </div>
+
+        <!-- Section 4: SEO & Search Optimization -->
+        <div class="modal-section-card" style="background:#f3fbf7; border-color:#bce3d5;">
+          <div class="modal-section-title">
+            <span>4. SEO &amp; Search Engine Optimization</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="pf-seo-score-badge" class="badge badge-seo-good">SEO Score: 0/100</span>
+              <button type="button" class="btn-xs" onclick="autoGenerateProductSeo()">✨ Auto-Generate SEO</button>
+            </div>
+          </div>
+
+          <!-- Google Search Preview -->
+          <div class="serp-preview">
+            <div class="serp-url" id="serp-url">https://ktechappliances.com/products/ktech-product</div>
+            <div class="serp-title" id="serp-title">Product SEO Title Preview | KTECH Home Appliances</div>
+            <div class="serp-desc" id="serp-desc">Write an engaging meta description (120–160 characters) to improve Google Search click-through rate.</div>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-slug">SEO URL Slug (/products/<span id="pf-slug-hint">...</span>)</label>
+              <input id="pf-slug" type="text" placeholder="auto-generated-from-product-name" oninput="updateLiveSerpPreview()">
+            </div>
+            <div class="field-group">
+              <label for="pf-image-alt">Image SEO Alt Text (<code>alt</code>)</label>
+              <input id="pf-image-alt" type="text" placeholder="Descriptive alt text for Google Images" oninput="updateLiveSerpPreview()">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="pf-seo-title">
+              SEO Meta Title
+              <span id="cnt-seo-title" class="char-counter char-ok">0 / 60</span>
+            </label>
+            <input id="pf-seo-title" type="text" placeholder="Ideal length: 45–60 characters" oninput="updateLiveSerpPreview()">
+          </div>
+
+          <div class="field-group">
+            <label for="pf-seo-desc">
+              SEO Meta Description
+              <span id="cnt-seo-desc" class="char-counter char-ok">0 / 160</span>
+            </label>
+            <textarea id="pf-seo-desc" style="min-height:60px;" placeholder="Ideal length: 120–160 characters including focus keywords & CTA" oninput="updateLiveSerpPreview()"></textarea>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-seo-keywords">Focus Keywords (Comma separated)</label>
+              <input id="pf-seo-keywords" type="text" placeholder="triply pressure cooker, ktech cooker, induction steel" oninput="updateLiveSerpPreview()">
+            </div>
+            <div class="field-group">
+              <label for="pf-robots">Search Engine Indexing (Robots)</label>
+              <select id="pf-robots">
+                <option value="index, follow">index, follow (Recommended)</option>
+                <option value="noindex, follow">noindex, follow (Hide from Search)</option>
+                <option value="noindex, nofollow">noindex, nofollow</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="pf-og-title">OpenGraph / Social Share Title</label>
+              <input id="pf-og-title" type="text" placeholder="Defaults to SEO Meta Title">
+            </div>
+            <div class="field-group">
+              <label for="pf-canonical">Canonical URL Override</label>
+              <input id="pf-canonical" type="text" placeholder="/products/product-slug">
+            </div>
+          </div>
+        </div>
+
+        <div id="product-form-status" class="form-status" style="margin-bottom:12px;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+          <button type="submit" id="pf-submit-btn" class="btn btn-primary">Save Product &amp; Sync Images ↗</button>
+        </div>
+      </form>
     </div>
-  </main>
+  </div>
+
+  <div id="toast-bar" class="toast-bar"></div>
 
   <script>
-    function switchTab(tab) {
+    // ==========================================
+    // STATE & SAFE HELPERS
+    // ==========================================
+    let allCategories = [];
+    let allSubcategories = [];
+    let allProducts = [];
+    let allSeoPages = [];
+    let allSeoCategories = [];
+
+    let pendingMainImageBase64 = null;
+    let pendingMainImageExt = '.jpg';
+    let keptGalleryPaths = [];
+    let pendingGalleryBase64s = [];
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function encodeWebPath(p) {
+      if (!p) return '/Images/categories/Cookware.png';
+      if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('data:')) return p;
+      const clean = p.startsWith('/') ? p : '/' + p;
+      return clean.split('/').map((s, i) => {
+        if (i === 0 || !s) return s;
+        try { return encodeURIComponent(decodeURIComponent(s)); } catch (_) { return encodeURIComponent(s); }
+      }).join('/');
+    }
+
+    function slugifyText(str) {
+      return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'ktech-product';
+    }
+
+    function toProductFileBaseJS(name) {
+      return String(name || 'KTECH_Product').trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'KTECH_Product';
+    }
+
+    function sanitizeFolderJS(name) {
+      return String(name || 'General').replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function showToast(msg, isError = false) {
+      const bar = document.getElementById('toast-bar');
+      bar.textContent = msg;
+      bar.className = 'toast-bar ' + (isError ? 'err' : 'ok');
+      setTimeout(() => { bar.className = 'toast-bar'; }, 3600);
+    }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('login-password');
+      const btn = document.querySelector('.pw-toggle');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    // ==========================================
+    // AUTHENTICATION FLOW (Login ID: Admin / Pass: Admin)
+    // ==========================================
+    async function checkSession() {
+      try {
+        const res = await fetch('/api/admin/session');
+        const data = await res.json();
+        if (data.authenticated) {
+          enterAdminApp(data.user?.username || 'Admin');
+        } else {
+          showLoginGate();
+        }
+      } catch (_) {
+        showLoginGate();
+      }
+    }
+
+    function showLoginGate() {
+      document.getElementById('admin-login-screen').style.display = 'flex';
+      document.getElementById('admin-app').style.display = 'none';
+    }
+
+    function enterAdminApp(username) {
+      document.getElementById('admin-login-screen').style.display = 'none';
+      document.getElementById('admin-app').style.display = 'block';
+      document.getElementById('admin-username-display').textContent = username || 'Admin';
+      loadAllAdminData();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit');
+      errBox.className = 'form-status';
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+
+      try {
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password').value;
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          enterAdminApp(data.user.username);
+        } else {
+          errBox.className = 'form-status show error';
+          errBox.textContent = data.error || 'Invalid credentials.';
+        }
+      } catch (err) {
+        errBox.className = 'form-status show error';
+        errBox.textContent = 'Network error signing in.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Dashboard ↗';
+      }
+    });
+
+    async function logoutAdmin() {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      showLoginGate();
+    }
+
+    function switchTab(tab, btnEl) {
       document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
-      event.target.classList.add('active');
-
-      document.getElementById('view-enquiries').style.display = tab === 'enquiries' ? 'block' : 'none';
-      document.getElementById('view-quotes').style.display = tab === 'quotes' ? 'block' : 'none';
-      document.getElementById('view-products').style.display = tab === 'products' ? 'block' : 'none';
-      document.getElementById('view-subcategories').style.display = tab === 'subcategories' ? 'block' : 'none';
+      if (btnEl) btnEl.classList.add('active');
+      ['products', 'seo', 'enquiries', 'quotes', 'subcategories'].forEach(t => {
+        document.getElementById('view-' + t).style.display = t === tab ? 'block' : 'none';
+      });
     }
 
-    async function loadAdminData() {
-      // 1. Enquiries
-      try {
-        const res = await fetch('/api/enquiries');
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('stat-enquiries').textContent = data.count || 0;
-          document.getElementById('tab-count-enq').textContent = data.count || 0;
-          const tbody = document.getElementById('enquiries-tbody');
-          if (data.enquiries.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#888;">No customer enquiries yet.</td></tr>';
-          } else {
-            tbody.innerHTML = data.enquiries.map(e => `
-              <tr>
-                <td><span class="badge badge-new">${e.reference_id}</span></td>
-                <td><strong>${e.name}</strong><br><a href="tel:${e.phone}" style="color:var(--color-primary); font-size:12px;">${e.phone}</a></td>
-                <td>${e.subject || '-'}</td>
-                <td style="max-width:320px; font-size:12.5px;">${e.message}</td>
-                <td style="font-size:12px; color:#888;">${new Date(e.created_at).toLocaleDateString()}</td>
-                <td><a href="https://wa.me/${e.phone.replace(/[^0-9]/g, '')}" target="_blank" class="btn btn-outline btn-small" style="padding:4px 10px; font-size:11px;">WhatsApp ↗</a></td>
-              </tr>
-            `).join('');
-          }
-        }
-      } catch (err) {}
-
-      // 2. Quotes
-      try {
-        const res = await fetch('/api/quotes');
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('stat-quotes').textContent = data.count || 0;
-          document.getElementById('tab-count-quo').textContent = data.count || 0;
-          const tbody = document.getElementById('quotes-tbody');
-          if (data.quotes.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#888;">No bulk quote requests yet.</td></tr>';
-          } else {
-            tbody.innerHTML = data.quotes.map(q => `
-              <tr>
-                <td><span class="badge badge-quote">${q.reference_id}</span></td>
-                <td><strong>${q.customer_name}</strong><br><small style="color:#666;">${q.company_name || q.customer_type}</small></td>
-                <td><a href="tel:${q.phone}" style="color:var(--color-primary); font-size:12px;">${q.phone}</a></td>
-                <td><strong>${q.quantity || 'Bulk'}</strong><br><small style="color:#666;">${q.customization_notes || 'Standard'}</small></td>
-                <td style="font-size:12.5px;">${q.delivery_location || 'South India'}</td>
-                <td style="font-size:12px; color:#888;">${new Date(q.created_at).toLocaleDateString()}</td>
-              </tr>
-            `).join('');
-          }
-        }
-      } catch (err) {}
-
-      // 3. Products
-      try {
-        const res = await fetch('/api/products');
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('stat-products').textContent = data.count || 0;
-          document.getElementById('tab-count-prod').textContent = data.count || 0;
-          const tbody = document.getElementById('products-tbody');
-          tbody.innerHTML = data.products.map(p => `
-            <tr>
-              <td><img src="${(p.image && p.image.startsWith('/')) ? p.image : '/' + (p.image || 'images/10-cookware.jpg')}" style="width:40px; height:40px; object-fit:contain; border-radius:6px; background:#fff; border:1px solid #ddd;"></td>
-              <td><strong>${p.name}</strong></td>
-              <td><code>${p.sku || '-'}</code></td>
-              <td>${p.category_name || '-'}</td>
-              <td><span style="font-size:12px; color:var(--color-primary); font-weight:600;">${p.subcategory_name || '-'}</span></td>
-              <td><span class="badge badge-new">Live</span></td>
-            </tr>
-          `).join('');
-        }
-      } catch (err) {}
-
-      // 4. Categories count
-      try {
-        const res = await fetch('/api/categories');
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('stat-categories').textContent = data.count || 0;
-        }
-      } catch (err) {}
-
-      // 5. Subcategories list & count
-      try {
-        const res = await fetch('/api/subcategories');
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('stat-subcategories').textContent = data.count || 0;
-          document.getElementById('tab-count-sub').textContent = data.count || 0;
-          const tbody = document.getElementById('subcategories-tbody');
-          tbody.innerHTML = data.subcategories.map(s => `
-            <tr>
-              <td><strong>${s.name}</strong></td>
-              <td><span class="badge badge-quote">${s.category_name || s.category_id}</span></td>
-              <td><code>${s.slug}</code></td>
-              <td style="max-width:320px; font-size:12.5px; color:#555;">${s.description || '-'}</td>
-              <td><strong>${s.product_count}</strong> model(s)</td>
-              <td><a href="/categories/${s.category_slug || s.category_id}/${s.slug}" target="_blank" class="btn btn-outline btn-small" style="padding:4px 10px; font-size:11px;">View Live ↗</a></td>
-            </tr>
-          `).join('');
-        }
-      } catch (err) {}
+    // ==========================================
+    // LOAD ADMIN DATA
+    // ==========================================
+    async function loadAllAdminData() {
+      await Promise.all([
+        loadCategoriesAndSubs(),
+        loadAdminProducts(),
+        loadAdminSeo(),
+        loadEnquiries(),
+        loadQuotes()
+      ]);
     }
 
-    document.addEventListener('DOMContentLoaded', loadAdminData);
+    async function loadCategoriesAndSubs() {
+      const [catRes, subRes] = await Promise.all([
+        fetch('/api/categories'),
+        fetch('/api/subcategories')
+      ]);
+      const catData = await catRes.json();
+      const subData = await subRes.json();
+
+      if (catData.success) {
+        allCategories = catData.categories || [];
+        document.getElementById('stat-categories').textContent = allCategories.length;
+
+        const filterSel = document.getElementById('admin-prod-cat-filter');
+        filterSel.innerHTML = '<option value="">All Listed Categories (' + allCategories.length + ')</option>' +
+          allCategories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+
+        const modalCatSel = document.getElementById('pf-category');
+        modalCatSel.innerHTML = '<option value="">-- Select Listed Category --</option>' +
+          allCategories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+      }
+
+      if (subData.success) {
+        allSubcategories = subData.subcategories || [];
+        document.getElementById('stat-subcategories').textContent = allSubcategories.length;
+        document.getElementById('tab-count-sub').textContent = allSubcategories.length;
+        document.getElementById('subcategories-tbody').innerHTML = allSubcategories.map(s => `
+          <tr>
+            <td><strong>${esc(s.name)}</strong></td>
+            <td><span class="badge badge-quote">${esc(s.category_name || s.category_id)}</span></td>
+            <td><code>${esc(s.slug)}</code></td>
+            <td style="max-width:300px; font-size:12px; color:#555;">${esc(s.description || '-')}</td>
+            <td><strong>${s.product_count || 0}</strong> model(s)</td>
+            <td><a href="/categories/${esc(s.category_slug || s.category_id)}/${esc(s.slug)}" target="_blank" class="btn-xs">View ↗</a></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function loadAdminProducts() {
+      const res = await fetch('/api/admin/products');
+      if (res.status === 401) { showLoginGate(); return; }
+      const data = await res.json();
+      if (data.success) {
+        allProducts = data.products || [];
+        document.getElementById('stat-products').textContent = allProducts.length;
+        document.getElementById('tab-count-prod').textContent = allProducts.length;
+        renderProductsTable();
+      }
+    }
+
+    function computeSeoScore(p) {
+      let score = 0;
+      const tLen = (p.seo_title || '').length;
+      const dLen = (p.seo_description || '').length;
+      if (tLen >= 30 && tLen <= 70) score += 25; else if (tLen > 0) score += 10;
+      if (dLen >= 90 && dLen <= 170) score += 25; else if (dLen > 0) score += 10;
+      if ((p.seo_keywords || '').trim().length > 4) score += 20;
+      if ((p.image_alt || '').trim().length > 4) score += 15;
+      if ((p.slug || '').trim().length > 2 && !/\s/.test(p.slug || '')) score += 15;
+      return score;
+    }
+
+    function renderProductsTable() {
+      const search = (document.getElementById('admin-prod-search').value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('admin-prod-cat-filter').value;
+      const filtered = allProducts.filter(p => {
+        const mSearch = !search ||
+          (p.name || '').toLowerCase().includes(search) ||
+          (p.sku || '').toLowerCase().includes(search) ||
+          (p.seo_title || '').toLowerCase().includes(search);
+        const mCat = !catFilter || p.category_id === catFilter;
+        return mSearch && mCat;
+      });
+
+      const tbody = document.getElementById('products-tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:32px; color:#666;">No matching products found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const seoScore = computeSeoScore(p);
+        const seoCls = seoScore >= 80 ? 'badge-seo-good' : (seoScore >= 50 ? 'badge-seo-mid' : 'badge-warn');
+        const statusBadge = p.status === 'published'
+          ? '<span class="badge badge-new">Published</span>'
+          : '<span class="badge badge-quote">Draft</span>';
+        return `
+          <tr>
+            <td>
+              <img src="${encodeWebPath(p.image)}" alt="${esc(p.image_alt || p.name)}" style="width:52px; height:52px; object-fit:contain; border-radius:8px; background:#fff; border:1px solid #d5e6df; padding:2px;">
+            </td>
+            <td style="max-width:300px;">
+              <strong style="display:block; color:var(--color-heading); font-size:13.5px;">${esc(p.name)}</strong>
+              <code style="font-size:11px; color:#3b695e; display:block; margin-top:2px; word-break:break-all;">${esc(p.image)}</code>
+            </td>
+            <td>
+              <span class="badge badge-new">${esc(p.category_name || p.category_id)}</span>
+              ${p.subcategory_name ? `<div style="font-size:11px; color:#555; margin-top:3px;">${esc(p.subcategory_name)}</div>` : ''}
+            </td>
+            <td><code>${esc(p.sku || '-')}</code></td>
+            <td>
+              <span class="badge ${seoCls}">SEO ${seoScore}/100</span>
+            </td>
+            <td>${statusBadge}</td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-xs" onclick="openEditProductModal('${esc(p.id)}')">✎ Edit</button>
+                <a href="/products/${esc(p.slug)}" target="_blank" class="btn-xs">View ↗</a>
+                <button type="button" class="btn-xs danger" onclick="deleteProduct('${esc(p.id)}')">🗑 Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // ADD / EDIT PRODUCT MODAL LOGIC
+    // ==========================================
+    function populateSubcategorySelect(categoryId, selectedSubId = '') {
+      const sel = document.getElementById('pf-subcategory');
+      const subs = allSubcategories.filter(s => s.category_id === categoryId);
+      sel.innerHTML = '<option value="">-- General / None --</option>' +
+        subs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+      if (selectedSubId) sel.value = selectedSubId;
+    }
+
+    function onCategorySelectChange() {
+      const catId = document.getElementById('pf-category').value;
+      populateSubcategorySelect(catId);
+      updateTargetPathPreview();
+      updateLiveSerpPreview();
+    }
+
+    function onProductNameInput() {
+      const id = document.getElementById('pf-id').value;
+      const name = document.getElementById('pf-name').value;
+      if (!id) {
+        // When adding a new product, automatically pre-fill clean slug & alt if empty
+        document.getElementById('pf-slug').value = slugifyText(name);
+      }
+      updateTargetPathPreview();
+      updateLiveSerpPreview();
+    }
+
+    function updateTargetPathPreview() {
+      const catId = document.getElementById('pf-category').value;
+      const catObj = allCategories.find(c => c.id === catId);
+      const catName = sanitizeFolderJS(catObj ? catObj.name : 'Specific_Category');
+      const prodName = sanitizeFolderJS(document.getElementById('pf-name').value || 'Product Name');
+      const fileBase = toProductFileBaseJS(document.getElementById('pf-name').value || 'Product_name');
+      const ext = pendingMainImageExt || '.jpg';
+      document.getElementById('pf-path-preview').textContent = `Target Storage: /Images/${catName}/${prodName}/${fileBase}${ext}`;
+    }
+
+    function handleMainImageSelect(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingMainImageBase64 = ev.target.result;
+        const m = file.name.toLowerCase().match(/\.(png|jpg|jpeg|webp|gif)$/);
+        pendingMainImageExt = m ? (m[1] === 'jpeg' ? '.jpg' : '.' + m[1]) : '.png';
+        document.getElementById('pf-img-preview').src = pendingMainImageBase64;
+        updateTargetPathPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleGalleryFilesSelect(input) {
+      const files = Array.from(input.files || []);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          pendingGalleryBase64s.push(ev.target.result);
+          renderGalleryPreview();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderGalleryPreview() {
+      const box = document.getElementById('pf-gallery-preview');
+      const items = [
+        ...keptGalleryPaths.map((p, i) => ({ src: encodeWebPath(p), type: 'kept', idx: i })),
+        ...pendingGalleryBase64s.map((b, i) => ({ src: b, type: 'pending', idx: i }))
+      ];
+      box.innerHTML = items.map(it => `
+        <div class="gallery-thumb-item">
+          <img src="${it.src}" alt="Gallery preview">
+          <button type="button" class="gallery-thumb-rm" onclick="removeGalleryItem('${it.type}', ${it.idx})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeGalleryItem(type, idx) {
+      if (type === 'kept') keptGalleryPaths.splice(idx, 1);
+      else pendingGalleryBase64s.splice(idx, 1);
+      renderGalleryPreview();
+    }
+
+    function openAddProductModal() {
+      document.getElementById('product-form').reset();
+      document.getElementById('pf-id').value = '';
+      document.getElementById('modal-eyebrow').textContent = 'ADD TO LISTED CATEGORY';
+      document.getElementById('modal-heading').textContent = 'Add New Product';
+      document.getElementById('pf-img-preview').src = '/Images/categories/Cookware.png';
+      pendingMainImageBase64 = null;
+      pendingMainImageExt = '.jpg';
+      keptGalleryPaths = [];
+      pendingGalleryBase64s = [];
+      renderGalleryPreview();
+      populateSubcategorySelect('');
+      document.getElementById('product-form-status').className = 'form-status';
+      updateTargetPathPreview();
+      updateLiveSerpPreview();
+      document.getElementById('product-modal').classList.add('open');
+    }
+
+    function openEditProductModal(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('product-form').reset();
+      document.getElementById('pf-id').value = p.id;
+      document.getElementById('modal-eyebrow').textContent = 'EDIT PRODUCT & AUTO-RENAME IMAGE';
+      document.getElementById('modal-heading').textContent = 'Edit: ' + p.name;
+
+      document.getElementById('pf-name').value = p.name || '';
+      document.getElementById('pf-category').value = p.category_id || '';
+      populateSubcategorySelect(p.category_id || '', p.subcategory_id || '');
+      document.getElementById('pf-sku').value = p.sku || '';
+      document.getElementById('pf-status').value = p.status || 'published';
+      document.getElementById('pf-featured').value = String(p.featured ? 1 : 0);
+
+      document.getElementById('pf-short-desc').value = p.short_description || '';
+      document.getElementById('pf-full-desc').value = p.full_description || '';
+
+      try {
+        const feats = typeof p.features === 'string' ? JSON.parse(p.features || '[]') : (p.features || []);
+        document.getElementById('pf-features').value = Array.isArray(feats) ? feats.join('\n') : '';
+      } catch (_) { document.getElementById('pf-features').value = ''; }
+
+      try {
+        const specs = typeof p.specifications === 'string' ? JSON.parse(p.specifications || '{}') : (p.specifications || {});
+        document.getElementById('pf-specs').value = Object.entries(specs).map(([k, v]) => `${k}: ${v}`).join('\n');
+      } catch (_) { document.getElementById('pf-specs').value = ''; }
+
+      try {
+        const vars = typeof p.variants === 'string' ? JSON.parse(p.variants || '[]') : (p.variants || []);
+        document.getElementById('pf-variants').value = Array.isArray(vars) ? vars.join(', ') : '';
+      } catch (_) { document.getElementById('pf-variants').value = ''; }
+
+      document.getElementById('pf-slug').value = p.slug || '';
+      document.getElementById('pf-image-alt').value = p.image_alt || p.name || '';
+      document.getElementById('pf-seo-title').value = p.seo_title || '';
+      document.getElementById('pf-seo-desc').value = p.seo_description || '';
+      document.getElementById('pf-seo-keywords').value = p.seo_keywords || '';
+      document.getElementById('pf-og-title').value = p.og_title || '';
+      document.getElementById('pf-canonical').value = p.canonical_url || '';
+      document.getElementById('pf-robots').value = p.robots_meta || 'index, follow';
+
+      pendingMainImageBase64 = null;
+      const extMatch = (p.image || '').match(/\.(png|jpg|jpeg|webp|gif)$/i);
+      pendingMainImageExt = extMatch ? '.' + extMatch[1].toLowerCase() : '.jpg';
+      document.getElementById('pf-img-preview').src = encodeWebPath(p.image);
+
+      try {
+        keptGalleryPaths = typeof p.gallery === 'string' ? JSON.parse(p.gallery || '[]') : (p.gallery || []);
+      } catch (_) { keptGalleryPaths = []; }
+      pendingGalleryBase64s = [];
+      renderGalleryPreview();
+
+      document.getElementById('product-form-status').className = 'form-status';
+      updateTargetPathPreview();
+      updateLiveSerpPreview();
+      document.getElementById('product-modal').classList.add('open');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.remove('open');
+    }
+
+    function autoGenerateProductSeo() {
+      const name = document.getElementById('pf-name').value.trim();
+      const catId = document.getElementById('pf-category').value;
+      const catObj = allCategories.find(c => c.id === catId);
+      const catName = catObj ? catObj.name : 'Kitchenware';
+      const sku = document.getElementById('pf-sku').value.trim();
+      const shortD = document.getElementById('pf-short-desc').value.trim();
+
+      if (!name) {
+        showToast('Enter Product Name first to generate SEO tags.', true);
+        return;
+      }
+
+      const cleanTitle = `${name} | ${catName} - KTECH`.slice(0, 60);
+      const cleanDesc = (shortD
+        ? `${shortD} Explore ${catName} specs & request bulk pricing from KTECH Home Appliances.`
+        : `Shop ${name} (${sku || 'KTECH'}) under ${catName}. Heavy-duty build quality with pan-India factory dispatch and B2B wholesale pricing.`
+      ).slice(0, 160);
+      const slug = slugifyText(name);
+      const keywords = [name.toLowerCase(), catName.toLowerCase(), `ktech ${catName.toLowerCase()}`, sku ? sku.toLowerCase() : 'wholesale kitchenware india'].filter(Boolean).join(', ');
+
+      document.getElementById('pf-slug').value = slug;
+      document.getElementById('pf-seo-title').value = cleanTitle;
+      document.getElementById('pf-seo-desc').value = cleanDesc;
+      document.getElementById('pf-seo-keywords').value = keywords;
+      document.getElementById('pf-image-alt').value = `${name} - KTECH ${catName}`;
+      document.getElementById('pf-og-title').value = cleanTitle;
+      document.getElementById('pf-canonical').value = `/products/${slug}`;
+      updateLiveSerpPreview();
+      showToast('SEO Title, Description, Keywords & Alt Text generated!');
+    }
+
+    function updateLiveSerpPreview() {
+      const name = document.getElementById('pf-name').value.trim();
+      const slug = document.getElementById('pf-slug').value.trim() || slugifyText(name);
+      const title = document.getElementById('pf-seo-title').value.trim() || (name ? `${name} | KTECH Home Appliances` : 'Product SEO Title Preview | KTECH Home Appliances');
+      const desc = document.getElementById('pf-seo-desc').value.trim() || document.getElementById('pf-short-desc').value.trim() || 'Meta description preview will appear here...';
+      const keywords = document.getElementById('pf-seo-keywords').value;
+      const alt = document.getElementById('pf-image-alt').value;
+
+      document.getElementById('pf-slug-hint').textContent = slug;
+      document.getElementById('serp-url').textContent = `https://ktechappliances.com/products/${slug}`;
+      document.getElementById('serp-title').textContent = title;
+      document.getElementById('serp-desc').textContent = desc;
+
+      const tLen = document.getElementById('pf-seo-title').value.length;
+      const dLen = document.getElementById('pf-seo-desc').value.length;
+
+      const tCounter = document.getElementById('cnt-seo-title');
+      tCounter.textContent = `${tLen} / 60`;
+      tCounter.className = 'char-counter ' + (tLen >= 35 && tLen <= 65 ? 'char-ok' : 'char-warn');
+
+      const dCounter = document.getElementById('cnt-seo-desc');
+      dCounter.textContent = `${dLen} / 160`;
+      dCounter.className = 'char-counter ' + (dLen >= 100 && dLen <= 165 ? 'char-ok' : 'char-warn');
+
+      const score = computeSeoScore({
+        seo_title: document.getElementById('pf-seo-title').value,
+        seo_description: document.getElementById('pf-seo-desc').value,
+        seo_keywords: keywords,
+        image_alt: alt,
+        slug: slug
+      });
+      const badge = document.getElementById('pf-seo-score-badge');
+      badge.textContent = `SEO Score: ${score}/100`;
+      badge.className = 'badge ' + (score >= 80 ? 'badge-seo-good' : (score >= 50 ? 'badge-seo-mid' : 'badge-warn'));
+    }
+
+    function parseSpecsLines(raw) {
+      const obj = {};
+      String(raw || '').split('\n').forEach(line => {
+        const idx = line.indexOf(':');
+        if (idx > 0) {
+          const k = line.slice(0, idx).trim();
+          const v = line.slice(idx + 1).trim();
+          if (k && v) obj[k] = v;
+        }
+      });
+      return obj;
+    }
+
+    document.getElementById('product-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('pf-id').value.trim();
+      const statusBox = document.getElementById('product-form-status');
+      const submitBtn = document.getElementById('pf-submit-btn');
+
+      const payload = {
+        name: document.getElementById('pf-name').value.trim(),
+        category_id: document.getElementById('pf-category').value,
+        subcategory_id: document.getElementById('pf-subcategory').value || null,
+        sku: document.getElementById('pf-sku').value.trim(),
+        status: document.getElementById('pf-status').value,
+        featured: Number(document.getElementById('pf-featured').value),
+        short_description: document.getElementById('pf-short-desc').value.trim(),
+        full_description: document.getElementById('pf-full-desc').value.trim(),
+        features: document.getElementById('pf-features').value.split('\n').map(s => s.trim()).filter(Boolean),
+        specifications: parseSpecsLines(document.getElementById('pf-specs').value),
+        variants: document.getElementById('pf-variants').value.split(',').map(s => s.trim()).filter(Boolean),
+        slug: document.getElementById('pf-slug').value.trim(),
+        seo_title: document.getElementById('pf-seo-title').value.trim(),
+        seo_description: document.getElementById('pf-seo-desc').value.trim(),
+        seo_keywords: document.getElementById('pf-seo-keywords').value.trim(),
+        image_alt: document.getElementById('pf-image-alt').value.trim(),
+        og_title: document.getElementById('pf-og-title').value.trim(),
+        canonical_url: document.getElementById('pf-canonical').value.trim(),
+        robots_meta: document.getElementById('pf-robots').value,
+        existingGallery: keptGalleryPaths
+      };
+
+      if (pendingMainImageBase64) payload.imageUpload = pendingMainImageBase64;
+      if (pendingGalleryBase64s.length) payload.galleryUploads = pendingGalleryBase64s;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving Product...';
+      statusBox.className = 'form-status show loading';
+      statusBox.textContent = 'Saving product, organizing Images/ folder & syncing SEO...';
+
+      try {
+        const endpoint = id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          closeProductModal();
+          showToast(data.message || 'Product saved!');
+          await loadAdminProducts();
+          await loadCategoriesAndSubs();
+        } else {
+          statusBox.className = 'form-status show error';
+          statusBox.textContent = data.error || 'Could not save product.';
+        }
+      } catch (err) {
+        statusBox.className = 'form-status show error';
+        statusBox.textContent = 'Error saving product: ' + err.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Save Product & Sync Images ↗';
+      }
+    });
+
+    async function deleteProduct(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Delete "${p.name}" and clean up its folder inside /Images/? This cannot be undone.`)) return;
+      try {
+        const res = await fetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showToast(data.message);
+          await loadAdminProducts();
+          await loadCategoriesAndSubs();
+        } else {
+          showToast(data.error || 'Delete failed', true);
+        }
+      } catch (err) {
+        showToast('Delete error: ' + err.message, true);
+      }
+    }
+
+    // ==========================================
+    // SITE-WIDE & CATEGORY SEO MANAGER
+    // ==========================================
+    async function loadAdminSeo() {
+      const res = await fetch('/api/admin/seo');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.success) return;
+
+      allSeoPages = data.pages || [];
+      allSeoCategories = data.categories || [];
+
+      document.getElementById('seo-pages-grid').innerHTML = allSeoPages.map(pg => `
+        <div class="seo-card" data-page-key="${esc(pg.page_key)}">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:15px; color:var(--color-heading);">${esc(pg.page_name)}</strong>
+            <code>${esc(pg.path)}</code>
+          </div>
+          <div class="field-group">
+            <label>SEO Title <span class="char-counter">${(pg.seo_title || '').length}/60</span></label>
+            <input type="text" class="pg-seo-title" value="${esc(pg.seo_title)}">
+          </div>
+          <div class="field-group">
+            <label>Meta Description <span class="char-counter">${(pg.seo_description || '').length}/160</span></label>
+            <textarea class="pg-seo-desc" style="min-height:60px;">${esc(pg.seo_description)}</textarea>
+          </div>
+          <div class="field-group">
+            <label>Focus Keywords</label>
+            <input type="text" class="pg-seo-keywords" value="${esc(pg.seo_keywords)}">
+          </div>
+          <div class="field-group">
+            <label>Robots Meta</label>
+            <select class="pg-seo-robots">
+              <option value="index, follow" ${pg.robots_meta === 'index, follow' ? 'selected' : ''}>index, follow</option>
+              <option value="noindex, follow" ${pg.robots_meta === 'noindex, follow' ? 'selected' : ''}>noindex, follow</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-small" onclick="savePageSeo('${esc(pg.page_key)}', this)">Save Page SEO ↗</button>
+        </div>
+      `).join('');
+
+      document.getElementById('seo-categories-grid').innerHTML = allSeoCategories.map(cat => `
+        <div class="seo-card" data-cat-id="${esc(cat.id)}">
+          <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+            <img src="${encodeWebPath(cat.image)}" alt="${esc(cat.name)}" style="width:48px; height:48px; border-radius:10px; object-fit:contain; border:1px solid #d5ebe3; padding:2px;">
+            <div>
+              <strong style="font-size:15px; color:var(--color-heading); display:block;">${esc(cat.name)}</strong>
+              <code style="font-size:11px; color:var(--color-primary);">/categories/${esc(cat.slug)}</code>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Category SEO Title</label>
+            <input type="text" class="cat-seo-title" value="${esc(cat.seo_title)}">
+          </div>
+          <div class="field-group">
+            <label>Category SEO Meta Description</label>
+            <textarea class="cat-seo-desc" style="min-height:58px;">${esc(cat.seo_description)}</textarea>
+          </div>
+          <div class="field-group">
+            <label>Keywords</label>
+            <input type="text" class="cat-seo-keywords" value="${esc(cat.seo_keywords)}">
+          </div>
+          <div class="field-group">
+            <label>Update Category Cover Image (<code>/Images/categories/</code>)</label>
+            <input type="file" class="cat-img-input" accept="image/png,image/jpeg,image/webp">
+          </div>
+          <button type="button" class="btn btn-primary btn-small" onclick="saveCategorySeo('${esc(cat.id)}', this)">Save Category SEO ↗</button>
+        </div>
+      `).join('');
+    }
+
+    async function savePageSeo(pageKey, btn) {
+      const card = btn.closest('.seo-card');
+      const payload = {
+        seo_title: card.querySelector('.pg-seo-title').value.trim(),
+        seo_description: card.querySelector('.pg-seo-desc').value.trim(),
+        seo_keywords: card.querySelector('.pg-seo-keywords').value.trim(),
+        robots_meta: card.querySelector('.pg-seo-robots').value
+      };
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/admin/seo/page/${encodeURIComponent(pageKey)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        showToast(data.message || 'Page SEO updated!', !res.ok);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveCategorySeo(catId, btn) {
+      const card = btn.closest('.seo-card');
+      const fileInput = card.querySelector('.cat-img-input');
+      const payload = {
+        seo_title: card.querySelector('.cat-seo-title').value.trim(),
+        seo_description: card.querySelector('.cat-seo-desc').value.trim(),
+        seo_keywords: card.querySelector('.cat-seo-keywords').value.trim()
+      };
+      if (fileInput.files && fileInput.files[0]) {
+        payload.imageUpload = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(fileInput.files[0]);
+        });
+      }
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/admin/seo/category/${encodeURIComponent(catId)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        showToast(data.message || 'Category SEO updated!', !res.ok);
+        if (res.ok) await loadAdminSeo();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ==========================================
+    // ENQUIRIES & QUOTES LOADERS
+    // ==========================================
+    async function loadEnquiries() {
+      const res = await fetch('/api/enquiries');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('stat-enquiries').textContent = data.count || 0;
+        document.getElementById('tab-count-enq').textContent = data.count || 0;
+        const tbody = document.getElementById('enquiries-tbody');
+        tbody.innerHTML = data.enquiries.length === 0
+          ? '<tr><td colspan="6" style="text-align:center; padding:30px; color:#888;">No customer enquiries yet.</td></tr>'
+          : data.enquiries.map(e => `
+            <tr>
+              <td><span class="badge badge-new">${esc(e.reference_id)}</span></td>
+              <td><strong>${esc(e.name)}</strong><br><a href="tel:${esc(e.phone)}" style="color:var(--color-primary); font-size:12px;">${esc(e.phone)}</a></td>
+              <td>${esc(e.subject || '-')}</td>
+              <td style="max-width:300px; font-size:12.5px;">${esc(e.message)}</td>
+              <td style="font-size:12px; color:#888;">${new Date(e.created_at).toLocaleDateString()}</td>
+              <td><a href="https://wa.me/${esc((e.phone || '').replace(/[^0-9]/g, ''))}" target="_blank" class="btn-xs">WhatsApp ↗</a></td>
+            </tr>
+          `).join('');
+      }
+    }
+
+    async function loadQuotes() {
+      const res = await fetch('/api/quotes');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('stat-quotes').textContent = data.count || 0;
+        document.getElementById('tab-count-quo').textContent = data.count || 0;
+        const tbody = document.getElementById('quotes-tbody');
+        tbody.innerHTML = data.quotes.length === 0
+          ? '<tr><td colspan="6" style="text-align:center; padding:30px; color:#888;">No bulk quote requests yet.</td></tr>'
+          : data.quotes.map(q => `
+            <tr>
+              <td><span class="badge badge-quote">${esc(q.reference_id)}</span></td>
+              <td><strong>${esc(q.customer_name)}</strong><br><small style="color:#666;">${esc(q.company_name || q.customer_type)}</small></td>
+              <td><a href="tel:${esc(q.phone)}" style="color:var(--color-primary); font-size:12px;">${esc(q.phone)}</a></td>
+              <td><strong>${esc(q.quantity || 'Bulk')}</strong><br><small style="color:#666;">${esc(q.customization_notes || 'Standard')}</small></td>
+              <td style="font-size:12.5px;">${esc(q.delivery_location || 'South India')}</td>
+              <td style="font-size:12px; color:#888;">${new Date(q.created_at).toLocaleDateString()}</td>
+            </tr>
+          `).join('');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', checkSession);
   </script>
 </body>
 </html>
-

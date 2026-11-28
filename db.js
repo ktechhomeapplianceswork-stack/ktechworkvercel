@@ -1,10 +1,11 @@
 /**
  * KTECH Home Appliances - Database Module
- * Uses Node.js 24 native SQLite (DatabaseSync)
+ * Uses Node.js native SQLite (DatabaseSync)
  * Location: data/ktech.db
  */
 
 const { DatabaseSync } = require('node:sqlite');
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 
@@ -31,6 +32,9 @@ db.exec(`
     image TEXT,
     featured INTEGER DEFAULT 1,
     order_num INTEGER DEFAULT 0,
+    seo_title TEXT,
+    seo_description TEXT,
+    seo_keywords TEXT,
     created_at TEXT DEFAULT (datetime('now')),
     updated_at TEXT DEFAULT (datetime('now'))
   );
@@ -66,7 +70,29 @@ db.exec(`
     status TEXT DEFAULT 'published',
     seo_title TEXT,
     seo_description TEXT,
+    seo_keywords TEXT,
+    image_alt TEXT,
+    canonical_url TEXT,
+    og_title TEXT,
+    og_description TEXT,
+    robots_meta TEXT DEFAULT 'index, follow',
     created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+
+  -- Page-level SEO Configuration
+  CREATE TABLE IF NOT EXISTS page_seo (
+    page_key TEXT PRIMARY KEY,
+    page_name TEXT NOT NULL,
+    path TEXT NOT NULL,
+    seo_title TEXT,
+    seo_description TEXT,
+    seo_keywords TEXT,
+    og_title TEXT,
+    og_description TEXT,
+    og_image TEXT,
+    canonical_url TEXT,
+    robots_meta TEXT DEFAULT 'index, follow',
     updated_at TEXT DEFAULT (datetime('now'))
   );
 
@@ -158,5 +184,56 @@ db.exec(`
   );
 `);
 
-module.exports = db;
+// Safe forward-compatible column migrations for existing databases
+function ensureColumn(table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+  if (!cols.includes(column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
+}
 
+ensureColumn('categories', 'seo_title', 'TEXT');
+ensureColumn('categories', 'seo_description', 'TEXT');
+ensureColumn('categories', 'seo_keywords', 'TEXT');
+
+ensureColumn('products', 'seo_keywords', 'TEXT');
+ensureColumn('products', 'image_alt', 'TEXT');
+ensureColumn('products', 'canonical_url', 'TEXT');
+ensureColumn('products', 'og_title', 'TEXT');
+ensureColumn('products', 'og_description', 'TEXT');
+ensureColumn('products', 'robots_meta', "TEXT DEFAULT 'index, follow'");
+
+// Secure Password Hashing Helpers
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  if (keyBuf.length !== derived.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derived);
+}
+
+// Ensure default Admin user exists (Login ID: Admin, Password: Admin)
+function ensureDefaultAdminUser() {
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get('Admin');
+  if (!existing) {
+    db.prepare(`
+      INSERT INTO users (id, username, password_hash, role)
+      VALUES (?, ?, ?, 'admin')
+    `).run('admin-default', 'Admin', hashPassword('Admin'));
+  }
+}
+
+ensureDefaultAdminUser();
+
+db.hashPassword = hashPassword;
+db.verifyPassword = verifyPassword;
+db.ensureDefaultAdminUser = ensureDefaultAdminUser;
+
+module.exports = db;

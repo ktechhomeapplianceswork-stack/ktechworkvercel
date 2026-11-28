@@ -51,7 +51,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
+        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -87,7 +87,7 @@
           <!-- Gallery on Left -->
           <div class="gallery-container">
             <div class="main-image-box" onclick="openLightbox()">
-              <img id="main-product-img" src="/images/10-cookware.jpg" alt="Product Image">
+              <img id="main-product-img" src="/Images/categories/Cookware.png" alt="Product Image">
               <span class="zoom-hint">🔍 Click to Zoom</span>
             </div>
             <div class="thumbnail-row" id="thumbnail-row"></div>
@@ -169,7 +169,16 @@
         }
 
         const p = data.product;
-        document.title = `${p.name} | KTECH Home Appliances`;
+        document.title = p.seo_title || `${p.name} | KTECH Home Appliances`;
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc && (p.seo_description || p.short_description)) {
+          metaDesc.setAttribute('content', p.seo_description || p.short_description);
+        } else if (p.seo_description || p.short_description) {
+          const m = document.createElement('meta');
+          m.name = 'description';
+          m.content = p.seo_description || p.short_description;
+          document.head.appendChild(m);
+        }
 
         // Dynamic Breadcrumbs (Section 13)
         const bc = document.getElementById('detail-breadcrumbs');
@@ -200,7 +209,7 @@
         const mainImg = document.getElementById('main-product-img');
         const norm = window.normalizeImg || (u => u.startsWith('/') ? u : '/' + u);
         mainImg.src = norm(p.image);
-        mainImg.alt = p.name;
+        mainImg.alt = p.image_alt || p.name;
 
         // Thumbnails
         const thumbRow = document.getElementById('thumbnail-row');

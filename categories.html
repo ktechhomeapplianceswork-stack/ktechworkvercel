@@ -59,7 +59,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
+        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -93,7 +93,7 @@
     const catSlug = pathParts[0] || '';
     const subcatSlug = pathParts[1] || '';
 
-    const norm = window.normalizeImg || (u => (!u ? '/images/10-cookware.jpg' : (u.startsWith('/') ? u : '/' + u)));
+    const norm = window.normalizeImg || (u => (!u ? '/Images/categories/Cookware.png' : (u.startsWith('/') ? u : '/' + u)));
 
     async function initCategoryPage() {
       const main = document.getElementById('main-content');
@@ -223,7 +223,11 @@
         const subcats = data.subcategories || [];
         const prods = data.products || [];
 
-        document.title = `${cat.name} | KTECH Home Appliances`;
+        document.title = cat.seo_title || `${cat.name} | KTECH Home Appliances`;
+        const cDesc = document.querySelector('meta[name="description"]');
+        if (cDesc && (cat.seo_description || cat.description)) {
+          cDesc.setAttribute('content', cat.seo_description || cat.description);
+        }
 
         container.innerHTML = `
           <section class="page-hero section-waves">
@@ -298,7 +302,7 @@
                 ${prods.map(p => `
                   <article class="category-card">
                     <a href="/products/${p.slug}">
-                      <img loading="lazy" src="${norm(p.image)}" alt="${p.name}">
+                      <img loading="lazy" src="${norm(p.image)}" alt="${p.image_alt || p.name}">
                     </a>
                     <div class="card-bottom" style="flex-direction:column; align-items:flex-start; gap:8px; width:100%; box-sizing:border-box; padding:12px 6px 4px;">
                       <div style="width:100%;">

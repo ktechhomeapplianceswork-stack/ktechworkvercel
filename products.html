@@ -38,7 +38,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
+        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -80,7 +80,7 @@
             <a href="/request-quote" class="btn btn-outline">Request Bulk Quote ↗</a>
           </div>
         </div>
-        <img class="product-hero-img" src="/assets/products-hero-showcase.png" alt="KTECH kitchenware and home appliances">
+        <img class="product-hero-img" src="/Images/Home/products-hero-showcase.png" alt="KTECH kitchenware and home appliances">
       </div>
     </section>
 
@@ -267,7 +267,7 @@
       grid.innerHTML = items.map(p => `
         <article class="category-card" style="position:relative; overflow:hidden; min-width:0; display:flex; flex-direction:column;">
           <a href="/products/${p.slug}" style="display:block;">
-            <img loading="lazy" src="${window.normalizeImg ? window.normalizeImg(p.image) : (p.image.startsWith('/') ? p.image : '/' + p.image)}" alt="${p.name}">
+            <img loading="lazy" src="${window.normalizeImg ? window.normalizeImg(p.image) : (p.image.startsWith('/') ? p.image : '/' + p.image)}" alt="${p.image_alt || p.name}">
           </a>
           <div class="card-bottom" style="flex-direction:column; align-items:flex-start; gap:10px; width:100%; box-sizing:border-box; min-width:0; padding:12px 6px 4px;">
             <div style="width:100%; min-width:0;">

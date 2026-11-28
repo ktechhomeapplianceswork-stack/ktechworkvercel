@@ -12,7 +12,7 @@
       "email": "theni@ktechappliances.com",
       "timings": "Mon - Sun: 9:30 AM – 9:00 PM",
       "map_link": "https://maps.google.com/?q=Theni+Tamil+Nadu",
-      "image": "assets/storefront-facade.png",
+      "image": "/Images/Home/storefront-facade.png",
       "is_hub": 0,
       "order_num": 1,
       "created_at": "2026-11-08 15:05:30"
@@ -27,7 +27,7 @@
       "email": "coimbatore@ktechappliances.com",
       "timings": "Mon - Sun: 10:00 AM – 9:30 PM",
       "map_link": "https://maps.google.com/?q=Gandhipuram+Coimbatore",
-      "image": "assets/storefront-facade.png",
+      "image": "/Images/Home/storefront-facade.png",
       "is_hub": 0,
       "order_num": 2,
       "created_at": "2026-11-08 15:05:30"
@@ -42,7 +42,7 @@
       "email": "madurai@ktechappliances.com",
       "timings": "Mon - Sun: 9:30 AM – 9:00 PM",
       "map_link": "https://maps.google.com/?q=West+Veli+Street+Madurai",
-      "image": "assets/storefront-facade.png",
+      "image": "/Images/Home/storefront-facade.png",
       "is_hub": 0,
       "order_num": 3,
       "created_at": "2026-11-08 15:05:30"
@@ -57,7 +57,7 @@
       "email": "sales@ktechappliances.com",
       "timings": "Mon - Sat: 9:00 AM – 7:00 PM (Direct Wholesale & Dispatch)",
       "map_link": "https://maps.google.com/?q=Sathy+Road+Coimbatore",
-      "image": "assets/storefront-facade.png",
+      "image": "/Images/Home/storefront-facade.png",
       "is_hub": 1,
       "order_num": 4,
       "created_at": "2026-11-08 15:05:30"

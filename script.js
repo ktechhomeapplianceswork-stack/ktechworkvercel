@@ -12,27 +12,38 @@ const SITE_CONFIG = {
   whatsappLink: 'https://wa.me/917708878603'
 };
 
-// Universal image URL normalizer (handles both /images/ and images/ safely)
-window.normalizeImg = function(img, fallback = '/assets/categories/cat-cookware.png') {
+// Universal image URL normalizer & safe URL encoder (supports spaces & & cleanly)
+window.normalizeImg = function(img, fallback = '/Images/categories/Cookware.png') {
   if (!img) return fallback;
   if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:')) return img;
-  return img.startsWith('/') ? img : '/' + img;
+  const normalized = img.startsWith('/') ? img : '/' + img;
+  return normalized
+    .split('/')
+    .map((seg, i) => {
+      if (i === 0 || !seg) return seg;
+      try {
+        return encodeURIComponent(decodeURIComponent(seg));
+      } catch (_) {
+        return encodeURIComponent(seg);
+      }
+    })
+    .join('/');
 };
 
-// Default Catalogue Seed Data (backed by SQLite via /api/products)
+// Default Catalogue Seed Data (backed by SQLite via /api/categories)
 const defaultCategories = [
-  ['Cookware', '/assets/categories/cat-cookware.png', 'cookware'],
-  ['Non-Stick Cookware', '/images/02-non-stick-cookware.jpg', 'non-stick-cookware'],
-  ['Tri-Ply Cookware', '/images/07-pressure-cooker.jpg', 'tri-ply-cookware'],
-  ['LPG Gas Stoves', '/images/03-lpg-gas-stove.jpg', 'lpg-gas-stoves'],
-  ['Mixer & Grinders', '/images/01-mixer-grinder.jpg', 'mixer-grinders'],
-  ['Electronic Appliances', '/images/06-electronic-appliance.jpg', 'electronic-appliances'],
-  ['Dining & Serving', '/images/11-dining-serving.jpg', 'dining-serving'],
-  ['Dinner Sets', '/assets/categories/cat-dinner-sets.png', 'dinner-sets'],
-  ['Drinkware', '/images/04-dinner-set.jpg', 'drinkware'],
-  ['Combo Gift Sets', '/images/05-combo-gift-set.jpg', 'combo-gift-sets'],
-  ['Festival Gift Packs', '/images/09-festival-gifting-mixer.jpg', 'festival-gift-packs'],
-  ['Value Series', '/images/08-corporate-gifting-boxes.jpg', 'value-series']
+  ['Cookware', '/Images/categories/Cookware.png', 'cookware'],
+  ['Non-Stick Cookware', '/Images/categories/Non-Stick_Cookware.jpg', 'non-stick-cookware'],
+  ['Tri-Ply Cookware', '/Images/categories/Tri-Ply_Cookware.jpg', 'tri-ply-cookware'],
+  ['LPG Gas Stoves', '/Images/categories/LPG_Gas_Stoves.jpg', 'lpg-gas-stoves'],
+  ['Mixer & Grinders', '/Images/categories/Mixer_Grinders.jpg', 'mixer-grinders'],
+  ['Electronic Appliances', '/Images/categories/Electronic_Appliances.jpg', 'electronic-appliances'],
+  ['Dining & Serving', '/Images/categories/Dining_Serving.jpg', 'dining-serving'],
+  ['Dinner Sets', '/Images/categories/Dinner_Sets.png', 'dinner-sets'],
+  ['Drinkware', '/Images/categories/Drinkware.jpg', 'drinkware'],
+  ['Combo Gift Sets', '/Images/categories/Combo_Gift_Sets.jpg', 'combo-gift-sets'],
+  ['Festival Gift Packs', '/Images/categories/Festival_Gift_Packs.jpg', 'festival-gift-packs'],
+  ['Value Series', '/Images/categories/Value_Series.jpg', 'value-series']
 ];
 
 // Helper: Open Modal Dialog for Request Quote
@@ -179,7 +190,7 @@ function renderCards(target, items) {
   el.innerHTML = items
     .map(
       ([name, img, slug]) => {
-        const imgSrc = img ? (img.startsWith('/') || img.startsWith('http') ? img : '/' + img) : '/assets/categories/cat-cookware.png';
+        const imgSrc = window.normalizeImg(img, '/Images/categories/Cookware.png');
         return `
       <article class="category-card" data-category="${name}" style="overflow:hidden; min-width:0; display:flex; flex-direction:column;">
         <a href="${slug ? '/categories/' + slug : '/products'}" style="display:block;">
@@ -222,19 +233,19 @@ function enhanceHeader() {
     dropdown.className = 'nav-dropdown-menu';
     dropdown.innerHTML = `
       <div style="font-size:11px; font-weight:800; color:var(--color-primary); padding:6px 14px 4px; text-transform:uppercase; letter-spacing:0.08em;">Browse Categories (12)</div>
-      <a href="/categories"><img src="/assets/categories/cat-cookware.png" alt="All"> All Categories ↗</a>
-      <a href="/categories/cookware"><img src="/assets/categories/cat-cookware.png" alt="Cookware"> Cookware</a>
-      <a href="/categories/non-stick-cookware"><img src="/images/02-non-stick-cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
-      <a href="/categories/tri-ply-cookware"><img src="/images/07-pressure-cooker.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
-      <a href="/categories/lpg-gas-stoves"><img src="/images/03-lpg-gas-stove.jpg" alt="Gas Stoves"> LPG Gas Stoves</a>
-      <a href="/categories/mixer-grinders"><img src="/images/01-mixer-grinder.jpg" alt="Mixers"> Mixer & Grinders</a>
-      <a href="/categories/electronic-appliances"><img src="/images/06-electronic-appliance.jpg" alt="Appliances"> Electronic Appliances</a>
-      <a href="/categories/dining-serving"><img src="/images/11-dining-serving.jpg" alt="Dining"> Dining & Serving</a>
-      <a href="/categories/dinner-sets"><img src="/assets/categories/cat-dinner-sets.png" alt="Dinner Sets"> Dinner Sets</a>
-      <a href="/categories/drinkware"><img src="/images/04-dinner-set.jpg" alt="Drinkware"> Drinkware</a>
-      <a href="/categories/combo-gift-sets"><img src="/images/05-combo-gift-set.jpg" alt="Combos"> Combo Gift Sets</a>
-      <a href="/categories/festival-gift-packs"><img src="/images/09-festival-gifting-mixer.jpg" alt="Festivals"> Festival Gift Packs</a>
-      <a href="/categories/value-series"><img src="/images/08-corporate-gifting-boxes.jpg" alt="Value"> Value Series</a>
+      <a href="/categories"><img src="/Images/categories/Cookware.png" alt="All"> All Categories ↗</a>
+      <a href="/categories/cookware"><img src="/Images/categories/Cookware.png" alt="Cookware"> Cookware</a>
+      <a href="/categories/non-stick-cookware"><img src="/Images/categories/Non-Stick_Cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
+      <a href="/categories/tri-ply-cookware"><img src="/Images/categories/Tri-Ply_Cookware.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
+      <a href="/categories/lpg-gas-stoves"><img src="/Images/categories/LPG_Gas_Stoves.jpg" alt="Gas Stoves"> LPG Gas Stoves</a>
+      <a href="/categories/mixer-grinders"><img src="/Images/categories/Mixer_Grinders.jpg" alt="Mixers"> Mixer & Grinders</a>
+      <a href="/categories/electronic-appliances"><img src="/Images/categories/Electronic_Appliances.jpg" alt="Appliances"> Electronic Appliances</a>
+      <a href="/categories/dining-serving"><img src="/Images/categories/Dining_Serving.jpg" alt="Dining"> Dining & Serving</a>
+      <a href="/categories/dinner-sets"><img src="/Images/categories/Dinner_Sets.png" alt="Dinner Sets"> Dinner Sets</a>
+      <a href="/categories/drinkware"><img src="/Images/categories/Drinkware.jpg" alt="Drinkware"> Drinkware</a>
+      <a href="/categories/combo-gift-sets"><img src="/Images/categories/Combo_Gift_Sets.jpg" alt="Combos"> Combo Gift Sets</a>
+      <a href="/categories/festival-gift-packs"><img src="/Images/categories/Festival_Gift_Packs.jpg" alt="Festivals"> Festival Gift Packs</a>
+      <a href="/categories/value-series"><img src="/Images/categories/Value_Series.jpg" alt="Value"> Value Series</a>
     `;
     wrapper.appendChild(dropdown);
   }
@@ -336,7 +347,7 @@ function initMobileDrawer() {
     drawer.innerHTML = `
       <div class="nav-drawer-top">
         <a href="/" style="display:flex; align-items:center; gap:8px;">
-          <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" style="height:30px; width:auto; object-fit:contain;">
+          <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" style="height:30px; width:auto; object-fit:contain;">
         </a>
         <button class="nav-drawer-close" aria-label="Close navigation" type="button">✕</button>
       </div>
@@ -354,18 +365,18 @@ function initMobileDrawer() {
             <span class="drawer-acc-arrow" onclick="event.preventDefault(); event.stopPropagation(); this.closest('.drawer-accordion').classList.toggle('expanded');" style="padding:4px 8px; font-size:12px; color:var(--color-primary); cursor:pointer;">▼</span>
           </a>
           <div class="drawer-accordion-content">
-            <a href="/categories/cookware"><img src="/assets/categories/cat-cookware.png" alt="Cookware"> Cookware</a>
-            <a href="/categories/non-stick-cookware"><img src="/images/02-non-stick-cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
-            <a href="/categories/tri-ply-cookware"><img src="/images/07-pressure-cooker.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
-            <a href="/categories/lpg-gas-stoves"><img src="/images/03-lpg-gas-stove.jpg" alt="Stoves"> LPG Gas Stoves</a>
-            <a href="/categories/mixer-grinders"><img src="/images/01-mixer-grinder.jpg" alt="Mixers"> Mixer & Grinders</a>
-            <a href="/categories/electronic-appliances"><img src="/images/06-electronic-appliance.jpg" alt="Appliances"> Electronic Appliances</a>
-            <a href="/categories/dining-serving"><img src="/images/11-dining-serving.jpg" alt="Dining"> Dining & Serving</a>
-            <a href="/categories/dinner-sets"><img src="/assets/categories/cat-dinner-sets.png" alt="Dinner Sets"> Dinner Sets</a>
-            <a href="/categories/drinkware"><img src="/images/04-dinner-set.jpg" alt="Drinkware"> Drinkware</a>
-            <a href="/categories/combo-gift-sets"><img src="/images/05-combo-gift-set.jpg" alt="Combos"> Combo Gift Sets</a>
-            <a href="/categories/festival-gift-packs"><img src="/images/09-festival-gifting-mixer.jpg" alt="Festivals"> Festival Gift Packs</a>
-            <a href="/categories/value-series"><img src="/images/08-corporate-gifting-boxes.jpg" alt="Value"> Value Series</a>
+            <a href="/categories/cookware"><img src="/Images/categories/Cookware.png" alt="Cookware"> Cookware</a>
+            <a href="/categories/non-stick-cookware"><img src="/Images/categories/Non-Stick_Cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
+            <a href="/categories/tri-ply-cookware"><img src="/Images/categories/Tri-Ply_Cookware.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
+            <a href="/categories/lpg-gas-stoves"><img src="/Images/categories/LPG_Gas_Stoves.jpg" alt="Stoves"> LPG Gas Stoves</a>
+            <a href="/categories/mixer-grinders"><img src="/Images/categories/Mixer_Grinders.jpg" alt="Mixers"> Mixer & Grinders</a>
+            <a href="/categories/electronic-appliances"><img src="/Images/categories/Electronic_Appliances.jpg" alt="Appliances"> Electronic Appliances</a>
+            <a href="/categories/dining-serving"><img src="/Images/categories/Dining_Serving.jpg" alt="Dining"> Dining & Serving</a>
+            <a href="/categories/dinner-sets"><img src="/Images/categories/Dinner_Sets.png" alt="Dinner Sets"> Dinner Sets</a>
+            <a href="/categories/drinkware"><img src="/Images/categories/Drinkware.jpg" alt="Drinkware"> Drinkware</a>
+            <a href="/categories/combo-gift-sets"><img src="/Images/categories/Combo_Gift_Sets.jpg" alt="Combos"> Combo Gift Sets</a>
+            <a href="/categories/festival-gift-packs"><img src="/Images/categories/Festival_Gift_Packs.jpg" alt="Festivals"> Festival Gift Packs</a>
+            <a href="/categories/value-series"><img src="/Images/categories/Value_Series.jpg" alt="Value"> Value Series</a>
           </div>
         </div>
         <a href="/products" class="drawer-link ${currentPath.startsWith('/products') ? 'active' : ''}">All Products</a>
@@ -499,7 +510,7 @@ if (footer) {
         <div class="footer-grid">
           <div>
             <a class="logo" href="/" aria-label="KTECH Home Appliances">
-              <img src="/assets/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img footer-logo-img" style="height:36px!important;max-height:38px!important;width:auto!important;object-fit:contain!important;" height="36">
+              <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img footer-logo-img" style="height:36px!important;max-height:38px!important;width:auto!important;object-fit:contain!important;" height="36">
             </a>
             <p>Quality kitchenware, home appliances and corporate gifting solutions for modern homes, retailers and businesses.</p>
             <div class="contact-details" style="margin-top:15px; font-size:13px; line-height:1.7;">
