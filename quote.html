@@ -7,14 +7,14 @@
   <title>Request a Quotation | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=32">
+  <link rel="stylesheet" href="/styles.css?v=38">
   <style>
     .quote-container { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; margin-top: 10px; }
     .quote-form-card { background: #fff; border-radius: 24px; border: 1px solid var(--color-border); padding: 35px 30px; box-shadow: var(--shadow-card); }
     .quote-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
     .quote-form-grid .full-span { grid-column: 1 / -1; }
     .quote-form-card label { display: block; font-size: 12px; font-weight: 700; color: var(--color-primary-dark); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .quote-form-card input, .quote-form-card select, .quote-form-card textarea { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #bdded4; background: #fff; font-size: 13.5px; outline-color: var(--color-primary); }
+    .quote-form-card input, .quote-form-card select, .quote-form-card textarea { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid #b2dde0; background: #fff; font-size: 13.5px; outline-color: var(--color-primary); }
     .quote-form-card textarea { min-height: 110px; resize: vertical; }
     .quote-perks { display: grid; gap: 16px; margin-top: 25px; }
     .perk-card { display: flex; gap: 15px; align-items: flex-start; background: #fff; padding: 20px; border-radius: 18px; border: 1px solid var(--color-border); box-shadow: var(--shadow-card); }
@@ -74,7 +74,7 @@
             <button type="button" class="btn btn-outline btn-small" onclick="openQuoteSidebar('quote-list')">Open Quote Sidebar ↗</button>
           </div>
           <p style="font-size:13px; color:var(--color-muted); margin:6px 0 0;">Fill in the form below and our commercial division will prepare your formal quotation.</p>
-          <div id="dedicated-quote-cart-banner" style="display:none; margin-top:14px; padding:12px 14px; border-radius:14px; background:#effbf7; border:1px solid #c5e8dc; font-size:12.5px; color:#073c37;"></div>
+          <div id="dedicated-quote-cart-banner" style="display:none; margin-top:14px; padding:12px 14px; border-radius:14px; background:#eafafb; border:1px solid #b6e6e9; font-size:12.5px; color:#074246;"></div>
 
           <form id="dedicated-quote-form" class="quote-form-grid">
             <div>
@@ -179,7 +179,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=32"></script>
+  <script src="/script.js?v=38"></script>
   <script>
     window.syncDedicatedQuotePageCart = function() {
       const banner = document.getElementById('dedicated-quote-cart-banner');

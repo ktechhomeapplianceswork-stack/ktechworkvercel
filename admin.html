@@ -7,7 +7,7 @@
   <title>KTECH Administration & SEO Portal</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=32">
+  <link rel="stylesheet" href="/styles.css?v=38">
   <style>
     body { background: #f3f8f6; min-height: 100vh; }
 
@@ -24,9 +24,9 @@
       width: 100%;
       max-width: 420px;
       background: #ffffff;
-      border: 1px solid #d5ebe3;
+      border: 1px solid #c7eaed;
       border-radius: 22px;
-      box-shadow: 0 22px 60px rgba(7, 60, 55, 0.12);
+      box-shadow: 0 22px 60px rgba(7, 66, 70, 0.12);
       padding: 34px 28px;
     }
     .login-logo {
@@ -63,7 +63,7 @@
       width: 100%;
       padding: 10px 13px;
       border-radius: 10px;
-      border: 1px solid #c5dfd6;
+      border: 1px solid #b7dfe2;
       background: #fff;
       font-size: 13.5px;
       color: var(--color-body);
@@ -142,7 +142,7 @@
       padding: 16px 18px;
       border-radius: 16px;
       border: 1px solid var(--color-border);
-      box-shadow: 0 4px 14px rgba(7, 60, 55, 0.05);
+      box-shadow: 0 4px 14px rgba(7, 66, 70, 0.05);
     }
     .stat-card span {
       font-size: 11px;
@@ -210,7 +210,7 @@
     .toolbar-left select {
       padding: 9px 13px;
       border-radius: 10px;
-      border: 1px solid #c5dfd6;
+      border: 1px solid #b7dfe2;
       font-size: 13px;
       background: #fff;
     }
@@ -221,7 +221,7 @@
       background: #fff;
       border-radius: 16px;
       border: 1px solid var(--color-border);
-      box-shadow: 0 4px 16px rgba(7, 60, 55, 0.05);
+      box-shadow: 0 4px 16px rgba(7, 66, 70, 0.05);
       overflow-x: auto;
     }
     .data-table {
@@ -231,7 +231,7 @@
       font-size: 13px;
     }
     .data-table th {
-      background: #eef7f4;
+      background: #e8f7f9;
       color: var(--color-primary-dark);
       padding: 12px 14px;
       font-weight: 700;
@@ -240,7 +240,7 @@
     }
     .data-table td {
       padding: 12px 14px;
-      border-bottom: 1px solid #f0f5f3;
+      border-bottom: 1px solid #edf6f7;
       vertical-align: middle;
     }
     .badge {
@@ -252,10 +252,10 @@
       text-transform: uppercase;
       white-space: nowrap;
     }
-    .badge-new { background: #e6f9f2; color: var(--color-primary-dark); border: 1px solid #99e8d4; }
+    .badge-new { background: #dff8fa; color: var(--color-primary-dark); border: 1px solid #99e8d4; }
     .badge-quote { background: #fff4dd; color: #8c5c00; border: 1px solid #ffdca0; }
     .badge-warn { background: #fff0f0; color: #a12020; border: 1px solid #f3b5b5; }
-    .badge-seo-good { background: #e6f9f2; color: #056b5d; border: 1px solid #95e6cf; }
+    .badge-seo-good { background: #dff8fa; color: #056b5d; border: 1px solid #95e6cf; }
     .badge-seo-mid { background: #fff7e0; color: #8a5a00; border: 1px solid #f3da97; }
 
     .btn-xs {
@@ -285,7 +285,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(5, 35, 31, 0.7);
+      background: rgba(5, 36, 40, 0.7);
       backdrop-filter: blur(5px);
       z-index: 900;
       align-items: center;
@@ -310,8 +310,8 @@
       gap: 14px;
     }
     .modal-section-card {
-      background: #f8fcfa;
-      border: 1px solid #dceee7;
+      background: #f5fcfd;
+      border: 1px solid #ceecf0;
       border-radius: 14px;
       padding: 16px;
       margin-bottom: 16px;
@@ -331,13 +331,13 @@
     }
 
     .path-preview-banner {
-      background: #eef8f4;
+      background: #e8f8fa;
       border: 1px dashed #6dcab7;
       border-radius: 10px;
       padding: 9px 12px;
       font-family: monospace;
       font-size: 12px;
-      color: #073c37;
+      color: #074246;
       word-break: break-all;
       margin-top: 8px;
     }
@@ -440,7 +440,7 @@
       border: 1px solid var(--color-border);
       border-radius: 16px;
       padding: 18px;
-      box-shadow: 0 4px 14px rgba(7, 60, 55, 0.05);
+      box-shadow: 0 4px 14px rgba(7, 66, 70, 0.05);
     }
 
     .toast-bar {
@@ -455,7 +455,7 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
       display: none;
     }
-    .toast-bar.ok { display: block; background: #073c37; color: #fff; }
+    .toast-bar.ok { display: block; background: #074246; color: #fff; }
     .toast-bar.err { display: block; background: #a82020; color: #fff; }
 
     @media(max-width: 768px) {
@@ -514,7 +514,7 @@
           <span class="admin-user-pill">● Signed in as <span id="admin-username-display">Admin</span></span>
           <a href="/sitemap.xml" target="_blank" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">Sitemap XML ↗</a>
           <a href="/" target="_blank" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">Public Site ↗</a>
-          <button type="button" onclick="logoutAdmin()" class="btn btn-small" style="background:#fff; color:#073c37;">Logout</button>
+          <button type="button" onclick="logoutAdmin()" class="btn btn-small" style="background:#fff; color:#074246;">Logout</button>
         </div>
       </div>
     </header>
@@ -760,7 +760,7 @@
             </div>
           </div>
 
-          <div style="margin-top:14px; border-top:1px solid #d9ebe4; padding-top:12px;">
+          <div style="margin-top:14px; border-top:1px solid #cbeaf0; padding-top:12px;">
             <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Additional Gallery Images (Optional)</label>
             <input type="file" id="pf-gallery-files" accept="image/png,image/jpeg,image/webp,image/gif" multiple onchange="handleGalleryFilesSelect(this)">
             <div id="pf-gallery-preview" class="gallery-thumbs"></div>
@@ -795,7 +795,7 @@
         </div>
 
         <!-- Section 4: SEO & Search Optimization -->
-        <div class="modal-section-card" style="background:#f3fbf7; border-color:#bce3d5;">
+        <div class="modal-section-card" style="background:#effafb; border-color:#bce3d5;">
           <div class="modal-section-title">
             <span>4. SEO &amp; Search Engine Optimization</span>
             <div style="display:flex; align-items:center; gap:8px;">
@@ -1118,11 +1118,11 @@
         return `
           <tr>
             <td>
-              <img src="${encodeWebPath(p.image)}" alt="${esc(p.image_alt || p.name)}" style="width:52px; height:52px; object-fit:contain; border-radius:8px; background:#fff; border:1px solid #d5e6df; padding:2px;">
+              <img src="${encodeWebPath(p.image)}" alt="${esc(p.image_alt || p.name)}" style="width:52px; height:52px; object-fit:contain; border-radius:8px; background:#fff; border:1px solid #c9e5e8; padding:2px;">
             </td>
             <td style="max-width:300px;">
               <strong style="display:block; color:var(--color-heading); font-size:13.5px;">${esc(p.name)}</strong>
-              <code style="font-size:11px; color:#3b695e; display:block; margin-top:2px; word-break:break-all;">${esc(p.image)}</code>
+              <code style="font-size:11px; color:#2c666b; display:block; margin-top:2px; word-break:break-all;">${esc(p.image)}</code>
             </td>
             <td>
               <span class="badge badge-new">${esc(p.category_name || p.category_id)}</span>
@@ -1525,7 +1525,7 @@
       document.getElementById('seo-categories-grid').innerHTML = allSeoCategories.map(cat => `
         <div class="seo-card" data-cat-id="${esc(cat.id)}">
           <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
-            <img src="${encodeWebPath(cat.image)}" alt="${esc(cat.name)}" style="width:48px; height:48px; border-radius:10px; object-fit:contain; border:1px solid #d5ebe3; padding:2px;">
+            <img src="${encodeWebPath(cat.image)}" alt="${esc(cat.name)}" style="width:48px; height:48px; border-radius:10px; object-fit:contain; border:1px solid #c7eaed; padding:2px;">
             <div>
               <strong style="font-size:15px; color:var(--color-heading); display:block;">${esc(cat.name)}</strong>
               <code style="font-size:11px; color:var(--color-primary);">/categories/${esc(cat.slug)}</code>

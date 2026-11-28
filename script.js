@@ -107,6 +107,29 @@ window.registerQuoteProduct = function(p) {
   return key;
 };
 
+function parseProdJsonList(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (!raw || typeof raw !== 'string') return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function getProductShowcaseBadge(p) {
+  const cat = String(p.category_id || '').toLowerCase();
+  if (cat === 'value-series') return 'Super Saver';
+  if (cat === 'combo-gifts' || cat === 'festival-gifts') return 'Gift Special';
+  if (cat === 'triply-cookware') return 'Pro Chef Series';
+  const idStr = String(p.id || p.slug || '');
+  const digits = idStr.replace(/\D+/g, '');
+  const num = digits ? parseInt(digits, 10) : idStr.length;
+  const labels = ['Best Seller', 'Kitchen Must Have', 'Factory Direct', 'Popular Choice'];
+  return labels[num % labels.length];
+}
+
 window.renderProductCardHtml = function(p) {
   const key = window.registerQuoteProduct(p);
   const imgSrc = window.normalizeImg ? window.normalizeImg(p.image) : (p.image && p.image.startsWith('/') ? p.image : '/' + (p.image || ''));
@@ -118,16 +141,41 @@ window.renderProductCardHtml = function(p) {
   const addBtnClass = inCart ? 'btn-add-quote is-added' : 'btn-add-quote';
   const addBtnLabel = inCart ? `✓ In Quote (${inCart.qty})` : '+ Add to Quote';
 
+  const badgeLabel = escHtml(getProductShowcaseBadge(p));
+  const featuresArr = parseProdJsonList(p.features).filter(Boolean).slice(0, 3);
+  const highlightsHtml = escHtml(
+    featuresArr.length ? featuresArr.join(' | ') : (p.short_description || p.category_name || 'Engineered for everyday durability')
+  );
+  const variantsArr = parseProdJsonList(p.variants).filter(Boolean);
+  let variantLabel = p.category_name || 'KTECH Original';
+  if (variantsArr.length === 1) {
+    variantLabel = variantsArr[0];
+  } else if (variantsArr.length > 1) {
+    variantLabel = `${variantsArr[0]} · +${variantsArr.length - 1} Variant${variantsArr.length > 2 ? 's' : ''}`;
+  }
+  const variantHtml = escHtml(variantLabel);
+
   return `
     <article class="category-card ktech-product-card" data-product-id="${escHtml(key)}">
       <a href="/products/${slug}" class="ktech-prod-img-wrap">
-        <img loading="lazy" src="${imgSrc}" alt="${alt}">
+        <span class="ktech-prod-ribbon">${badgeLabel}</span>
+        <img loading="lazy" src="${imgSrc}" alt="${alt}" onload="if(this.naturalHeight > this.naturalWidth * 0.95) this.classList.add('is-tall-img');">
       </a>
       <div class="card-bottom ktech-prod-body">
         <h3 class="ktech-prod-title">
           <a href="/products/${slug}">${nameHtml}</a>
         </h3>
-        <div class="ktech-prod-price">${window.formatPriceINR(p.price)}</div>
+        <p class="ktech-prod-highlights">${highlightsHtml}</p>
+        <div class="ktech-prod-variant-row">
+          <span class="ktech-prod-variant-pill">${variantHtml}</span>
+        </div>
+        <div class="ktech-prod-price-row">
+          <span class="ktech-prod-price">${window.formatPriceINR(p.price)}</span>
+          <span class="ktech-prod-price-note">Factory Rate</span>
+        </div>
+        <button type="button" class="ktech-prod-bulk-badge" onclick="handleBulkQuoteByKey('${escHtml(key)}')">
+          Request Bulk Quote &amp; Volume Tiers ↗
+        </button>
         <div class="ktech-prod-actions">
           <button type="button" class="${addBtnClass}" data-qid="${escHtml(key)}" onclick="handleAddToQuoteByKey('${escHtml(key)}', this)">
             ${addBtnLabel}
@@ -930,12 +978,16 @@ function initMobileDrawer() {
   // Clean up any previously injected elements in .nav-links if present
   document.querySelectorAll('.nav-links .nav-drawer-top, .nav-links .nav-drawer-contact-bar, .nav-links .nav-drawer-actions').forEach(el => el.remove());
 
-  // 1. Group mobile header actions (Quote Bag + WhatsApp + Hamburger Menu)
+  // 1. Place Hamburger Menu toggle on the left (before .logo) and group right-side mobile actions (Quote Bag + WhatsApp)
   let mobileActions = siteHeader ? siteHeader.querySelector('.mobile-header-actions') : null;
   if (siteHeader && menuToggle && !mobileActions) {
+    const logoEl = siteHeader.querySelector('.logo');
+    if (logoEl && logoEl.parentNode === siteHeader) {
+      siteHeader.insertBefore(menuToggle, logoEl);
+    }
+
     mobileActions = document.createElement('div');
     mobileActions.className = 'mobile-header-actions';
-    menuToggle.parentNode.insertBefore(mobileActions, menuToggle);
 
     const qBagBtn = document.createElement('button');
     qBagBtn.type = 'button';
@@ -964,7 +1016,7 @@ function initMobileDrawer() {
       </svg>
     `;
     mobileActions.appendChild(waBtn);
-    mobileActions.appendChild(menuToggle);
+    siteHeader.appendChild(mobileActions);
   }
 
   // 2. Create Drawer Backdrop if not present
@@ -1153,7 +1205,7 @@ if (footer) {
       <!-- Top Gentle Aqua Wave Background Layer -->
       <div class="footer-top-wave" aria-hidden="true">
         <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
-          <path d="M0,48 C240,86 520,12 820,42 C1080,68 1280,18 1440,38 L1440,90 L0,90 Z" fill="rgba(222, 248, 240, 0.55)" />
+          <path d="M0,48 C240,86 520,12 820,42 C1080,68 1280,18 1440,38 L1440,90 L0,90 Z" fill="rgba(214, 248, 250, 0.55)" />
         </svg>
       </div>
 
@@ -1316,7 +1368,7 @@ if (footer) {
       <!-- Teal Wave Bottom Copyright Bar -->
       <div class="footer-bottom-wave-wrap">
         <svg class="footer-bottom-wave-svg" viewBox="0 0 1440 46" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0,26 C320,46 620,2 980,24 C1220,38 1360,18 1440,12 L1440,46 L0,46 Z" fill="#008878" />
+          <path d="M0,26 C320,46 620,2 980,24 C1220,38 1360,18 1440,12 L1440,46 L0,46 Z" fill="#00a2a9" />
         </svg>
         <div class="footer-bottom-bar">
           <div class="container footer-bottom-inner">
@@ -1443,7 +1495,7 @@ if (contactForm) {
 
           statusEl.innerHTML = `
             <div>✓ Thank you, <strong>${payload.name}</strong>! Your enquiry has been received successfully. ${refBadge}</div>
-            <div style="margin-top:6px; font-size:12px; color:#03685c;">Our team will get back to you via phone or email shortly.</div>
+            <div style="margin-top:6px; font-size:12px; color:#007a80;">Our team will get back to you via phone or email shortly.</div>
             <div>
               <a href="${waUrl}" target="_blank" class="whatsapp-chat-link">
                 💬 Continue enquiry on WhatsApp ↗
