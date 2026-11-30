@@ -369,6 +369,33 @@ function getSeoMetadataForRequest(reqPath, baseUrl) {
       }
     }
 
+    // 2b. Dynamic Blog Article Page (/blogs/:slug)
+    if (cleanPath.startsWith('/blogs/') && !path.extname(cleanPath)) {
+      const blogSlug = decodeURIComponent(cleanPath.replace('/blogs/', '').split('/')[0]);
+      const b = db.prepare("SELECT * FROM blogs WHERE (slug = ? OR id = ?) AND status = 'published'").get(blogSlug, blogSlug);
+      if (b) {
+        const canonical = `${baseUrl}/blogs/${b.slug}`;
+        seo.title = `${b.title} | KTECH Home Appliances`;
+        seo.description = b.excerpt || seo.description;
+        seo.keywords = `${b.category}, ${b.title}, ktech home appliances, kitchen guide`;
+        seo.ogTitle = seo.title;
+        seo.ogDescription = seo.description;
+        seo.ogType = 'article';
+        seo.ogImage = b.image ? `${baseUrl}${encodeWebPath(b.image)}` : seo.ogImage;
+        seo.canonical = canonical;
+        seo.jsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: b.title,
+          description: seo.description,
+          image: seo.ogImage,
+          author: { '@type': 'Organization', name: b.author || 'KTECH Home Appliances' },
+          url: canonical
+        };
+        return seo;
+      }
+    }
+
     // 3. Static / CMS Page SEO from `page_seo`
     const pageKey = ROUTE_TO_PAGE_KEY[cleanPath];
     if (pageKey) {
@@ -543,6 +570,15 @@ const server = http.createServer(async (req, res) => {
           loc: `${base}/products/${p.slug}`,
           lastmod: (p.updated_at || new Date().toISOString()).slice(0, 10),
           priority: '0.9'
+        });
+      });
+
+      const publishedBlogs = db.prepare("SELECT slug, published_at, created_at FROM blogs WHERE status = 'published'").all();
+      publishedBlogs.forEach(b => {
+        urls.push({
+          loc: `${base}/blogs/${b.slug}`,
+          lastmod: (b.published_at || b.created_at || new Date().toISOString()).slice(0, 10),
+          priority: '0.7'
         });
       });
 
@@ -1275,6 +1311,20 @@ const server = http.createServer(async (req, res) => {
       try {
         const blogs = db.prepare("SELECT * FROM blogs WHERE status = 'published' ORDER BY created_at DESC").all();
         return sendJson(res, 200, { success: true, count: blogs.length, blogs });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
+      }
+    }
+
+    if (pathname.startsWith('/api/blogs/') && req.method === 'GET') {
+      const slug = decodeURIComponent(pathname.replace('/api/blogs/', '').trim());
+      try {
+        const blog = db.prepare("SELECT * FROM blogs WHERE (slug = ? OR id = ?) AND status = 'published'").get(slug, slug);
+        if (!blog) {
+          return sendJson(res, 404, { success: false, error: 'Blog article not found' });
+        }
+        const related = db.prepare("SELECT * FROM blogs WHERE id != ? AND status = 'published' ORDER BY created_at DESC LIMIT 2").all(blog.id);
+        return sendJson(res, 200, { success: true, blog, related });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
       }

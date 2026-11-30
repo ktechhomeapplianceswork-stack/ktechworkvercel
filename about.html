@@ -7,7 +7,7 @@
   <title>About Us | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=38">
+  <link rel="stylesheet" href="/styles.css?v=42">
 </head>
 <body>
   <div class="announcement">Quality kitchen solutions for everyday living · Retail & bulk orders welcome</div>
@@ -70,8 +70,20 @@
             <a class="btn btn-outline" href="/request-quote">Request Corporate Catalogue ↗</a>
           </div>
         </div>
-        <div class="about-art">
-          <img src="/Images/Home/about-emblem.png" alt="KTECH Brand Emblem" class="about-brand-emblem">
+        <div class="about-art about-3d-art">
+          <div class="about-3d-stage" id="about-3d-stage" aria-label="Interactive 3D KTECH Tri-Ply Cookware Showcase">
+            <div class="about-3d-glow" aria-hidden="true"></div>
+            <canvas id="about-3d-canvas" class="about-3d-canvas" role="img" aria-label="3D rotating KTECH Tri-Ply Stainless Steel Cookware with orbital rings"></canvas>
+            <div class="about-3d-chip chip-top-left" aria-hidden="true">
+              <span class="chip-dot"></span>
+              <span>SS 304 Tri-Ply Core</span>
+            </div>
+            <div class="about-3d-chip chip-bottom-right" aria-hidden="true">
+              <span class="chip-dot"></span>
+              <span>21+ Yrs Engineering</span>
+            </div>
+            <div class="about-3d-hint" aria-hidden="true">Drag to rotate · Hover to tilt</div>
+          </div>
         </div>
       </div>
 
@@ -108,7 +120,462 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=38"></script>
+  <script src="/script.js?v=42"></script>
+  <script>
+    (() => {
+      const stage = document.getElementById('about-3d-stage');
+      const canvas = document.getElementById('about-3d-canvas');
+      if (!stage || !canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let width = 460;
+      let height = 420;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        width = Math.max(240, rect.width || 460);
+        height = Math.max(220, rect.height || 420);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      // 3D math helpers
+      function rotPt(x, y, z, rx, ry, rz = 0) {
+        if (rz) {
+          const cz = Math.cos(rz), sz = Math.sin(rz);
+          const tx = x * cz - y * sz;
+          const ty = x * sz + y * cz;
+          x = tx; y = ty;
+        }
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const x1 = x * cy + z * sy;
+        const z1 = -x * sy + z * cy;
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        return [x1, y2, z2];
+      }
+
+      function rotNormal(nx, ny, nz, rx, ry) {
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const x1 = nx * cy + nz * sy;
+        const z1 = -nx * sy + nz * cy;
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const y2 = ny * cx - z1 * sx;
+        const z2 = ny * sx + z1 * cx;
+        return [x1, y2, z2];
+      }
+
+      function clampByte(n) {
+        return Math.max(0, Math.min(255, Math.round(n)));
+      }
+
+      // Studio stainless steel + cyan finish shading
+      function shadeSurface(nx, ny, nz, mat) {
+        const lx = -0.52, ly = 0.72, lz = 0.85;
+        const lLen = Math.hypot(lx, ly, lz);
+        const dx = lx / lLen, dy = ly / lLen, dz = lz / lLen;
+        const diff = Math.max(0, nx * dx + ny * dy + nz * dz);
+
+        // Specular half-vector
+        const hx = dx, hy = dy, hz = dz + 1;
+        const hLen = Math.hypot(hx, hy, hz);
+        const nDotH = Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen);
+
+        if (mat === 'steel') {
+          const studioBand = Math.pow(Math.sin(nx * 2.9 + 0.5) * 0.5 + 0.5, 1.5);
+          const crispStreak = Math.exp(-Math.pow((nx + 0.34) * 4.4, 2));
+          const groove = Math.exp(-Math.pow((nx + 0.04) * 5.2, 2)) * 0.36;
+          const spec = Math.pow(nDotH, 36);
+          const cyanRim = Math.pow(Math.max(0, 1 - Math.abs(nz)), 2.1) * (nx > 0.15 ? 1.1 : 0.4);
+          const base = 92 + studioBand * 88 + crispStreak * 95 + diff * 36 - groove * 62;
+          const r = base * 0.91 + spec * 110;
+          const g = base * 0.96 + spec * 125 + cyanRim * 36;
+          const b = base * 1.00 + spec * 132 + cyanRim * 44;
+          return `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
+        }
+        if (mat === 'cyan') {
+          const spec = Math.pow(nDotH, 28);
+          const glow = 0.28 + diff * 0.72;
+          const r = 0 * glow + spec * 185;
+          const g = (146 + diff * 62) * 0.95 + spec * 155;
+          const b = (154 + diff * 64) * 0.98 + spec * 160;
+          return `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
+        }
+        if (mat === 'glass') {
+          const spec = Math.pow(nDotH, 48);
+          const rimTint = Math.pow(Math.max(0, 1 - Math.abs(nz)), 1.6);
+          const r = 152 + diff * 48 + spec * 105;
+          const g = 210 + diff * 34 + spec * 75 + rimTint * 16;
+          const b = 218 + diff * 32 + spec * 75 + rimTint * 18;
+          return `rgba(${clampByte(r)},${clampByte(g)},${clampByte(b)},0.78)`;
+        }
+        if (mat === 'trim') {
+          const pulse = 0.75 + diff * 0.25;
+          return `rgb(${clampByte(10 * pulse)},${clampByte(198 * pulse)},${clampByte(206 * pulse)})`;
+        }
+        return '#dbeff1';
+      }
+
+      function addLatheMesh(queue, profile, segs, yShift, matOverride, rx, ry, scalePx, cx, cy, fov, camDist) {
+        const rings = [];
+        for (let j = 0; j < profile.length; j++) {
+          const pt = profile[j];
+          const ring = [];
+          for (let i = 0; i < segs; i++) {
+            const th = (i / segs) * Math.PI * 2;
+            const x = pt.r * Math.cos(th);
+            const z = pt.r * Math.sin(th);
+            const y = pt.y + yShift;
+            const [rxp, ryp, rzp] = rotPt(x, y, z, rx, ry);
+            const depth = camDist - rzp * scalePx;
+            const persp = fov / Math.max(120, depth);
+            ring.push({
+              sx: cx + rxp * scalePx * persp,
+              sy: cy - ryp * scalePx * persp,
+              rz: rzp,
+              nx: pt.nr * Math.cos(th),
+              ny: pt.ny,
+              nz: pt.nr * Math.sin(th)
+            });
+          }
+          rings.push(ring);
+        }
+
+        for (let j = 0; j < profile.length - 1; j++) {
+          const mat = profile[j].mat || matOverride;
+          for (let i = 0; i < segs; i++) {
+            const iNext = (i + 1) % segs;
+            const p00 = rings[j][i];
+            const p01 = rings[j][iNext];
+            const p11 = rings[j + 1][iNext];
+            const p10 = rings[j + 1][i];
+
+            const anx = (p00.nx + p01.nx + p11.nx + p10.nx) * 0.25;
+            const any = (p00.ny + p01.ny + p11.ny + p10.ny) * 0.25;
+            const anz = (p00.nz + p01.nz + p11.nz + p10.nz) * 0.25;
+            const [wnx, wny, wnz] = rotNormal(anx, any, anz, rx, ry);
+            if (wnz < -0.18 && mat !== 'glass') continue;
+
+            const fill = shadeSurface(wnx, wny, wnz, mat);
+            const avgZ = (p00.rz + p01.rz + p11.rz + p10.rz) * 0.25;
+            queue.push({
+              type: 'quad',
+              z: avgZ,
+              pts: [p00, p01, p11, p10],
+              fill,
+              stroke: fill
+            });
+          }
+        }
+      }
+
+      function addHandleTube(queue, side, yPos, rx, ry, scalePx, cx, cy, fov, camDist) {
+        const steps = 12;
+        const tubeSegs = 8;
+        const radius = 0.068;
+        const rings = [];
+
+        function pathPoint(t) {
+          const u = t * Math.PI;
+          const x = side * (0.98 + Math.sin(u) * 0.34);
+          const z = -Math.cos(u) * 0.34;
+          const y = yPos + Math.sin(u) * 0.05;
+          return [x, y, z];
+        }
+
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const p = pathPoint(t);
+          const pNext = pathPoint(Math.min(1, t + 0.02));
+          const pPrev = pathPoint(Math.max(0, t - 0.02));
+          let tx = pNext[0] - pPrev[0];
+          let ty = pNext[1] - pPrev[1];
+          let tz = pNext[2] - pPrev[2];
+          const tLen = Math.hypot(tx, ty, tz) || 1;
+          tx /= tLen; ty /= tLen; tz /= tLen;
+
+          let ux = 0, uy = 1, uz = 0;
+          let bx = ty * uz - tz * uy;
+          let by = tz * ux - tx * uz;
+          let bz = tx * uy - ty * ux;
+          const bLen = Math.hypot(bx, by, bz) || 1;
+          bx /= bLen; by /= bLen; bz /= bLen;
+          const nxAxis = [by * tz - bz * ty, bz * tx - bx * tz, bx * ty - by * tx];
+
+          const ring = [];
+          for (let k = 0; k < tubeSegs; k++) {
+            const ph = (k / tubeSegs) * Math.PI * 2;
+            const c = Math.cos(ph), sn = Math.sin(ph);
+            const nVec = [bx * c + nxAxis[0] * sn, by * c + nxAxis[1] * sn, bz * c + nxAxis[2] * sn];
+            const px = p[0] + nVec[0] * radius;
+            const py = p[1] + nVec[1] * radius;
+            const pz = p[2] + nVec[2] * radius;
+            const [rxp, ryp, rzp] = rotPt(px, py, pz, rx, ry);
+            const depth = camDist - rzp * scalePx;
+            const persp = fov / Math.max(120, depth);
+            ring.push({
+              sx: cx + rxp * scalePx * persp,
+              sy: cy - ryp * scalePx * persp,
+              rz: rzp,
+              nx: nVec[0], ny: nVec[1], nz: nVec[2]
+            });
+          }
+          rings.push({ t, ring });
+        }
+
+        for (let s = 0; s < steps; s++) {
+          const mat = (s < 2 || s >= steps - 2) ? 'steel' : 'cyan';
+          for (let k = 0; k < tubeSegs; k++) {
+            const kNext = (k + 1) % tubeSegs;
+            const p00 = rings[s].ring[k];
+            const p01 = rings[s].ring[kNext];
+            const p11 = rings[s + 1].ring[kNext];
+            const p10 = rings[s + 1].ring[k];
+            const anx = (p00.nx + p01.nx + p11.nx + p10.nx) * 0.25;
+            const any = (p00.ny + p01.ny + p11.ny + p10.ny) * 0.25;
+            const anz = (p00.nz + p01.nz + p11.nz + p10.nz) * 0.25;
+            const [wnx, wny, wnz] = rotNormal(anx, any, anz, rx, ry);
+            if (wnz < -0.25) continue;
+            const fill = shadeSurface(wnx, wny, wnz, mat);
+            queue.push({
+              type: 'quad',
+              z: (p00.rz + p01.rz + p11.rz + p10.rz) * 0.25,
+              pts: [p00, p01, p11, p10],
+              fill,
+              stroke: fill
+            });
+          }
+        }
+      }
+
+      // Build smooth lathe profiles (with smooth approximate outward normals)
+      function withNormals(pts) {
+        return pts.map((p, idx) => {
+          const prev = pts[Math.max(0, idx - 1)];
+          const next = pts[Math.min(pts.length - 1, idx + 1)];
+          const dr = next.r - prev.r;
+          const dy = next.y - prev.y;
+          const len = Math.hypot(dr, dy) || 1;
+          return { ...p, nr: dy / len, ny: -dr / len };
+        });
+      }
+
+      const bodyProfile = withNormals([
+        { r: 0.02, y: -0.96, mat: 'steel' },
+        { r: 0.78, y: -0.95, mat: 'steel' },
+        { r: 0.96, y: -0.87, mat: 'trim' },
+        { r: 1.00, y: -0.78, mat: 'steel' },
+        { r: 1.03, y: -0.60, mat: 'steel' },
+        { r: 1.045, y: -0.40, mat: 'steel' },
+        { r: 1.05, y: -0.20, mat: 'steel' },
+        { r: 1.045, y: 0.00, mat: 'steel' },
+        { r: 1.035, y: 0.20, mat: 'steel' },
+        { r: 1.02, y: 0.38, mat: 'steel' },
+        { r: 1.01, y: 0.48, mat: 'steel' },
+        { r: 1.10, y: 0.54, mat: 'steel' },
+        { r: 1.04, y: 0.58, mat: 'steel' },
+        { r: 0.94, y: 0.56, mat: 'trim' }
+      ]);
+
+      const lidProfile = withNormals([
+        { r: 1.07, y: 0.58, mat: 'steel' },
+        { r: 0.96, y: 0.65, mat: 'steel' },
+        { r: 0.78, y: 0.73, mat: 'glass' },
+        { r: 0.56, y: 0.78, mat: 'glass' },
+        { r: 0.34, y: 0.81, mat: 'glass' },
+        { r: 0.18, y: 0.82, mat: 'steel' },
+        { r: 0.12, y: 0.86, mat: 'cyan' },
+        { r: 0.22, y: 0.98, mat: 'cyan' },
+        { r: 0.19, y: 1.03, mat: 'cyan' },
+        { r: 0.01, y: 1.04, mat: 'cyan' }
+      ]);
+
+      const orbits = [
+        { rad: 1.56, tiltX: 1.05, tiltZ: 0.34, speed: 0.9, baseAlpha: 0.68, rgb: '0, 179, 186', dotColor: '#00b3ba', beads: 2 },
+        { rad: 1.70, tiltX: -0.92, tiltZ: -0.44, speed: -0.68, baseAlpha: 0.38, rgb: '7, 66, 70', dotColor: '#36dde4', beads: 2 },
+        { rad: 1.42, tiltX: 0.38, tiltZ: 1.18, speed: 1.12, baseAlpha: 0.48, rgb: '0, 179, 186', dotColor: '#00b3ba', beads: 1 }
+      ];
+
+      let baseYaw = 0.48;
+      let targetTiltX = 0;
+      let targetTiltY = 0;
+      let curTiltX = 0;
+      let curTiltY = 0;
+      let dragging = false;
+      let lastPointerX = 0;
+      let isVisible = true;
+      let startTime = performance.now();
+      let lastTime = startTime;
+
+      stage.addEventListener('pointerdown', e => {
+        dragging = true;
+        lastPointerX = e.clientX;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', e => {
+        const rect = stage.getBoundingClientRect();
+        if (dragging) {
+          const dx = e.clientX - lastPointerX;
+          lastPointerX = e.clientX;
+          baseYaw += dx * 0.012;
+        }
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+          const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+          targetTiltY = nx * 0.28;
+          targetTiltX = ny * 0.16;
+        } else if (!dragging) {
+          targetTiltX = 0;
+          targetTiltY = 0;
+        }
+      });
+
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(entries => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+        }, { threshold: 0.05 });
+        obs.observe(stage);
+      }
+
+      function renderFrame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const t = (now - startTime) / 1000;
+
+        if (isVisible) {
+          if (!prefersReduced && !dragging) {
+            baseYaw += dt * 0.58;
+          }
+          curTiltX += (targetTiltX - curTiltX) * 0.08;
+          curTiltY += (targetTiltY - curTiltY) * 0.08;
+
+          const rx = 0.35 + curTiltX + (prefersReduced ? 0 : Math.sin(t * 0.75) * 0.05);
+          const ry = baseYaw + curTiltY;
+          const floatOffset = prefersReduced ? 0 : Math.sin(t * 1.65) * 0.055;
+          const lidFloat = prefersReduced ? 0.14 : (0.14 + Math.sin(t * 2.1) * 0.055);
+
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, width, height);
+
+          const scalePx = Math.min(width, height) * 0.235;
+          const fov = 560;
+          const camDist = 560;
+          const cx = width * 0.5;
+          const cy = height * 0.52;
+
+          // Floor shadow synchronized with hover
+          const shW = scalePx * (1.22 - floatOffset * 0.5);
+          const shH = scalePx * 0.28;
+          const shGrad = ctx.createRadialGradient(cx, cy + scalePx * 1.24, 4, cx, cy + scalePx * 1.24, shW);
+          shGrad.addColorStop(0, 'rgba(7, 66, 70, 0.24)');
+          shGrad.addColorStop(0.55, 'rgba(0, 179, 186, 0.11)');
+          shGrad.addColorStop(1, 'rgba(0, 179, 186, 0)');
+          ctx.fillStyle = shGrad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + scalePx * 1.24, shW, shH, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const queue = [];
+          // 1. Cookware body (76 radial segments for mirror-smooth chrome) + handles + floating lid
+          addLatheMesh(queue, bodyProfile, 76, floatOffset, 'steel', rx, ry, scalePx, cx, cy, fov, camDist);
+          addHandleTube(queue, -1, 0.30 + floatOffset, rx, ry, scalePx, cx, cy, fov, camDist);
+          addHandleTube(queue, 1, 0.30 + floatOffset, rx, ry, scalePx, cx, cy, fov, camDist);
+          addLatheMesh(queue, lidProfile, 76, floatOffset + lidFloat, 'steel', rx, ry, scalePx, cx, cy, fov, camDist);
+
+          // 2. Orbital 3D Rings & Satellites (front arcs punchy, rear arcs soft, depth sorted)
+          const ringSteps = 64;
+          orbits.forEach((orb, idx) => {
+            const pts = [];
+            for (let i = 0; i < ringSteps; i++) {
+              const a = (i / ringSteps) * Math.PI * 2;
+              const ox = Math.cos(a) * orb.rad;
+              const oz = Math.sin(a) * orb.rad;
+              const [lx, ly, lz] = rotPt(ox, 0, oz, orb.tiltX, 0, orb.tiltZ);
+              const [rxp, ryp, rzp] = rotPt(lx, ly + floatOffset * 0.5, lz, rx, ry);
+              const persp = fov / Math.max(120, camDist - rzp * scalePx);
+              pts.push({ sx: cx + rxp * scalePx * persp, sy: cy - ryp * scalePx * persp, rz: rzp });
+            }
+            for (let i = 0; i < ringSteps; i++) {
+              const p0 = pts[i], p1 = pts[(i + 1) % ringSteps];
+              const mz = (p0.rz + p1.rz) * 0.5;
+              const depthFactor = Math.max(0.22, Math.min(1, (mz + orb.rad) / (orb.rad * 1.8)));
+              queue.push({
+                type: 'line',
+                z: mz,
+                p0, p1,
+                color: `rgba(${orb.rgb}, ${(orb.baseAlpha * depthFactor).toFixed(2)})`,
+                lw: 0.9 + depthFactor * 1.4
+              });
+            }
+            for (let b = 0; b < orb.beads; b++) {
+              const ang = (prefersReduced ? 0.8 : t * orb.speed) + b * Math.PI + idx * 1.1;
+              const ox = Math.cos(ang) * orb.rad;
+              const oz = Math.sin(ang) * orb.rad;
+              const [lx, ly, lz] = rotPt(ox, 0, oz, orb.tiltX, 0, orb.tiltZ);
+              const [rxp, ryp, rzp] = rotPt(lx, ly + floatOffset * 0.5, lz, rx, ry);
+              const persp = fov / Math.max(120, camDist - rzp * scalePx);
+              queue.push({
+                type: 'dot',
+                z: rzp,
+                sx: cx + rxp * scalePx * persp,
+                sy: cy - ryp * scalePx * persp,
+                r: (4.8 + rzp * 0.9) * persp,
+                color: orb.dotColor
+              });
+            }
+          });
+
+          // Sort back to front
+          queue.sort((a, b) => a.z - b.z);
+
+          for (let i = 0; i < queue.length; i++) {
+            const item = queue[i];
+            if (item.type === 'quad') {
+              ctx.beginPath();
+              ctx.moveTo(item.pts[0].sx, item.pts[0].sy);
+              ctx.lineTo(item.pts[1].sx, item.pts[1].sy);
+              ctx.lineTo(item.pts[2].sx, item.pts[2].sy);
+              ctx.lineTo(item.pts[3].sx, item.pts[3].sy);
+              ctx.closePath();
+              ctx.fillStyle = item.fill;
+              ctx.fill();
+              ctx.strokeStyle = item.stroke;
+              ctx.lineWidth = 0.65;
+              ctx.stroke();
+            } else if (item.type === 'line') {
+              ctx.beginPath();
+              ctx.moveTo(item.p0.sx, item.p0.sy);
+              ctx.lineTo(item.p1.sx, item.p1.sy);
+              ctx.strokeStyle = item.color;
+              ctx.lineWidth = item.lw;
+              ctx.stroke();
+            } else if (item.type === 'dot') {
+              const g = ctx.createRadialGradient(item.sx - item.r * 0.25, item.sy - item.r * 0.25, 0.5, item.sx, item.sy, item.r * 2.2);
+              g.addColorStop(0, '#ffffff');
+              g.addColorStop(0.35, item.color);
+              g.addColorStop(1, 'rgba(0, 179, 186, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(item.sx, item.sy, item.r * 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          ctx.restore();
+        }
+        requestAnimationFrame(renderFrame);
+      }
+      requestAnimationFrame(renderFrame);
+    })();
+  </script>
 </body>
 </html>
 

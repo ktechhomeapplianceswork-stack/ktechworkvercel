@@ -7,17 +7,23 @@
   <title>Blogs & Product Guides | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=38">
+  <link rel="stylesheet" href="/styles.css?v=42">
   <style>
     .blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
-    .blog-card { background: #fff; border-radius: 20px; border: 1px solid var(--color-border); overflow: hidden; box-shadow: var(--shadow-card); display: flex; flex-direction: column; transition: transform .2s ease; }
-    .blog-card:hover { transform: translateY(-4px); }
-    .blog-card-img { width: 100%; height: 210px; object-fit: cover; }
-    .blog-card-body { padding: 24px; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
-    .blog-badge { display: inline-block; font-size: 11px; font-weight: 800; color: var(--color-primary); background: #e2f9fb; padding: 4px 10px; border-radius: 20px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .blog-card { background: #fff; border-radius: 20px; border: 1px solid var(--color-border); overflow: hidden; box-shadow: var(--shadow-card); display: flex; flex-direction: column; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+    .blog-card:hover { transform: translateY(-4px); box-shadow: 0 18px 36px rgba(7, 66, 70, 0.11); border-color: #96dce0; }
+    .blog-card-img-link { display: block; overflow: hidden; border-bottom: 1px solid #edf7f8; }
+    .blog-card-img { width: 100%; height: 220px; object-fit: cover; transition: transform .32s ease; }
+    .blog-card:hover .blog-card-img { transform: scale(1.03); }
+    .blog-card-body { padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
+    .blog-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #008d93; background: #e2f9fb; padding: 4px 11px; border-radius: 20px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .blog-card-title-link { color: var(--color-heading); text-decoration: none; transition: color .18s ease; }
+    .blog-card-title-link:hover { color: #00b3ba; }
+    .blog-read-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #009298; text-decoration: none; }
+    .blog-read-btn:hover { color: #0d2e32; }
     @media(max-width: 600px) {
       .blog-grid { grid-template-columns: 1fr; gap: 14px; }
-      .blog-card-img { height: 160px; }
+      .blog-card-img { height: 170px; }
       .blog-card-body { padding: 16px; }
     }
   </style>
@@ -47,76 +53,494 @@
     </div>
   </header>
 
-  <main>
-    <section class="page-hero section-waves">
-      <div class="container">
-        <div class="breadcrumbs">
-          <a href="/">Home</a>
-          <span class="separator">›</span>
-          <span class="current">Blogs & Guides</span>
-        </div>
-        <span class="eyebrow">✦ KITCHEN INSIGHTS & EXPERT TIPS</span>
-        <h1>Blogs & <em>Product Guides</em></h1>
-        <p>Helpful advice, kitchen appliance maintenance tips, and practical gifting inspiration to make everyday living easier.</p>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <div class="blog-grid" id="blogs-container">
-          <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--color-muted);">
-            Loading articles from database...
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Consultation CTA -->
-    <section class="section section-waves" style="background:#effcfc; border-top:1px solid var(--color-border); padding:65px 0;">
-      <div class="container centered">
-        <span class="eyebrow">HAVE QUESTIONS ABOUT OUR PRODUCTS?</span>
-        <h2 style="font-size:34px; margin:14px 0;">Speak with Our <em>Culinary Specialists</em></h2>
-        <p style="max-width:580px; margin:0 auto 24px;">Need guidance selecting the right mixer wattage, gas stove burner setup, or pressure cooker capacity? Our team is happy to help.</p>
-        <div class="button-row" style="justify-content:center;">
-          <a href="/contact" class="btn btn-primary">Contact Kitchen Specialists ↗</a>
-          <a href="/products" class="btn btn-outline">Explore Products ↗</a>
-        </div>
-      </div>
-    </section>
+  <main id="blogs-main">
+    <!-- Dynamic Listing OR Individual Article View rendered cleanly here -->
+    <div style="text-align:center; padding:90px 20px; color:var(--color-muted);">
+      Loading KTECH kitchen guides...
+    </div>
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=38"></script>
+  <script src="/script.js?v=42"></script>
   <script>
-    // Load blogs dynamically from SQLite
-    async function loadBlogs() {
-      const container = document.getElementById('blogs-container');
+    const blogPathParts = window.location.pathname.replace(/^\/blogs\/?/, '').split('/').filter(Boolean);
+    const activeBlogSlug = (blogPathParts[0] && blogPathParts[0] !== 'blogs.html') ? decodeURIComponent(blogPathParts[0]) : '';
+    const normImg = window.normalizeImg || (u => (!u ? '/Images/Home/blog-pressure-cooker.jpg' : (u.startsWith('/') ? u : '/' + u)));
+
+    function escHtmlSafe(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderBlogCardHtml(b) {
+      const slugUrl = `/blogs/${encodeURIComponent(b.slug || b.id)}`;
+      const titleSafe = escHtmlSafe(b.title);
+      const excerptSafe = escHtmlSafe(b.excerpt);
+      const catSafe = escHtmlSafe(b.category);
+      const readTimeSafe = escHtmlSafe(b.read_time || '4 min read');
+      const imgUrl = normImg(b.image);
+      return `
+        <article class="blog-card" data-category="${catSafe}">
+          <a href="${slugUrl}" class="blog-card-img-link" aria-label="Read ${titleSafe}">
+            <img loading="lazy" src="${imgUrl}" alt="${titleSafe}" class="blog-card-img">
+          </a>
+          <div class="blog-card-body">
+            <div>
+              <span class="blog-badge">${catSafe}</span>
+              <h3 style="font-size:18px; line-height:1.38; margin:0 0 10px;">
+                <a href="${slugUrl}" class="blog-card-title-link">${titleSafe}</a>
+              </h3>
+              <p style="font-size:13.5px; color:var(--color-muted); line-height:1.62; margin:0 0 16px;">${excerptSafe}</p>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #ecf7f9; padding-top:14px; font-size:12.5px; color:var(--color-muted);">
+              <span>⏱ ${readTimeSafe}</span>
+              <a href="${slugUrl}" class="blog-read-btn">Read Article →</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function initBlogs3DHero() {
+      const stage = document.getElementById('blogs-3d-stage');
+      const canvas = document.getElementById('blogs-3d-canvas');
+      if (!stage || !canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let width = 460;
+      let height = 420;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        const rect = stage.getBoundingClientRect();
+        width = Math.max(240, rect.width || 460);
+        height = Math.max(220, rect.height || 420);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function rotPt(x, y, z, rx, ry, rz = 0) {
+        if (rz) {
+          const cz = Math.cos(rz), sz = Math.sin(rz);
+          const tx = x * cz - y * sz, ty = x * sz + y * cz;
+          x = tx; y = ty;
+        }
+        const cy = Math.cos(ry), sy = Math.sin(ry);
+        const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+        const cx = Math.cos(rx), sx = Math.sin(rx);
+        const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+        return [x1, y2, z2];
+      }
+
+      function clampByte(n) { return Math.max(0, Math.min(255, Math.round(n))); }
+
+      function shadeColor(nx, ny, nz, baseRgb, shiny = 22) {
+        const lx = -0.48, ly = 0.72, lz = 0.86;
+        const lLen = Math.hypot(lx, ly, lz);
+        const dx = lx / lLen, dy = ly / lLen, dz = lz / lLen;
+        const diff = Math.max(0, nx * dx + ny * dy + nz * dz);
+        const hx = dx, hy = dy, hz = dz + 1;
+        const hLen = Math.hypot(hx, hy, hz);
+        const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen), shiny);
+        const light = 0.66 + diff * 0.34;
+        const r = baseRgb[0] * light + spec * 115;
+        const g = baseRgb[1] * light + spec * 130 + (1 - diff) * 10;
+        const b = baseRgb[2] * light + spec * 135 + (1 - diff) * 12;
+        return `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
+      }
+
+      function addBox(queue, cx0, cy0, cz0, w, h, d, baseRgb, rx, ry, scalePx, scx, scy, fov, camDist, shiny = 22) {
+        const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+        const verts = [
+          [-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd],
+          [-hw, -hh, hd],  [hw, -hh, hd],  [hw, hh, hd],  [-hw, hh, hd]
+        ].map(([x, y, z]) => {
+          const [rxp, ryp, rzp] = rotPt(x + cx0, y + cy0, z + cz0, rx, ry);
+          const persp = fov / Math.max(120, camDist - rzp * scalePx);
+          return { sx: scx + rxp * scalePx * persp, sy: scy - ryp * scalePx * persp, rz: rzp };
+        });
+
+        const faces = [
+          { idx: [4, 5, 6, 7], n: [0, 0, 1] },
+          { idx: [1, 0, 3, 2], n: [0, 0, -1] },
+          { idx: [0, 4, 7, 3], n: [-1, 0, 0] },
+          { idx: [5, 1, 2, 6], n: [1, 0, 0] },
+          { idx: [3, 7, 6, 2], n: [0, 1, 0] },
+          { idx: [0, 1, 5, 4], n: [0, -1, 0] }
+        ];
+
+        for (const f of faces) {
+          const [wnx, wny, wnz] = rotPt(f.n[0], f.n[1], f.n[2], rx, ry);
+          if (wnz < -0.1) continue;
+          const pts = f.idx.map(k => verts[k]);
+          const avgZ = (pts[0].rz + pts[1].rz + pts[2].rz + pts[3].rz) * 0.25;
+          const fill = shadeColor(wnx, wny, wnz, baseRgb, shiny);
+          queue.push({ type: 'quad', z: avgZ, pts, fill, stroke: fill });
+        }
+      }
+
+      const orbits = [
+        { rad: 1.56, tiltX: 0.96, tiltZ: 0.34, speed: 0.85, rgb: '0, 179, 186', alpha: 0.65, dot: '#00b3ba', beads: 2 },
+        { rad: 1.72, tiltX: -0.85, tiltZ: -0.45, speed: -0.62, rgb: '7, 66, 70', alpha: 0.34, dot: '#36dde4', beads: 2 }
+      ];
+
+      let baseYaw = -0.52;
+      let targetTiltX = 0, targetTiltY = 0, curTiltX = 0, curTiltY = 0;
+      let dragging = false, lastX = 0, isVisible = true;
+      const startTime = performance.now();
+      let lastTime = startTime;
+
+      stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', e => {
+        const rect = stage.getBoundingClientRect();
+        if (dragging) {
+          baseYaw += (e.clientX - lastX) * 0.012;
+          lastX = e.clientX;
+        }
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          targetTiltY = ((e.clientX - rect.left) / rect.width - 0.5) * 0.48;
+          targetTiltX = ((e.clientY - rect.top) / rect.height - 0.5) * 0.32;
+        } else if (!dragging) {
+          targetTiltX = 0;
+          targetTiltY = 0;
+        }
+      });
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => { isVisible = entries[0]?.isIntersecting ?? true; }, { threshold: 0.05 }).observe(stage);
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const t = (now - startTime) / 1000;
+
+        if (isVisible) {
+          if (!prefersReduced && !dragging) baseYaw += dt * 0.45;
+          curTiltX += (targetTiltX - curTiltX) * 0.08;
+          curTiltY += (targetTiltY - curTiltY) * 0.08;
+
+          const rx = 0.28 + curTiltX + (prefersReduced ? 0 : Math.sin(t * 0.8) * 0.05);
+          const ry = baseYaw + curTiltY;
+          const floatY = prefersReduced ? 0 : Math.sin(t * 1.6) * 0.06;
+
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, width, height);
+
+          const scalePx = Math.min(width, height) * 0.235;
+          const fov = 560, camDist = 560;
+          const cx = width * 0.5, cy = height * 0.51;
+
+          // Floor glow shadow
+          const shW = scalePx * (1.28 - floatY * 0.45);
+          const shH = scalePx * 0.26;
+          const shGrad = ctx.createRadialGradient(cx, cy + scalePx * 1.24, 4, cx, cy + scalePx * 1.24, shW);
+          shGrad.addColorStop(0, 'rgba(7, 66, 70, 0.22)');
+          shGrad.addColorStop(0.55, 'rgba(0, 179, 186, 0.11)');
+          shGrad.addColorStop(1, 'rgba(0, 179, 186, 0)');
+          ctx.fillStyle = shGrad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + scalePx * 1.24, shW, shH, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const queue = [];
+
+          // 3D Hardcover Culinary Playbook + Crisp White Paper Block + Metallic Cyan Spine & Bookmark
+          addBox(queue, 0, -0.02 + floatY, 0, 1.34, 1.72, 0.28, [242, 250, 251], rx, ry, scalePx, cx, cy, fov, camDist, 14);
+          addBox(queue, 0.02, -0.02 + floatY, 0.165, 1.40, 1.80, 0.07, [14, 72, 78], rx, ry, scalePx, cx, cy, fov, camDist, 30);
+          addBox(queue, 0.02, -0.02 + floatY, -0.165, 1.40, 1.80, 0.07, [14, 72, 78], rx, ry, scalePx, cx, cy, fov, camDist, 30);
+          // Spine wrapper in bright KTECH Cyan
+          addBox(queue, -0.68, -0.02 + floatY, 0, 0.11, 1.80, 0.40, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 36);
+          // Raised front emblem plaque + floating info cards around guide
+          addBox(queue, 0.05, 0.26 + floatY, 0.225, 0.84, 0.46, 0.04, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 38);
+          addBox(queue, 0.05, -0.22 + floatY, 0.22, 0.72, 0.12, 0.03, [202, 241, 244], rx, ry, scalePx, cx, cy, fov, camDist, 18);
+          addBox(queue, 0.05, -0.44 + floatY, 0.22, 0.56, 0.10, 0.03, [154, 224, 228], rx, ry, scalePx, cx, cy, fov, camDist, 18);
+          // Floating bookmark ribbon tab at bottom
+          addBox(queue, 0.34, -0.96 + floatY, 0.06, 0.18, 0.32, 0.03, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 28);
+          // Floating 3D Knowledge Cards hovering gracefully beside the folio
+          const cardBob = prefersReduced ? 0 : Math.cos(t * 2.0) * 0.06;
+          addBox(queue, 0.86, 0.52 + cardBob, 0.44, 0.46, 0.32, 0.05, [255, 255, 255], rx, ry, scalePx, cx, cy, fov, camDist, 24);
+          addBox(queue, 0.86, 0.56 + cardBob, 0.475, 0.28, 0.07, 0.02, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 28);
+          addBox(queue, -0.84, -0.42 - cardBob, 0.42, 0.44, 0.28, 0.05, [242, 253, 254], rx, ry, scalePx, cx, cy, fov, camDist, 24);
+
+          // 3D Orbital Innovation Rings & Glowing Nodes
+          const ringSteps = 60;
+          orbits.forEach((orb, idx) => {
+            const pts = [];
+            for (let i = 0; i < ringSteps; i++) {
+              const a = (i / ringSteps) * Math.PI * 2;
+              const [lx, ly, lz] = rotPt(Math.cos(a) * orb.rad, 0, Math.sin(a) * orb.rad, orb.tiltX, 0, orb.tiltZ);
+              const [rxp, ryp, rzp] = rotPt(lx, ly + floatY * 0.5, lz, rx, ry);
+              const persp = fov / Math.max(120, camDist - rzp * scalePx);
+              pts.push({ sx: cx + rxp * scalePx * persp, sy: cy - ryp * scalePx * persp, rz: rzp });
+            }
+            for (let i = 0; i < ringSteps; i++) {
+              const p0 = pts[i], p1 = pts[(i + 1) % ringSteps];
+              const mz = (p0.rz + p1.rz) * 0.5;
+              const df = Math.max(0.24, Math.min(1, (mz + orb.rad) / (orb.rad * 1.8)));
+              queue.push({ type: 'line', z: mz, p0, p1, color: `rgba(${orb.rgb}, ${(orb.alpha * df).toFixed(2)})`, lw: 0.9 + df * 1.4 });
+            }
+            for (let b = 0; b < orb.beads; b++) {
+              const ang = (prefersReduced ? 0.9 : t * orb.speed) + b * Math.PI + idx;
+              const [lx, ly, lz] = rotPt(Math.cos(ang) * orb.rad, 0, Math.sin(ang) * orb.rad, orb.tiltX, 0, orb.tiltZ);
+              const [rxp, ryp, rzp] = rotPt(lx, ly + floatY * 0.5, lz, rx, ry);
+              const persp = fov / Math.max(120, camDist - rzp * scalePx);
+              queue.push({ type: 'dot', z: rzp, sx: cx + rxp * scalePx * persp, sy: cy - ryp * scalePx * persp, r: (4.8 + rzp * 0.8) * persp, color: orb.dot });
+            }
+          });
+
+          queue.sort((a, b) => a.z - b.z);
+          for (const item of queue) {
+            if (item.type === 'quad') {
+              ctx.beginPath();
+              ctx.moveTo(item.pts[0].sx, item.pts[0].sy);
+              ctx.lineTo(item.pts[1].sx, item.pts[1].sy);
+              ctx.lineTo(item.pts[2].sx, item.pts[2].sy);
+              ctx.lineTo(item.pts[3].sx, item.pts[3].sy);
+              ctx.closePath();
+              ctx.fillStyle = item.fill;
+              ctx.fill();
+              ctx.strokeStyle = item.stroke;
+              ctx.lineWidth = 0.65;
+              ctx.stroke();
+            } else if (item.type === 'line') {
+              ctx.beginPath();
+              ctx.moveTo(item.p0.sx, item.p0.sy);
+              ctx.lineTo(item.p1.sx, item.p1.sy);
+              ctx.strokeStyle = item.color;
+              ctx.lineWidth = item.lw;
+              ctx.stroke();
+            } else if (item.type === 'dot') {
+              const g = ctx.createRadialGradient(item.sx - item.r * 0.25, item.sy - item.r * 0.25, 0.5, item.sx, item.sy, item.r * 2.2);
+              g.addColorStop(0, '#ffffff');
+              g.addColorStop(0.35, item.color);
+              g.addColorStop(1, 'rgba(0, 179, 186, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(item.sx, item.sy, item.r * 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    async function renderBlogsListView(main) {
+      document.title = 'Blogs & Product Guides | KTECH Home Appliances';
+      main.innerHTML = `
+        <section class="page-hero blog-hero-split section-waves">
+          <div class="container split" style="align-items:center;">
+            <div>
+              <div class="breadcrumbs">
+                <a href="/">Home</a>
+                <span class="separator">›</span>
+                <span class="current">Blogs & Guides</span>
+              </div>
+              <span class="eyebrow">✦ KITCHEN INSIGHTS &amp; EXPERT TIPS</span>
+              <h1>Blogs &amp; <em>Product Guides</em></h1>
+              <p style="margin:0 0 22px; max-width:560px;">Helpful advice, kitchen appliance maintenance tips, and practical gifting inspiration to make everyday living easier.</p>
+              <div class="button-row">
+                <a class="btn btn-primary" href="#blogs-section">Explore All Guides ↓</a>
+                <a class="btn btn-outline" href="/products">Browse Catalogue ↗</a>
+              </div>
+            </div>
+            <div class="blogs-3d-art">
+              <div class="about-3d-stage" id="blogs-3d-stage" aria-label="Interactive 3D KTECH Kitchen Guides Showcase">
+                <div class="about-3d-glow" aria-hidden="true"></div>
+                <canvas id="blogs-3d-canvas" class="about-3d-canvas" role="img" aria-label="3D floating KTECH Culinary Handbook and Guide Cards"></canvas>
+                <div class="about-3d-chip chip-top-left" aria-hidden="true">
+                  <span class="chip-dot"></span>
+                  <span>Expert Buying Guides</span>
+                </div>
+                <div class="about-3d-chip chip-bottom-right" aria-hidden="true">
+                  <span class="chip-dot"></span>
+                  <span>Care &amp; Gifting Tips</span>
+                </div>
+                <div class="about-3d-hint" aria-hidden="true">Drag to rotate · Hover to tilt</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="blogs-section">
+          <div class="container">
+            <div class="blog-filter-bar">
+              <div class="blog-filter-pills" id="blog-filter-pills">
+                <button type="button" class="blog-filter-pill active" data-cat="">All Guides</button>
+              </div>
+              <span id="blogs-count-label" style="font-size:13px; font-weight:700; color:#007f86;">Loading...</span>
+            </div>
+
+            <div class="blog-grid" id="blogs-container">
+              <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--color-muted);">
+                Loading articles from database...
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section section-waves" style="background:#effcfc; border-top:1px solid var(--color-border); padding:65px 0;">
+          <div class="container centered">
+            <span class="eyebrow">HAVE QUESTIONS ABOUT OUR PRODUCTS?</span>
+            <h2 style="font-size:34px; margin:14px 0;">Speak with Our <em>Culinary Specialists</em></h2>
+            <p style="max-width:580px; margin:0 auto 24px;">Need guidance selecting the right mixer wattage, gas stove burner setup, or pressure cooker capacity? Our team is happy to help.</p>
+            <div class="button-row" style="justify-content:center;">
+              <a href="/contact" class="btn btn-primary">Contact Kitchen Specialists ↗</a>
+              <a href="/products" class="btn btn-outline">Explore Products ↗</a>
+            </div>
+          </div>
+        </section>
+      `;
+
+      initBlogs3DHero();
+
       try {
         const res = await fetch('/api/blogs');
         const data = await res.json();
-        if (data.success && data.blogs) {
-          container.innerHTML = data.blogs.map(b => `
-            <article class="blog-card">
-              <img src="${window.normalizeImg ? window.normalizeImg(b.image) : (b.image.startsWith('/') ? b.image : '/' + b.image)}" alt="${b.title}" class="blog-card-img">
-              <div class="blog-card-body">
-                <div>
-                  <span class="blog-badge">${b.category}</span>
-                  <h3 style="font-size:18px; line-height:1.35; margin:0 0 10px; color:var(--color-heading);">${b.title}</h3>
-                  <p style="font-size:13.5px; color:var(--color-muted); line-height:1.6; margin:0 0 15px;">${b.excerpt}</p>
-                </div>
-                <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #ecf7f9; padding-top:14px; font-size:12.5px; color:var(--color-muted);">
-                  <span>⏱ ${b.read_time}</span>
-                  <a href="/contact" onclick="event.preventDefault(); selectProductForEnquiry('Blog Inquiry: ${b.title}');" style="color:var(--color-primary); font-weight:700;">Enquire More ↗</a>
-                </div>
-              </div>
-            </article>
-          `).join('');
+        const container = document.getElementById('blogs-container');
+        const countLbl = document.getElementById('blogs-count-label');
+        const pillsWrap = document.getElementById('blog-filter-pills');
+        const allBlogs = (data.success && Array.isArray(data.blogs)) ? data.blogs : [];
+
+        const cats = [...new Set(allBlogs.map(b => b.category).filter(Boolean))];
+        if (pillsWrap) {
+          pillsWrap.innerHTML = `<button type="button" class="blog-filter-pill active" data-cat="">All Guides (${allBlogs.length})</button>` +
+            cats.map(c => `<button type="button" class="blog-filter-pill" data-cat="${escHtmlSafe(c)}">${escHtmlSafe(c)}</button>`).join('');
         }
+
+        function draw(catFilter = '') {
+          const list = catFilter ? allBlogs.filter(b => b.category === catFilter) : allBlogs;
+          if (countLbl) countLbl.textContent = `${list.length} Article${list.length === 1 ? '' : 's'}`;
+          if (!list.length) {
+            container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--color-muted);">No articles found in this category.</div>`;
+            return;
+          }
+          container.innerHTML = list.map(renderBlogCardHtml).join('');
+        }
+
+        draw('');
+        pillsWrap?.querySelectorAll('.blog-filter-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            pillsWrap.querySelectorAll('.blog-filter-pill').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            draw(btn.getAttribute('data-cat') || '');
+          });
+        });
       } catch (err) {
         console.warn('Blogs API error:', err);
       }
     }
-    document.addEventListener('DOMContentLoaded', loadBlogs);
+
+    async function renderSingleBlogView(main, slug) {
+      try {
+        const res = await fetch(`/api/blogs/${encodeURIComponent(slug)}`);
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.blog) {
+          main.innerHTML = `
+            <section class="section" style="padding:80px 0;">
+              <div class="container centered">
+                <span class="eyebrow">404 · ARTICLE NOT FOUND</span>
+                <h1 style="margin:12px 0;">Guide Not Found</h1>
+                <p style="max-width:520px; margin:0 auto 24px; color:var(--color-muted);">The blog post you requested may have moved or been updated.</p>
+                <a href="/blogs" class="btn btn-primary">← Back to All Blogs</a>
+              </div>
+            </section>
+          `;
+          return;
+        }
+
+        const b = data.blog;
+        const related = Array.isArray(data.related) ? data.related : [];
+        const titleSafe = escHtmlSafe(b.title);
+        const catSafe = escHtmlSafe(b.category);
+        const authorSafe = escHtmlSafe(b.author || 'KTECH Kitchen Specialists');
+        const readSafe = escHtmlSafe(b.read_time || '4 min read');
+        const excerptSafe = escHtmlSafe(b.excerpt || '');
+        const imgUrl = normImg(b.image);
+        const dateStr = b.published_at ? new Date(b.published_at.replace(' ', 'T')).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Nov 2026';
+
+        document.title = `${b.title} | KTECH Home Appliances`;
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc && b.excerpt) metaDesc.setAttribute('content', b.excerpt);
+
+        main.innerHTML = `
+          <section class="page-hero section-waves" style="padding:36px 0 42px; text-align:left;">
+            <div class="container blog-article-wrap">
+              <div class="breadcrumbs" style="justify-content:flex-start;">
+                <a href="/">Home</a>
+                <span class="separator">›</span>
+                <a href="/blogs">Blogs &amp; Guides</a>
+                <span class="separator">›</span>
+                <span class="current">${titleSafe}</span>
+              </div>
+              <span class="blog-badge" style="margin-bottom:12px;">${catSafe}</span>
+              <h1 style="font-size:clamp(26px,3.6vw,42px); line-height:1.18; margin:0 0 14px;">${titleSafe}</h1>
+              <p style="font-size:16px; color:var(--color-body); margin:0 0 16px; max-width:780px;">${excerptSafe}</p>
+              <div style="display:flex; flex-wrap:wrap; gap:14px 22px; font-size:13px; color:var(--color-muted); font-weight:600;">
+                <span>✍ ${authorSafe}</span>
+                <span>📅 ${escHtmlSafe(dateStr)}</span>
+                <span>⏱ ${readSafe}</span>
+                <a href="/blogs" style="color:#008d93; font-weight:700; margin-left:auto;">← Back to All Blogs</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="section" style="padding-top:34px;">
+            <div class="container blog-article-wrap">
+              <img src="${imgUrl}" alt="${titleSafe}" class="blog-article-cover">
+
+              <article class="blog-article-body">
+                ${b.content && b.content.includes('<') ? b.content : `<p>${escHtmlSafe(b.content)}</p>`}
+
+                <div style="margin-top:28px; padding:20px 22px; background:#effcfc; border:1px solid #bce8eb; border-radius:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+                  <div>
+                    <strong style="display:block; color:var(--color-heading); font-size:15.5px;">Need Expert Product Recommendations?</strong>
+                    <span style="font-size:13px; color:var(--color-muted);">Explore KTECH cookware &amp; appliances or request factory-direct pricing.</span>
+                  </div>
+                  <div class="button-row" style="margin:0;">
+                    <a href="/products" class="btn btn-primary btn-small">Browse Products ↗</a>
+                    <a href="/contact" class="btn btn-outline btn-small" onclick="event.preventDefault(); if(window.selectProductForEnquiry) selectProductForEnquiry('Blog Inquiry: ${escHtmlSafe(b.title).replace(/'/g, "\\'")}');">Enquire Now ↗</a>
+                  </div>
+                </div>
+              </article>
+
+              ${related.length ? `
+                <div style="margin-top:56px;">
+                  <span class="eyebrow">CONTINUE READING</span>
+                  <h2 style="font-size:26px; margin:10px 0 22px;">More Kitchen <em>Guides</em></h2>
+                  <div class="blog-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
+                    ${related.map(renderBlogCardHtml).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </section>
+        `;
+      } catch (err) {
+        console.error('Blog detail load error:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const main = document.getElementById('blogs-main');
+      if (!main) return;
+      if (activeBlogSlug) renderSingleBlogView(main, activeBlogSlug);
+      else renderBlogsListView(main);
+    });
   </script>
 </body>
 </html>

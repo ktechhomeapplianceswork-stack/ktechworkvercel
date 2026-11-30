@@ -560,8 +560,309 @@ p {
   min-height: 390px;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, #b7f3df 0%, #edfff8 52%, transparent 75%);
+  background: radial-gradient(circle, rgba(0, 179, 186, 0.16) 0%, rgba(220, 247, 249, 0.45) 52%, transparent 74%);
   border-radius: 50%
+}
+
+.about-art.about-3d-art,
+.blogs-3d-art {
+  position: relative;
+  min-height: 410px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 52%, rgba(0, 179, 186, 0.16) 0%, rgba(224, 249, 250, 0.55) 48%, transparent 74%);
+  border-radius: 32px;
+}
+
+.blog-hero-split {
+  padding: 46px 0 42px;
+  text-align: left;
+}
+
+.blog-hero-split .breadcrumbs {
+  justify-content: flex-start;
+}
+
+.blog-hero-split .container.split {
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 36px;
+}
+
+@media(max-width: 960px) {
+  .blog-hero-split .container.split {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+.blog-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+
+.blog-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.blog-filter-pill {
+  border: 1px solid #bee6e9;
+  background: #f1fcfd;
+  color: #164448;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.18s ease;
+}
+
+.blog-filter-pill:hover {
+  border-color: #00b3ba;
+  color: #008b91;
+}
+
+.blog-filter-pill.active {
+  background: #00b3ba;
+  border-color: #00b3ba;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 179, 186, 0.24);
+}
+
+.blog-article-wrap {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.blog-article-cover {
+  width: 100%;
+  max-height: 440px;
+  object-fit: cover;
+  border-radius: 22px;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 28px;
+}
+
+.blog-article-body {
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  padding: 34px 38px;
+  box-shadow: var(--shadow-card);
+}
+
+.blog-article-body p {
+  font-size: 16px;
+  line-height: 1.78;
+  color: var(--color-body);
+  margin: 0 0 18px;
+}
+
+.blog-article-body h3 {
+  font-size: 21px;
+  color: var(--color-heading);
+  margin: 26px 0 12px;
+}
+
+.blog-article-body ul {
+  margin: 0 0 18px;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.blog-article-body ul li {
+  position: relative;
+  padding-left: 24px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--color-body);
+}
+
+.blog-article-body ul li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #00b3ba;
+  font-weight: 800;
+}
+
+@media(max-width: 768px) {
+  .blogs-3d-art {
+    min-height: 290px !important;
+    border-radius: 22px !important;
+  }
+  .blog-hero-split {
+    padding: 28px 0 26px !important;
+  }
+  .blog-article-cover {
+    max-height: 240px;
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+  .blog-article-body {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+  .blog-article-body p {
+    font-size: 14.5px;
+  }
+  .blog-article-body h3 {
+    font-size: 18px;
+  }
+}
+
+.about-3d-stage {
+  position: relative;
+  width: min(100%, 460px);
+  max-width: 100%;
+  aspect-ratio: 1 / 0.94;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.about-3d-stage:active {
+  cursor: grabbing;
+}
+
+.about-3d-glow {
+  position: absolute;
+  inset: 8% 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 179, 186, 0.24) 0%, rgba(0, 179, 186, 0.08) 52%, transparent 74%);
+  filter: blur(18px);
+  pointer-events: none;
+  animation: emblemGlowPulse 4.5s ease-in-out infinite;
+}
+
+.about-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  z-index: 2;
+}
+
+.about-3d-chip {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid #bce8eb;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0d2e32;
+  box-shadow: 0 10px 24px rgba(7, 66, 70, 0.11);
+  pointer-events: none;
+  transition: transform 0.25s ease;
+}
+
+.about-3d-chip .chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00b3ba;
+  box-shadow: 0 0 0 3px rgba(0, 179, 186, 0.22);
+}
+
+.about-3d-chip.chip-top-left {
+  top: 14px;
+  left: 10px;
+  animation: aboutChipFloatA 5.2s ease-in-out infinite;
+}
+
+.about-3d-chip.chip-bottom-right {
+  bottom: 46px;
+  right: 10px;
+  animation: aboutChipFloatB 5.8s ease-in-out infinite;
+}
+
+.about-3d-hint {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #4f7377;
+  background: rgba(239, 252, 252, 0.85);
+  border: 1px solid #ccebed;
+  border-radius: 999px;
+  padding: 3px 11px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@keyframes aboutChipFloatA {
+  0%, 100% { transform: translate3d(0, 0, 26px); }
+  50% { transform: translate3d(0, -6px, 26px); }
+}
+
+@keyframes aboutChipFloatB {
+  0%, 100% { transform: translate3d(0, 0, 26px); }
+  50% { transform: translate3d(0, 6px, 26px); }
+}
+
+@media(max-width: 768px) {
+  .about-art.about-3d-art {
+    min-height: 290px !important;
+    border-radius: 22px !important;
+  }
+  .about-3d-stage {
+    width: min(100%, 335px) !important;
+  }
+  .about-3d-chip {
+    font-size: 10.5px !important;
+    padding: 4px 10px !important;
+  }
+  .about-3d-chip.chip-top-left {
+    top: 8px !important;
+    left: 4px !important;
+  }
+  .about-3d-chip.chip-bottom-right {
+    bottom: 42px !important;
+    right: 6px !important;
+  }
+  .about-3d-hint {
+    font-size: 10px !important;
+    padding: 2px 9px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-3d-glow,
+  .about-3d-chip.chip-top-left,
+  .about-3d-chip.chip-bottom-right {
+    animation: none !important;
+  }
 }
 
 .brand-disc {
