@@ -91,6 +91,20 @@ function getQuoteTotals(list = getQuoteList()) {
   return { uniqueCount, totalQty, estAmount };
 }
 
+window.getProductUrl = function(p) {
+  if (!p) return '/products';
+  const catSlug = p.category_slug || p.category_id || 'cookware';
+  const prodSlug = p.slug || p.id || '';
+  if (!prodSlug) return '/products';
+  return '/' + encodeURIComponent(catSlug) + '/' + encodeURIComponent(prodSlug);
+};
+
+window.getVariantLabel = function(v) {
+  if (!v) return '';
+  if (typeof v === 'object') return String(v.label || v.name || v.size || '').trim();
+  return String(v).trim();
+};
+
 window.registerQuoteProduct = function(p) {
   if (!p) return '';
   const key = String(p.id || p.slug || p.name || '').trim();
@@ -99,9 +113,11 @@ window.registerQuoteProduct = function(p) {
     id: p.id || key,
     name: p.name || 'KTECH Appliance',
     slug: p.slug || '',
+    category_slug: p.category_slug || p.category_id || '',
+    category_id: p.category_id || '',
     price: Number(p.price) || 0,
-    sku: p.sku || '',
     category_name: p.category_name || '',
+    variants: parseProdJsonList(p.variants),
     image: window.normalizeImg ? window.normalizeImg(p.image) : (p.image || '/Images/categories/Cookware.png')
   };
   return key;
@@ -135,9 +151,9 @@ window.renderProductCardHtml = function(p) {
   const imgSrc = window.normalizeImg ? window.normalizeImg(p.image) : (p.image && p.image.startsWith('/') ? p.image : '/' + (p.image || ''));
   const alt = escHtml(p.image_alt || p.name);
   const nameHtml = escHtml(p.name);
-  const slug = encodeURIComponent(p.slug || p.id || '');
+  const prodUrl = window.getProductUrl(p);
   const list = getQuoteList();
-  const inCart = list.find(it => String(it.id) === String(key));
+  const inCart = list.find(it => String(it.prodId || it.id) === String(key));
   const addBtnClass = inCart ? 'btn-add-quote is-added' : 'btn-add-quote';
   const addBtnLabel = inCart ? `✓ In Quote (${inCart.qty})` : '+ Add to Quote';
 
@@ -146,7 +162,7 @@ window.renderProductCardHtml = function(p) {
   const highlightsHtml = escHtml(
     featuresArr.length ? featuresArr.join(' | ') : (p.short_description || p.category_name || 'Engineered for everyday durability')
   );
-  const variantsArr = parseProdJsonList(p.variants).filter(Boolean);
+  const variantsArr = parseProdJsonList(p.variants).map(window.getVariantLabel).filter(Boolean);
   let variantLabel = p.category_name || 'KTECH Original';
   if (variantsArr.length === 1) {
     variantLabel = variantsArr[0];
@@ -157,13 +173,13 @@ window.renderProductCardHtml = function(p) {
 
   return `
     <article class="category-card ktech-product-card" data-product-id="${escHtml(key)}">
-      <a href="/products/${slug}" class="ktech-prod-img-wrap">
+      <a href="${prodUrl}" class="ktech-prod-img-wrap">
         <span class="ktech-prod-ribbon">${badgeLabel}</span>
         <img loading="lazy" src="${imgSrc}" alt="${alt}" onload="if(this.naturalHeight > this.naturalWidth * 0.95) this.classList.add('is-tall-img');">
       </a>
       <div class="card-bottom ktech-prod-body">
         <h3 class="ktech-prod-title">
-          <a href="/products/${slug}">${nameHtml}</a>
+          <a href="${prodUrl}">${nameHtml}</a>
         </h3>
         <p class="ktech-prod-highlights">${highlightsHtml}</p>
         <div class="ktech-prod-variant-row">
@@ -174,7 +190,7 @@ window.renderProductCardHtml = function(p) {
           <span class="ktech-prod-price-note">Factory Rate</span>
         </div>
         <button type="button" class="ktech-prod-bulk-badge" onclick="handleBulkQuoteByKey('${escHtml(key)}')">
-          Request Bulk Quote &amp; Volume Tiers ↗
+          Request Bulk Quote ↗
         </button>
         <div class="ktech-prod-actions">
           <button type="button" class="${addBtnClass}" data-qid="${escHtml(key)}" onclick="handleAddToQuoteByKey('${escHtml(key)}', this)">
@@ -189,32 +205,122 @@ window.renderProductCardHtml = function(p) {
   `;
 };
 
+window.renderCategoryCardHtml = function(c) {
+  if (!c) return '';
+  const slug = encodeURIComponent(c.slug || c.id || '');
+  const catUrl = `/categories/${slug}`;
+  const imgSrc = window.normalizeImg ? window.normalizeImg(c.image) : (c.image || '/Images/categories/Cookware.png');
+  const nameText = String(c.name || 'KTECH Category');
+  const count = Number(c.product_count) || 0;
+  const countLabel = `${count} Product${count === 1 ? '' : 's'} Available`;
+  const ribbonText = count >= 2 ? 'Popular Range' : 'Featured Collection';
+  const desc = String(c.description || `Explore precision-crafted KTECH ${nameText} models engineered for modern kitchens and commercial gifting.`);
+
+  return `
+    <article class="category-card ktech-product-card" data-category-slug="${escHtml(c.slug || c.id || '')}">
+      <a href="${catUrl}" class="ktech-prod-img-wrap">
+        <span class="ktech-prod-ribbon">${escHtml(ribbonText)}</span>
+        <img loading="lazy" src="${imgSrc}" alt="${escHtml(nameText)}" onload="if(this.naturalHeight > this.naturalWidth * 0.95) this.classList.add('is-tall-img');">
+      </a>
+      <div class="card-bottom ktech-prod-body">
+        <h3 class="ktech-prod-title">
+          <a href="${catUrl}">${escHtml(nameText)}</a>
+        </h3>
+        <p class="ktech-prod-highlights">${escHtml(desc)}</p>
+        <div class="ktech-prod-variant-row">
+          <span class="ktech-prod-variant-pill">${escHtml(countLabel)}</span>
+        </div>
+        <div class="ktech-prod-price-row">
+          <span class="ktech-prod-price" style="font-size:16px !important;">Factory Direct</span>
+          <span class="ktech-prod-price-note">Retail &amp; Wholesale</span>
+        </div>
+        <button type="button" class="ktech-prod-bulk-badge" onclick="openQuoteModal('${escHtml(nameText)}')">
+          Category Quote ↗
+        </button>
+        <div class="ktech-prod-actions">
+          <a href="${catUrl}" class="btn-add-quote" style="text-decoration:none;">
+            Explore Range →
+          </a>
+        </div>
+      </div>
+    </article>
+  `;
+};
+
+window.renderCollectionBannerHtml = function({ eyebrow, title, image } = {}) {
+  const safeEyebrow = escHtml(eyebrow || 'DIRECT FACTORY PRICING · RETAIL & BULK SUPPLY');
+  const safeTitle = escHtml(title || 'Explore Complete KTECH Cookware & Kitchen Appliances — Bulk Tier Pricing Available');
+  const safeImg = image ? (window.normalizeImg ? window.normalizeImg(image) : image) : '';
+
+  return `
+    <div class="ktech-collection-banner">
+      <div class="ktech-banner-left">
+        ${safeImg ? `
+          <div class="ktech-banner-thumb">
+            <img src="${safeImg}" alt="${safeTitle}">
+          </div>
+        ` : `
+          <div class="ktech-banner-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+            </svg>
+          </div>
+        `}
+        <div class="ktech-banner-copy">
+          <span class="ktech-banner-eyebrow">${safeEyebrow}</span>
+          <h1 class="ktech-banner-title">${safeTitle}</h1>
+        </div>
+      </div>
+      <div class="ktech-banner-tiers">
+        <button type="button" class="ktech-tier-card" onclick="openQuoteSidebar('bulk-quote', { name: 'Retail & Festive Gift Enquiry' })">
+          <strong>RETAIL &amp; GIFT</strong>
+          <span>Factory Unit Rate</span>
+        </button>
+        <button type="button" class="ktech-tier-card" onclick="openQuoteSidebar('bulk-quote', { name: '25+ Units Bulk Wholesale Quote' })">
+          <strong>25+ UNITS</strong>
+          <span>Dealer Tier Pricing</span>
+        </button>
+        <button type="button" class="ktech-tier-card" onclick="openQuoteSidebar('bulk-quote', { name: '100+ Units Custom Branded Supply' })">
+          <strong>100+ UNITS</strong>
+          <span>Custom Logo Pack</span>
+        </button>
+      </div>
+    </div>
+  `;
+};
+
 window.addProductToQuote = function(prod, qty = 1, openDrawer = false) {
   if (!prod || !prod.name) return;
   const list = getQuoteList();
-  const id = String(prod.id || prod.slug || prod.name);
-  const existing = list.find(it => String(it.id) === id);
+  const baseProdId = String(prod.id || prod.slug || prod.name);
+  const variant = String(prod.selectedVariant || prod.variant || '').trim();
+  const itemId = variant ? `${baseProdId}::${variant}` : baseProdId;
+  const existing = list.find(it => String(it.id) === itemId);
   const addQty = Math.max(1, Number(qty) || 1);
   if (existing) {
     existing.qty = (Number(existing.qty) || 1) + addQty;
     if (prod.price) existing.price = Number(prod.price);
     if (prod.image) existing.image = prod.image;
+    if (prod.category_slug) existing.category_slug = prod.category_slug;
   } else {
     list.push({
-      id,
+      id: itemId,
+      prodId: baseProdId,
       name: prod.name,
+      variant,
       slug: prod.slug || '',
+      category_slug: prod.category_slug || prod.category_id || '',
       price: Number(prod.price) || 0,
-      sku: prod.sku || '',
       image: prod.image || '/Images/categories/Cookware.png',
       qty: addQty
     });
   }
   saveQuoteList(list);
+  const displayLabel = variant ? `${prod.name} (${variant})` : prod.name;
   if (openDrawer) {
     openQuoteSidebar('quote-list');
   } else {
-    showQuoteToast(`Added "${prod.name}" to Separate Quote`);
+    showQuoteToast(`Added "${displayLabel}" to Separate Quote`);
   }
 };
 
@@ -425,10 +531,18 @@ function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) 
 
     let productSummary = '';
     let quantityText = '';
+    let structuredItems = [];
     let notes = fd.get('customizationNotes')?.toString().trim() || '';
 
     if (mode === 'separate') {
-      productSummary = list.map(it => `${it.name} × ${it.qty} (${window.formatPriceINR(it.price)} ea)`).join(' | ');
+      structuredItems = list.map(it => ({
+        id: it.prodId || it.id,
+        name: it.name,
+        variant: it.variant || '',
+        qty: Number(it.qty) || 1,
+        price: Number(it.price) || 0
+      }));
+      productSummary = list.map(it => `${it.name}${it.variant ? ' (' + it.variant + ')' : ''} × ${it.qty} (${window.formatPriceINR(it.price)} ea)`).join(' | ');
       quantityText = `${totals.totalQty} units across ${totals.uniqueCount} items (Est. ${window.formatPriceINR(totals.estAmount)})`;
       if (!productSummary) {
         statusEl.className = 'form-status show error';
@@ -437,12 +551,22 @@ function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) 
       }
     } else {
       const bulkProd = fd.get('product')?.toString().trim() || '';
+      const bulkQty = fd.get('quantity')?.toString().trim() || '50 units';
       const attachCart = document.getElementById('qside-attach-cart-cb')?.checked && list.length > 0;
+      structuredItems = attachCart
+        ? list.map(it => ({
+            id: it.prodId || it.id,
+            name: it.name,
+            variant: it.variant || '',
+            qty: Number(it.qty) || 1,
+            price: Number(it.price) || 0
+          }))
+        : (bulkProd ? [{ name: bulkProd, variant: activeBulkPresetProduct?.selectedVariant || '', qty: bulkQty, price: Number(activeBulkPresetProduct?.price) || 0 }] : []);
       const cartText = attachCart
-        ? ' || Cart Items: ' + list.map(it => `${it.name} × ${it.qty}`).join(', ')
+        ? ' || Cart Items: ' + list.map(it => `${it.name}${it.variant ? ' (' + it.variant + ')' : ''} × ${it.qty}`).join(', ')
         : '';
       productSummary = bulkProd + cartText;
-      quantityText = fd.get('quantity')?.toString().trim() || '50 units';
+      quantityText = bulkQty;
     }
 
     statusEl.className = 'form-status show loading';
@@ -458,6 +582,7 @@ function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) 
         customerType: fd.get('customerType')?.toString().trim() || (mode === 'separate' ? 'Separate Quote' : 'Corporate'),
         productId: productSummary,
         product: productSummary,
+        items: structuredItems,
         quantity: quantityText,
         customizationNotes: notes || `${mode === 'separate' ? 'Separate Product Quote' : 'Bulk Commercial Quote'} submitted via Right Sidebar`
       };
@@ -531,11 +656,12 @@ function renderQuoteSidebarBody() {
       itemsBox.innerHTML = list.map((it, idx) => {
         const linePrice = (Number(it.price) || 0) * (Number(it.qty) || 1);
         const imgUrl = window.normalizeImg ? window.normalizeImg(it.image) : it.image;
+        const itemHref = window.getProductUrl ? window.getProductUrl(it) : '/products';
         return `
           <div class="qside-item">
             <img src="${imgUrl}" alt="${escHtml(it.name)}" class="qside-item-img">
             <div class="qside-item-info">
-              <a href="${it.slug ? '/products/' + encodeURIComponent(it.slug) : '/products'}" class="qside-item-name">${escHtml(it.name)}</a>
+              <a href="${itemHref}" class="qside-item-name">${escHtml(it.name)}${it.variant ? ` <span class="qside-item-variant">(${escHtml(it.variant)})</span>` : ''}</a>
               <div class="qside-item-unit">${window.formatPriceINR(it.price)} / unit</div>
               <div class="qside-item-controls">
                 <div class="qside-stepper">
@@ -579,12 +705,14 @@ function renderQuoteSidebarBody() {
   if (bulkBanner) {
     if (activeBulkPresetProduct && activeBulkPresetProduct.name) {
       const hasPrice = Number(activeBulkPresetProduct.price) > 0;
+      const displayPresetName = activeBulkPresetProduct.displayName ||
+        (activeBulkPresetProduct.selectedVariant ? `${activeBulkPresetProduct.name} (${activeBulkPresetProduct.selectedVariant})` : activeBulkPresetProduct.name);
       bulkBanner.innerHTML = `
         <div class="qside-preset-banner">
-          ${activeBulkPresetProduct.image ? `<img src="${window.normalizeImg(activeBulkPresetProduct.image)}" alt="">` : ''}
+          ${activeBulkPresetProduct.image ? `<img src="${window.normalizeImg(activeBulkPresetProduct.image)}" alt="${escHtml(displayPresetName)}">` : ''}
           <div>
             <small>SELECTED FOR BULK QUOTE</small>
-            <strong>${escHtml(activeBulkPresetProduct.name)}</strong>
+            <strong>${escHtml(displayPresetName)}</strong>
             ${hasPrice ? `<span>Unit Rate: ${window.formatPriceINR(activeBulkPresetProduct.price)} · Bulk discounts apply on 25+ units</span>` : ''}
           </div>
         </div>
@@ -602,8 +730,10 @@ window.openQuoteSidebar = function(tab = 'quote-list', presetProduct = null) {
   if (presetProduct) {
     activeBulkPresetProduct = presetProduct;
     const bulkInput = document.getElementById('qside-bulk-product-input');
-    if (bulkInput && presetProduct.name) {
-      bulkInput.value = presetProduct.name;
+    const displayPresetName = presetProduct.displayName ||
+      (presetProduct.selectedVariant ? `${presetProduct.name} (${presetProduct.selectedVariant})` : presetProduct.name);
+    if (bulkInput && displayPresetName) {
+      bulkInput.value = displayPresetName;
     }
   }
   switchQuoteSidebarTab(tab);
@@ -630,6 +760,10 @@ function closeModals() {
   const backdrop = document.getElementById('ktech-quote-backdrop');
   if (sidebar) sidebar.classList.remove('open');
   if (backdrop) backdrop.classList.remove('open');
+  const searchBackdrop = document.getElementById('ktech-search-backdrop');
+  if (searchBackdrop) searchBackdrop.classList.remove('open');
+  const filterBackdrop = document.getElementById('ktech-filter-backdrop');
+  if (filterBackdrop) filterBackdrop.classList.remove('open');
   document.body.classList.remove('mobile-nav-locked');
   document.body.style.overflow = '';
 }
@@ -856,7 +990,137 @@ function wireMegaMenuInteractions(dropdownEl, categoriesList) {
   });
 }
 
-// Enhance Header with Categories Mega-Menu, Quote Sidebar Trigger & Active Links
+let cachedSearchCatalogue = null;
+
+async function fetchSearchCatalogue() {
+  if (cachedSearchCatalogue) return cachedSearchCatalogue;
+  try {
+    const [pRes, cRes] = await Promise.all([fetch('/api/products'), fetch('/api/categories')]);
+    const pData = await pRes.json();
+    const cData = await cRes.json();
+    cachedSearchCatalogue = {
+      products: (pData.success && Array.isArray(pData.products)) ? pData.products : [],
+      categories: (cData.success && Array.isArray(cData.categories)) ? cData.categories : []
+    };
+  } catch (_) {
+    cachedSearchCatalogue = { products: [], categories: [] };
+  }
+  return cachedSearchCatalogue;
+}
+
+function renderHeaderSearchResults(queryText = '') {
+  const resultsBox = document.getElementById('ktech-search-results');
+  const viewAllBtn = document.getElementById('ktech-search-view-all');
+  if (!resultsBox || !cachedSearchCatalogue) return;
+
+  const q = String(queryText || '').trim().toLowerCase();
+  if (viewAllBtn) {
+    viewAllBtn.href = q ? `/products?search=${encodeURIComponent(queryText.trim())}` : '/products';
+    viewAllBtn.textContent = q ? `View all results for "${queryText.trim()}" ↗` : 'Browse Full Product Catalogue ↗';
+  }
+
+  const matchedCats = cachedSearchCatalogue.categories.filter(c =>
+    !q || String(c.name || '').toLowerCase().includes(q)
+  ).slice(0, q ? 4 : 6);
+
+  const matchedProds = cachedSearchCatalogue.products.filter(p =>
+    !q ||
+    String(p.name || '').toLowerCase().includes(q) ||
+    String(p.category_name || '').toLowerCase().includes(q) ||
+    String(p.short_description || '').toLowerCase().includes(q)
+  ).slice(0, 6);
+
+  let html = '';
+  if (matchedCats.length > 0) {
+    html += `
+      <div class="ksearch-group-label">${q ? 'Matching Categories' : 'Popular Categories'}</div>
+      <div class="ksearch-cats-row">
+        ${matchedCats.map(c => `<a href="/categories/${encodeURIComponent(c.slug)}" class="ksearch-cat-pill" onclick="closeHeaderSearch()">${escHtml(c.name)}</a>`).join('')}
+      </div>
+    `;
+  }
+
+  if (matchedProds.length > 0) {
+    html += `
+      <div class="ksearch-group-label" style="margin-top:12px;">${q ? 'Matching Products' : 'Popular KTECH Products'}</div>
+      <div class="ksearch-prod-list">
+        ${matchedProds.map(p => {
+          const url = window.getProductUrl ? window.getProductUrl(p) : '/products';
+          const img = window.normalizeImg ? window.normalizeImg(p.image) : p.image;
+          return `
+            <a href="${url}" class="ksearch-prod-item" onclick="closeHeaderSearch()">
+              <img src="${img}" alt="${escHtml(p.name)}" class="ksearch-prod-thumb">
+              <div class="ksearch-prod-meta">
+                <strong>${escHtml(p.name)}</strong>
+                <span>${escHtml(p.category_name || 'KTECH Original')}</span>
+              </div>
+              <span class="ksearch-prod-price">${window.formatPriceINR ? window.formatPriceINR(p.price) : ('₹' + Number(p.price || 0).toLocaleString('en-IN'))}</span>
+            </a>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  if (!matchedCats.length && !matchedProds.length) {
+    html = `<div class="ksearch-empty">No matching products found for "<strong>${escHtml(queryText)}</strong>". Try searching "Cooker", "Mixer", "Stove", or "Kettle".</div>`;
+  }
+
+  resultsBox.innerHTML = html;
+}
+
+window.openHeaderSearch = async function() {
+  let backdrop = document.getElementById('ktech-search-backdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'ktech-search-backdrop';
+    backdrop.className = 'ktech-search-backdrop';
+    backdrop.onclick = e => {
+      if (e.target === backdrop) closeHeaderSearch();
+    };
+    backdrop.innerHTML = `
+      <div class="ktech-search-modal" role="dialog" aria-modal="true" aria-label="Search KTECH Catalogue">
+        <form id="ktech-header-search-form" class="ktech-search-form">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="search" id="ktech-header-search-input" placeholder="Search pressure cookers, mixer grinders, gas stoves, cookware..." autocomplete="off">
+          <button type="button" class="ktech-search-close" aria-label="Close Search" onclick="closeHeaderSearch()">✕</button>
+        </form>
+        <div id="ktech-search-results" class="ktech-search-results">
+          <div class="ksearch-empty">Loading KTECH catalogue...</div>
+        </div>
+        <div class="ktech-search-footer">
+          <a href="/products" id="ktech-search-view-all" class="ktech-search-view-all" onclick="closeHeaderSearch()">Browse Full Product Catalogue ↗</a>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const inputEl = document.getElementById('ktech-header-search-input');
+    inputEl?.addEventListener('input', e => renderHeaderSearchResults(e.target.value));
+    document.getElementById('ktech-header-search-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const q = inputEl?.value.trim() || '';
+      closeHeaderSearch();
+      window.location.href = q ? `/products?search=${encodeURIComponent(q)}` : '/products';
+    });
+  }
+
+  backdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => document.getElementById('ktech-header-search-input')?.focus(), 60);
+  await fetchSearchCatalogue();
+  renderHeaderSearchResults(document.getElementById('ktech-header-search-input')?.value || '');
+};
+
+window.closeHeaderSearch = function() {
+  const backdrop = document.getElementById('ktech-search-backdrop');
+  if (backdrop) backdrop.classList.remove('open');
+  document.body.style.overflow = '';
+};
+
+// Enhance Header with Categories Mega-Menu, Search Icon, Quote Sidebar Trigger & Active Links
 function enhanceHeader() {
   const currentPath = window.location.pathname.toLowerCase();
   document.querySelectorAll('.nav-links a').forEach(a => {
@@ -866,7 +1130,7 @@ function enhanceHeader() {
     }
   });
 
-  // Add Quote Cart Bag Pill in Desktop Navbar Actions
+  // Add Search Icon Button + Quote Cart Bag Pill in Desktop Navbar Actions
   const navActions = document.querySelector('.site-header .nav-actions');
   if (navActions && !document.getElementById('nav-quote-bag-btn')) {
     const bagBtn = document.createElement('button');
@@ -885,6 +1149,23 @@ function enhanceHeader() {
       <span class="nav-quote-bag-pill" id="nav-quote-bag-count">0</span>
     `;
     navActions.insertBefore(bagBtn, navActions.firstChild);
+  }
+
+  if (navActions && !document.getElementById('nav-search-btn')) {
+    const searchBtn = document.createElement('button');
+    searchBtn.type = 'button';
+    searchBtn.id = 'nav-search-btn';
+    searchBtn.className = 'nav-search-icon-btn';
+    searchBtn.setAttribute('aria-label', 'Search Products');
+    searchBtn.title = 'Search KTECH Products';
+    searchBtn.onclick = openHeaderSearch;
+    searchBtn.innerHTML = `
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+    `;
+    navActions.insertBefore(searchBtn, navActions.firstChild);
   }
 
   // Add Desktop Categories Mega-Menu if not present
@@ -988,6 +1269,18 @@ function initMobileDrawer() {
 
     mobileActions = document.createElement('div');
     mobileActions.className = 'mobile-header-actions';
+
+    const mobSearchBtn = document.createElement('button');
+    mobSearchBtn.type = 'button';
+    mobSearchBtn.className = 'nav-header-search-btn';
+    mobSearchBtn.setAttribute('aria-label', 'Search Products');
+    mobSearchBtn.onclick = openHeaderSearch;
+    mobSearchBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+    `;
+    mobileActions.appendChild(mobSearchBtn);
 
     const qBagBtn = document.createElement('button');
     qBagBtn.type = 'button';
@@ -1143,7 +1436,7 @@ function initMobileBottomBar() {
   if (document.getElementById('mobile-bottom-bar')) return;
 
   const path = window.location.pathname.toLowerCase();
-  const isProductDetail = (path.includes('/products/') && path !== '/products' && path !== '/products.html') || window.location.href.includes('product-detail.html');
+  const isProductDetail = Boolean(document.getElementById('product-detail-content')) || (path.includes('/products/') && path !== '/products' && path !== '/products.html') || window.location.href.includes('product-detail.html');
 
   const bar = document.createElement('nav');
   bar.id = 'mobile-bottom-bar';
@@ -1261,10 +1554,10 @@ if (footer) {
               <nav class="footer-links-list" aria-label="Our Products">
                 <a href="/categories/cookware"><span class="footer-chevron">›</span> Cookware</a>
                 <a href="/categories/non-stick-cookware"><span class="footer-chevron">›</span> Non-Stick Cookware</a>
+                <a href="/categories/tri-ply-cookware"><span class="footer-chevron">›</span> Tri-Ply Cookware</a>
                 <a href="/categories/lpg-gas-stoves"><span class="footer-chevron">›</span> LPG Gas Stoves</a>
                 <a href="/categories/mixer-grinders"><span class="footer-chevron">›</span> Mixer &amp; Grinders</a>
-                <a href="/categories/pressure-cookers"><span class="footer-chevron">›</span> Pressure Cookers</a>
-                <a href="/categories/dinner-sets"><span class="footer-chevron">›</span> Dining &amp; Serving</a>
+                <a href="/categories/dinner-sets"><span class="footer-chevron">›</span> Dinner Sets</a>
                 <a href="/categories/electronic-appliances"><span class="footer-chevron">›</span> Electronic Appliances</a>
               </nav>
             </div>
@@ -1315,50 +1608,6 @@ if (footer) {
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm.01 18.06c-1.49 0-2.94-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.03 8.03 0 0 1-1.24-4.29c0-4.47 3.64-8.11 8.12-8.11 2.17 0 4.21.85 5.74 2.38a8.08 8.08 0 0 1 2.38 5.73c-.01 4.47-3.65 8.05-8.21 8.05z"/></svg>
                   </a>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Trust Badges Ribbon -->
-      <div class="footer-trust-band">
-        <div class="container">
-          <div class="footer-trust-grid">
-            <div class="footer-trust-item">
-              <span class="footer-trust-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-              </span>
-              <div>
-                <strong>100% Original Products</strong>
-                <span>Trusted Quality</span>
-              </div>
-            </div>
-            <div class="footer-trust-item">
-              <span class="footer-trust-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-              </span>
-              <div>
-                <strong>Fast &amp; Safe Delivery</strong>
-                <span>South India &amp; Pan-India</span>
-              </div>
-            </div>
-            <div class="footer-trust-item">
-              <span class="footer-trust-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-              </span>
-              <div>
-                <strong>Dedicated Support</strong>
-                <span>We're Here to Help</span>
-              </div>
-            </div>
-            <div class="footer-trust-item">
-              <span class="footer-trust-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/><polyline points="9.5 8 11.2 9.7 14.5 6.4"/></svg>
-              </span>
-              <div>
-                <strong>Best Price Guarantee</strong>
-                <span>Direct Factory Pricing</span>
               </div>
             </div>
           </div>
@@ -1645,3 +1894,554 @@ if (document.readyState === 'loading') {
 } else {
   initMobileExperience();
 }
+
+// ==========================================================================
+// CUSTOM KTECH COLLECTION FILTER DRAWER, SORT POPOVER & DUAL PRICE SLIDER
+// ==========================================================================
+window.KtechCollectionUI = (function () {
+  let ctx = null;
+
+  function itemSearchBlob(item) {
+    return [
+      item.name,
+      item.category_name,
+      item.category_id,
+      item.short_description,
+      item.full_description,
+      item.description,
+      typeof item.specifications === 'string' ? item.specifications : JSON.stringify(item.specifications || {}),
+      typeof item.features === 'string' ? item.features : JSON.stringify(item.features || []),
+      typeof item.variants === 'string' ? item.variants : JSON.stringify(item.variants || [])
+    ].filter(Boolean).join(' ');
+  }
+
+  const PRODUCT_FACETS = [
+    { id: 'triply_ss', label: 'Stainless Steel / Tri-Ply', group: 'Material & Construction', test: p => /stainless steel|tri-ply|triply|ss 304|18\/8/i.test(itemSearchBlob(p)) },
+    { id: 'nonstick', label: 'Non-Stick / Granite Finish', group: 'Material & Construction', test: p => /non-stick|nonstick|granite|greblon|tawa/i.test(itemSearchBlob(p)) },
+    { id: 'induction', label: 'Induction Compatible', group: 'Cooktop & Care', test: p => /induction/i.test(itemSearchBlob(p)) },
+    { id: 'dishwasher', label: 'Dishwasher Safe', group: 'Cooktop & Care', test: p => /dishwasher safe/i.test(itemSearchBlob(p)) },
+    { id: 'isi_safety', label: 'ISI Safety / Copper Motor', group: 'Features & Gifting', test: p => /isi certified|copper motor|overload|safety valve|thermal/i.test(itemSearchBlob(p)) },
+    { id: 'multi_var', label: 'Multi-Size Variants', group: 'Features & Gifting', test: p => parseProdJsonList(p.variants).length >= 2 },
+    { id: 'gifting', label: 'Corporate & Gift Ready', group: 'Features & Gifting', test: p => /gift|hamper|corporate|presentation box|celebration/i.test(itemSearchBlob(p)) }
+  ];
+
+  const CATEGORY_FACETS = [
+    { id: 'cat_cookware', label: 'Cookware & Gas Stoves', group: 'Range Type', test: c => /cookware|stove/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_appliances', label: 'Mixer & Kitchen Appliances', group: 'Range Type', test: c => /mixer|electronic|appliance/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_dining', label: 'Dining, Serving & Drinkware', group: 'Range Type', test: c => /dining|dinner|drinkware/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_gifting', label: 'Gift Combos & Value Series', group: 'Range Type', test: c => /gift|combo|festival|value/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_multi', label: '2+ Product Models Available', group: 'Availability', test: c => Number(c.product_count) >= 2 }
+  ];
+
+  function ensureDrawerDom() {
+    let backdrop = document.getElementById('ktech-filter-backdrop');
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'ktech-filter-backdrop';
+    backdrop.className = 'ktech-filter-backdrop';
+    backdrop.onclick = e => {
+      if (e.target === backdrop) closeDrawer();
+    };
+    backdrop.innerHTML = `
+      <aside id="ktech-filter-drawer" class="ktech-filter-drawer" role="dialog" aria-modal="true" aria-label="Filter Collection">
+        <div class="kfd-header">
+          <div>
+            <span class="kfd-eyebrow">REFINE CATALOGUE</span>
+            <h3 class="kfd-title">Custom Filters</h3>
+          </div>
+          <button type="button" class="kfd-close" aria-label="Close Filter Drawer" onclick="KtechCollectionUI.close()">✕</button>
+        </div>
+        <div class="kfd-body" id="kfd-body"></div>
+        <div class="kfd-footer">
+          <button type="button" class="kfd-reset-btn" id="kfd-reset-btn" onclick="KtechCollectionUI.reset()">Reset All</button>
+          <button type="button" class="kfd-apply-btn" id="kfd-apply-btn" onclick="KtechCollectionUI.close()">Show Products</button>
+        </div>
+      </aside>
+    `;
+    document.body.appendChild(backdrop);
+    return backdrop;
+  }
+
+  function openDrawer() {
+    if (!ctx) return;
+    ensureDrawerDom();
+    renderDrawerBody();
+    const bd = document.getElementById('ktech-filter-backdrop');
+    if (bd) bd.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDrawer() {
+    const bd = document.getElementById('ktech-filter-backdrop');
+    if (bd) bd.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function getSortOptions(mode) {
+    if (mode === 'categories-list') {
+      return [
+        { val: 'featured', label: 'Best selling' },
+        { val: 'name-asc', label: 'Name: A – Z' },
+        { val: 'name-desc', label: 'Name: Z – A' },
+        { val: 'count-desc', label: 'Most Products First' }
+      ];
+    }
+    return [
+      { val: 'featured', label: 'Best selling' },
+      { val: 'price-asc', label: 'Price: Low to High' },
+      { val: 'price-desc', label: 'Price: High to Low' },
+      { val: 'name-asc', label: 'Name: A – Z' },
+      { val: 'name-desc', label: 'Name: Z – A' }
+    ];
+  }
+
+  function matchesFilters(item, state) {
+    const q = state.search.trim().toLowerCase();
+    if (q) {
+      const hay = `${item.name || ''} ${item.category_name || ''} ${item.short_description || ''} ${item.description || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+
+    if (ctx.mode !== 'categories-list') {
+      if (state.categories.size > 0) {
+        const matchCat = state.categories.has(item.category_id) || state.categories.has(item.category_slug);
+        if (!matchCat) return false;
+      }
+      const price = Number(item.price) || 0;
+      if (state.priceMin > 0 && price < state.priceMin) return false;
+      if (state.priceMax < ctx.maxPrice && price > state.priceMax) return false;
+
+      for (const fId of state.facets) {
+        const facet = PRODUCT_FACETS.find(f => f.id === fId);
+        if (facet && !facet.test(item)) return false;
+      }
+    } else {
+      for (const fId of state.facets) {
+        const facet = CATEGORY_FACETS.find(f => f.id === fId);
+        if (facet && !facet.test(item)) return false;
+      }
+    }
+    return true;
+  }
+
+  function getFilteredItems() {
+    let list = ctx.items.filter(it => matchesFilters(it, ctx.state));
+    const s = ctx.state.sort;
+    if (s === 'price-asc') list.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    if (s === 'price-desc') list.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    if (s === 'name-asc') list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    if (s === 'name-desc') list.sort((a, b) => String(b.name || '').localeCompare(String(a.name || '')));
+    if (s === 'count-desc') list.sort((a, b) => (Number(b.product_count) || 0) - (Number(a.product_count) || 0));
+    return list;
+  }
+
+  function activeFilterCount() {
+    if (!ctx) return 0;
+    let c = 0;
+    if (ctx.state.search.trim()) c++;
+    c += ctx.state.categories.size;
+    if (ctx.mode !== 'categories-list' && (ctx.state.priceMin > 0 || ctx.state.priceMax < ctx.maxPrice)) c++;
+    c += ctx.state.facets.size;
+    return c;
+  }
+
+  function renderControlsBar() {
+    if (!ctx || !ctx.controlsBarEl) return;
+    const filteredCount = getFilteredItems().length;
+    const noun = ctx.mode === 'categories-list'
+      ? (filteredCount === 1 ? 'category' : 'categories')
+      : (filteredCount === 1 ? 'product' : 'products');
+    const sortOpts = getSortOptions(ctx.mode);
+    const activeSort = sortOpts.find(o => o.val === ctx.state.sort) || sortOpts[0];
+    const filterCount = activeFilterCount();
+
+    ctx.controlsBarEl.innerHTML = `
+      <div class="ktech-collection-topbar">
+        <div class="ktech-count-label" id="ktech-collection-count">${filteredCount} ${noun}</div>
+
+        <div class="ktech-controls-group">
+          <div class="ktech-custom-sort" id="ktech-custom-sort">
+            <button type="button" class="ktech-pill-sort-btn" id="ktech-sort-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="ktech-pill-sort-left">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/>
+                </svg>
+                <span>${escHtml(activeSort.label)}</span>
+              </span>
+              <svg class="ktech-sort-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="ktech-custom-sort-menu" id="ktech-sort-menu" role="listbox">
+              ${sortOpts.map(o => `
+                <button type="button" class="ktech-sort-option ${o.val === ctx.state.sort ? 'selected' : ''}" data-sort="${o.val}" role="option" aria-selected="${o.val === ctx.state.sort}">
+                  <span>${escHtml(o.label)}</span>
+                  <span class="kso-check">✓</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <button type="button" class="ktech-pill-filter ${filterCount > 0 ? 'has-active' : ''}" id="ktech-filter-trigger" onclick="KtechCollectionUI.open()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Filter</span>
+            ${filterCount > 0 ? `<span class="ktech-filter-badge">${filterCount}</span>` : ''}
+          </button>
+
+          <div class="ktech-view-switch" role="group" aria-label="Toggle layout view">
+            <button type="button" class="ktech-view-btn ${ctx.state.view === 'list' ? 'active' : ''}" id="ktech-view-list" aria-label="List view" onclick="KtechCollectionUI.setView('list')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/>
+              </svg>
+            </button>
+            <button type="button" class="ktech-view-btn ${ctx.state.view === 'grid' ? 'active' : ''}" id="ktech-view-grid" aria-label="Grid view" onclick="KtechCollectionUI.setView('grid')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/>
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      ${renderActiveChipsMarkup()}
+    `;
+
+    const sortBox = document.getElementById('ktech-custom-sort');
+    const sortBtn = document.getElementById('ktech-sort-trigger');
+    sortBtn?.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = sortBox.classList.toggle('open');
+      sortBtn.setAttribute('aria-expanded', String(open));
+    });
+    sortBox?.querySelectorAll('.ktech-sort-option').forEach(opt => {
+      opt.addEventListener('click', e => {
+        e.stopPropagation();
+        ctx.state.sort = opt.getAttribute('data-sort') || 'featured';
+        sortBox.classList.remove('open');
+        applyAll();
+      });
+    });
+
+    if (!window._ktechSortDocBound) {
+      window._ktechSortDocBound = true;
+      document.addEventListener('click', () => {
+        document.getElementById('ktech-custom-sort')?.classList.remove('open');
+      });
+    }
+  }
+
+  function renderActiveChipsMarkup() {
+    const chips = [];
+    if (ctx.state.search.trim()) {
+      chips.push(`<button type="button" class="ktech-active-chip" onclick="KtechCollectionUI.clearChip('search')">Search: "${escHtml(ctx.state.search.trim())}" <span>✕</span></button>`);
+    }
+    if (ctx.mode !== 'categories-list' && (ctx.state.priceMin > 0 || ctx.state.priceMax < ctx.maxPrice)) {
+      chips.push(`<button type="button" class="ktech-active-chip" onclick="KtechCollectionUI.clearChip('price')">₹${ctx.state.priceMin.toLocaleString('en-IN')} – ₹${ctx.state.priceMax.toLocaleString('en-IN')} <span>✕</span></button>`);
+    }
+    for (const cSlug of ctx.state.categories) {
+      const cat = ctx.categories.find(c => c.slug === cSlug || c.id === cSlug);
+      chips.push(`<button type="button" class="ktech-active-chip" onclick="KtechCollectionUI.clearChip('category', '${escHtml(cSlug)}')">${escHtml(cat ? cat.name : cSlug)} <span>✕</span></button>`);
+    }
+    const facetPool = ctx.mode === 'categories-list' ? CATEGORY_FACETS : PRODUCT_FACETS;
+    for (const fId of ctx.state.facets) {
+      const f = facetPool.find(x => x.id === fId);
+      if (f) chips.push(`<button type="button" class="ktech-active-chip" onclick="KtechCollectionUI.clearChip('facet', '${escHtml(fId)}')">${escHtml(f.label)} <span>✕</span></button>`);
+    }
+    if (!chips.length) return '';
+    return `
+      <div class="ktech-active-chips-row">
+        ${chips.join('')}
+        <button type="button" class="ktech-clear-all-link" onclick="KtechCollectionUI.reset()">Clear all</button>
+      </div>
+    `;
+  }
+
+  function renderDrawerBody() {
+    const body = document.getElementById('kfd-body');
+    const applyBtn = document.getElementById('kfd-apply-btn');
+    if (!body || !ctx) return;
+
+    const filtered = getFilteredItems();
+    const noun = ctx.mode === 'categories-list'
+      ? (filtered.length === 1 ? 'Category' : 'Categories')
+      : (filtered.length === 1 ? 'Product' : 'Products');
+    if (applyBtn) applyBtn.textContent = `Show ${filtered.length} ${noun}`;
+
+    let html = `
+      <div class="kfd-section">
+        <div class="kfd-sec-title">Search Keyword</div>
+        <div class="kfd-search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="kfd-search-input" value="${escHtml(ctx.state.search)}" placeholder="${ctx.mode === 'categories-list' ? 'Search categories...' : 'Search products, watts, litre...'}" oninput="KtechCollectionUI.setSearch(this.value)">
+          ${ctx.state.search ? `<button type="button" class="kfd-clear-x" onclick="KtechCollectionUI.setSearch('')">✕</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    if (ctx.mode !== 'categories-list') {
+      const leftPct = Math.round((ctx.state.priceMin / ctx.maxPrice) * 100);
+      const rightPct = Math.round((ctx.state.priceMax / ctx.maxPrice) * 100);
+      const isAll = ctx.state.priceMin === 0 && ctx.state.priceMax >= ctx.maxPrice;
+      const isUnder1500 = ctx.state.priceMin === 0 && ctx.state.priceMax === 1500;
+      const isMid = ctx.state.priceMin === 1500 && ctx.state.priceMax === 3000;
+      const isAbove3000 = ctx.state.priceMin === 3000 && ctx.state.priceMax >= ctx.maxPrice;
+
+      html += `
+        <div class="kfd-section">
+          <div class="kfd-sec-title">
+            <span>Price Range</span>
+            <span class="kfd-sec-val" id="kfd-price-readout">₹${ctx.state.priceMin.toLocaleString('en-IN')} – ₹${ctx.state.priceMax.toLocaleString('en-IN')}</span>
+          </div>
+
+          <div class="kfd-range-wrap">
+            <div class="kfd-range-track">
+              <div class="kfd-range-fill" id="kfd-range-fill" style="left:${leftPct}%; width:${Math.max(0, rightPct - leftPct)}%;"></div>
+            </div>
+            <input type="range" id="kfd-slider-min" min="0" max="${ctx.maxPrice}" step="50" value="${ctx.state.priceMin}" aria-label="Minimum Price Slider" oninput="KtechCollectionUI.onSliderInput('min', this.value)">
+            <input type="range" id="kfd-slider-max" min="0" max="${ctx.maxPrice}" step="50" value="${ctx.state.priceMax}" aria-label="Maximum Price Slider" oninput="KtechCollectionUI.onSliderInput('max', this.value)">
+          </div>
+
+          <div class="kfd-price-inputs">
+            <div class="kfd-price-box">
+              <span>Min ₹</span>
+              <input type="number" id="kfd-input-min" min="0" max="${ctx.maxPrice}" step="50" value="${ctx.state.priceMin}" onchange="KtechCollectionUI.setPriceInputs(this.value, null)">
+            </div>
+            <span class="kfd-price-sep">–</span>
+            <div class="kfd-price-box">
+              <span>Max ₹</span>
+              <input type="number" id="kfd-input-max" min="0" max="${ctx.maxPrice}" step="50" value="${ctx.state.priceMax}" onchange="KtechCollectionUI.setPriceInputs(null, this.value)">
+            </div>
+          </div>
+
+          <div class="kfd-chip-grid" style="margin-top:10px;">
+            <button type="button" class="kfd-preset-chip ${isAll ? 'active' : ''}" onclick="KtechCollectionUI.setPricePreset(0, ${ctx.maxPrice})">All Prices</button>
+            <button type="button" class="kfd-preset-chip ${isUnder1500 ? 'active' : ''}" onclick="KtechCollectionUI.setPricePreset(0, 1500)">Under ₹1,500</button>
+            <button type="button" class="kfd-preset-chip ${isMid ? 'active' : ''}" onclick="KtechCollectionUI.setPricePreset(1500, 3000)">₹1,500 – ₹3,000</button>
+            <button type="button" class="kfd-preset-chip ${isAbove3000 ? 'active' : ''}" onclick="KtechCollectionUI.setPricePreset(3000, ${ctx.maxPrice})">₹3,000+</button>
+          </div>
+        </div>
+      `;
+
+      // Category section: Multi-checkbox filter on /products OR quick category switcher on /categories/:slug
+      if (ctx.mode === 'products' && ctx.categories.length > 0) {
+        html += `
+          <div class="kfd-section">
+            <div class="kfd-sec-title">Category</div>
+            <div class="kfd-check-list">
+              ${ctx.categories.map(c => {
+                const count = ctx.items.filter(it => it.category_id === c.id || it.category_slug === c.slug).length;
+                if (count === 0) return '';
+                const checked = ctx.state.categories.has(c.slug) || ctx.state.categories.has(c.id);
+                return `
+                  <label class="kfd-check-item ${checked ? 'is-checked' : ''}">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="KtechCollectionUI.toggleCategory('${escHtml(c.slug)}')">
+                    <span class="kfd-check-box">✓</span>
+                    <span class="kfd-check-label">${escHtml(c.name)}</span>
+                    <span class="kfd-check-cnt">(${count})</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (ctx.mode === 'category-detail' && ctx.categories.length > 0) {
+        html += `
+          <div class="kfd-section">
+            <div class="kfd-sec-title">Browse Other Categories</div>
+            <div class="kfd-chip-grid">
+              ${ctx.categories.map(c => `
+                <a href="/categories/${encodeURIComponent(c.slug)}" class="kfd-cat-jump ${c.slug === ctx.activeCategorySlug ? 'active' : ''}">${escHtml(c.name)}</a>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Other Options (Real Facets grouped cleanly)
+    const facets = ctx.mode === 'categories-list' ? CATEGORY_FACETS : PRODUCT_FACETS;
+    const groups = [...new Set(facets.map(f => f.group))];
+    groups.forEach(groupName => {
+      const grpFacets = facets.filter(f => f.group === groupName);
+      html += `
+        <div class="kfd-section">
+          <div class="kfd-sec-title">${escHtml(groupName)}</div>
+          <div class="kfd-check-list">
+            ${grpFacets.map(f => {
+              const cnt = ctx.items.filter(it => f.test(it)).length;
+              if (cnt === 0) return '';
+              const checked = ctx.state.facets.has(f.id);
+              return `
+                <label class="kfd-check-item ${checked ? 'is-checked' : ''}">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="KtechCollectionUI.toggleFacet('${escHtml(f.id)}')">
+                  <span class="kfd-check-box">✓</span>
+                  <span class="kfd-check-label">${escHtml(f.label)}</span>
+                  <span class="kfd-check-cnt">(${cnt})</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    });
+
+    body.innerHTML = html;
+  }
+
+  function applyAll(skipDrawerRender = false) {
+    if (!ctx) return;
+    const filtered = getFilteredItems();
+
+    renderControlsBar();
+
+    if (ctx.gridEl) {
+      ctx.gridEl.classList.toggle('is-list-view', ctx.state.view === 'list');
+      if (filtered.length === 0) {
+        ctx.gridEl.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; padding:56px 20px; background:#fff; border-radius:16px; border:1px solid var(--color-border);">
+            <h3 style="color:var(--color-heading); margin-bottom:8px;">No Matching Items Found</h3>
+            <p style="color:var(--color-muted); font-size:14px; margin-bottom:18px;">Try widening your price range, clearing categories, or adjusting other filter options.</p>
+            <button type="button" class="btn btn-primary btn-small" onclick="KtechCollectionUI.reset()">Reset All Filters ↗</button>
+          </div>
+        `;
+      } else {
+        ctx.gridEl.innerHTML = filtered.map(it =>
+          ctx.mode === 'categories-list' ? window.renderCategoryCardHtml(it) : window.renderProductCardHtml(it)
+        ).join('');
+      }
+    }
+
+    const applyBtn = document.getElementById('kfd-apply-btn');
+    if (applyBtn) {
+      const noun = ctx.mode === 'categories-list'
+        ? (filtered.length === 1 ? 'Category' : 'Categories')
+        : (filtered.length === 1 ? 'Product' : 'Products');
+      applyBtn.textContent = `Show ${filtered.length} ${noun}`;
+    }
+    if (!skipDrawerRender && document.getElementById('ktech-filter-backdrop')?.classList.contains('open')) {
+      renderDrawerBody();
+    }
+  }
+
+  return {
+    mount(options) {
+      const items = Array.isArray(options.items) ? options.items : [];
+      const highestPrice = items.reduce((mx, p) => Math.max(mx, Number(p.price) || 0), 0);
+      const maxPrice = Math.max(5000, Math.ceil(highestPrice / 500) * 500);
+      const initCat = options.initialCategory ? new Set([options.initialCategory]) : new Set();
+
+      ctx = {
+        mode: options.mode || 'products',
+        items,
+        categories: Array.isArray(options.categories) ? options.categories : [],
+        gridEl: options.gridEl,
+        controlsBarEl: options.controlsBarEl,
+        activeCategorySlug: options.activeCategorySlug || '',
+        maxPrice,
+        state: {
+          search: options.initialSearch || '',
+          categories: initCat,
+          priceMin: 0,
+          priceMax: maxPrice,
+          facets: new Set(),
+          sort: 'featured',
+          view: 'grid'
+        }
+      };
+
+      ensureDrawerDom();
+      applyAll(true);
+    },
+    open: openDrawer,
+    close: closeDrawer,
+    setView(mode) {
+      if (!ctx) return;
+      ctx.state.view = mode === 'list' ? 'list' : 'grid';
+      applyAll(true);
+    },
+    setSearch(val) {
+      if (!ctx) return;
+      ctx.state.search = String(val || '');
+      applyAll(true);
+    },
+    onSliderInput(which, rawVal) {
+      if (!ctx) return;
+      let val = Math.max(0, Math.min(ctx.maxPrice, Number(rawVal) || 0));
+      if (which === 'min') {
+        val = Math.min(val, ctx.state.priceMax - 100);
+        ctx.state.priceMin = Math.max(0, val);
+      } else {
+        val = Math.max(val, ctx.state.priceMin + 100);
+        ctx.state.priceMax = Math.min(ctx.maxPrice, val);
+      }
+      const sMin = document.getElementById('kfd-slider-min');
+      const sMax = document.getElementById('kfd-slider-max');
+      const iMin = document.getElementById('kfd-input-min');
+      const iMax = document.getElementById('kfd-input-max');
+      const fill = document.getElementById('kfd-range-fill');
+      const read = document.getElementById('kfd-price-readout');
+      if (sMin) sMin.value = ctx.state.priceMin;
+      if (sMax) sMax.value = ctx.state.priceMax;
+      if (iMin) iMin.value = ctx.state.priceMin;
+      if (iMax) iMax.value = ctx.state.priceMax;
+      if (fill) {
+        const l = (ctx.state.priceMin / ctx.maxPrice) * 100;
+        const r = (ctx.state.priceMax / ctx.maxPrice) * 100;
+        fill.style.left = l + '%';
+        fill.style.width = Math.max(0, r - l) + '%';
+      }
+      if (read) read.textContent = `₹${ctx.state.priceMin.toLocaleString('en-IN')} – ₹${ctx.state.priceMax.toLocaleString('en-IN')}`;
+      applyAll(true);
+    },
+    setPriceInputs(minRaw, maxRaw) {
+      if (!ctx) return;
+      let pMin = minRaw !== null && minRaw !== '' ? Math.max(0, Number(minRaw)) : ctx.state.priceMin;
+      let pMax = maxRaw !== null && maxRaw !== '' ? Math.min(ctx.maxPrice, Number(maxRaw)) : ctx.state.priceMax;
+      if (pMin > pMax) [pMin, pMax] = [pMax, pMin];
+      ctx.state.priceMin = pMin;
+      ctx.state.priceMax = pMax;
+      applyAll();
+    },
+    setPricePreset(minV, maxV) {
+      if (!ctx) return;
+      ctx.state.priceMin = Number(minV) || 0;
+      ctx.state.priceMax = Number(maxV) || ctx.maxPrice;
+      applyAll();
+    },
+    toggleCategory(slug) {
+      if (!ctx) return;
+      if (ctx.state.categories.has(slug)) ctx.state.categories.delete(slug);
+      else ctx.state.categories.add(slug);
+      applyAll();
+    },
+    toggleFacet(id) {
+      if (!ctx) return;
+      if (ctx.state.facets.has(id)) ctx.state.facets.delete(id);
+      else ctx.state.facets.add(id);
+      applyAll();
+    },
+    clearChip(type, key) {
+      if (!ctx) return;
+      if (type === 'search') ctx.state.search = '';
+      if (type === 'price') { ctx.state.priceMin = 0; ctx.state.priceMax = ctx.maxPrice; }
+      if (type === 'category' && key) ctx.state.categories.delete(key);
+      if (type === 'facet' && key) ctx.state.facets.delete(key);
+      applyAll();
+    },
+    reset() {
+      if (!ctx) return;
+      ctx.state.search = '';
+      ctx.state.categories.clear();
+      ctx.state.priceMin = 0;
+      ctx.state.priceMax = ctx.maxPrice;
+      ctx.state.facets.clear();
+      ctx.state.sort = 'featured';
+      applyAll();
+    }
+  };
+})();

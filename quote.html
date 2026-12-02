@@ -7,7 +7,7 @@
   <title>Request a Quotation | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=42">
+  <link rel="stylesheet" href="/styles.css?v=44">
   <style>
     .quote-container { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: start; margin-top: 10px; }
     .quote-form-card { background: #fff; border-radius: 24px; border: 1px solid var(--color-border); padding: 35px 30px; box-shadow: var(--shadow-card); }
@@ -32,7 +32,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
+        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" height="46">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -179,7 +179,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=42"></script>
+  <script src="/script.js?v=44"></script>
   <script>
     window.syncDedicatedQuotePageCart = function() {
       const banner = document.getElementById('dedicated-quote-cart-banner');
@@ -197,7 +197,7 @@
         const prodInput = document.querySelector('#dedicated-quote-form input[name="product"]');
         const qtyInput = document.querySelector('#dedicated-quote-form input[name="quantity"]');
         if (prodInput && !prodInput.value.trim()) {
-          prodInput.value = list.map(i => `${i.name} × ${i.qty}`).join(', ');
+          prodInput.value = list.map(i => `${i.name}${i.variant ? ' (' + i.variant + ')' : ''} × ${i.qty}`).join(', ');
         }
         if (qtyInput && !qtyInput.value.trim()) {
           qtyInput.value = `${totalUnits} units`;
@@ -219,6 +219,20 @@
         statusEl.textContent = 'Recording your quotation request...';
         submitBtn.disabled = true;
 
+        let cartItems = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem('ktech_quote_list_v1') || '[]');
+          if (Array.isArray(parsed) && parsed.length) {
+            cartItems = parsed.map(i => ({
+              id: i.prodId || i.id,
+              name: i.name,
+              variant: i.variant || '',
+              qty: Number(i.qty) || 1,
+              price: Number(i.price) || 0
+            }));
+          }
+        } catch (_) {}
+
         try {
           const payload = {
             customerName: formData.get('customerName')?.toString().trim(),
@@ -227,6 +241,7 @@
             email: formData.get('email')?.toString().trim(),
             customerType: formData.get('customerType')?.toString().trim(),
             product: formData.get('product')?.toString().trim(),
+            items: cartItems,
             quantity: formData.get('quantity')?.toString().trim(),
             deliveryLocation: formData.get('deliveryLocation')?.toString().trim(),
             requiredDate: formData.get('requiredDate')?.toString().trim(),

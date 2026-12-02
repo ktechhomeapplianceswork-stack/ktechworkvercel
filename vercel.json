@@ -21,10 +21,10 @@
     { "source": "/products", "destination": "/api" },
     { "source": "/products/:slug", "destination": "/api" },
     { "source": "/categories", "destination": "/api" },
-    { "source": "/categories/:catSlug/:subcatSlug", "destination": "/api" },
     { "source": "/categories/:slug", "destination": "/api" },
     { "source": "/sitemap.xml", "destination": "/api" },
     { "source": "/robots.txt", "destination": "/api" },
-    { "source": "/api/(.*)", "destination": "/api" }
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/:category([^/.]+)/:product([^/.]+)", "destination": "/api" }
   ]
 }

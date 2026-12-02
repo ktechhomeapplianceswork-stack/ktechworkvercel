@@ -1,7 +1,8 @@
 /**
  * KTECH Home Appliances - Database Seed Script
- * Populates all 12 official categories, subcategories, products (with standardized Images/ paths & SEO),
- * stores, blogs, page SEO configurations, and default Admin credentials (Admin / Admin).
+ * Populates all 12 official categories, products (zero subcategories, zero SKU exposure,
+ * category/product canonical URLs & price-aware product variants), stores, blogs, and SEO pages.
+ * Works identically on both Turso HTTP v2 Cloud and local SQLite.
  */
 
 const db = require('./db');
@@ -19,10 +20,10 @@ function buildSeededProductPaths(categoryName, productName, extMain, extraExts =
   return { image: mainPath, gallery: JSON.stringify(gallery) };
 }
 
-function seedDatabase() {
-  console.log('Seeding KTECH database with 12 official categories, standardized Images/, and SEO data...');
+async function seedDatabase() {
+  console.log(`Seeding KTECH database (${db.mode}) with 12 categories, products, stores, blogs & SEO...`);
 
-  db.ensureDefaultAdminUser();
+  await db.ensureSchema();
 
   // 1. Settings
   const settings = [
@@ -41,19 +42,24 @@ function seedDatabase() {
     ['corporate_clients', '250+']
   ];
 
-  const insertSetting = db.prepare(`
-    INSERT INTO settings (key, value, updated_at)
-    VALUES (?, ?, datetime('now'))
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
-  `);
-  settings.forEach(([k, v]) => insertSetting.run(k, v));
+  const settingStmts = settings.map(([k, v]) => ({
+    sql: `
+      INSERT INTO settings (key, value, updated_at)
+      VALUES (?, ?, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
+    `,
+    params: [k, v]
+  }));
 
-  // Clean existing catalogue tables cleanly while preserving enquiries, quotes, and users
-  db.exec('DELETE FROM products;');
-  db.exec('DELETE FROM subcategories;');
-  db.exec('DELETE FROM categories;');
+  // Clean existing catalogue tables cleanly while preserving enquiries, quotes, and admin users
+  await db.execBatch([
+    { sql: 'DELETE FROM products' },
+    { sql: 'DELETE FROM subcategories' },
+    { sql: 'DELETE FROM categories' },
+    ...settingStmts
+  ]);
 
-  // 2. The 12 Official Categories (Images stored in /Images/categories/)
+  // 2. The 12 Official Categories
   const categories = [
     {
       id: 'cookware',
@@ -201,100 +207,35 @@ function seedDatabase() {
     }
   ];
 
-  const insertCategory = db.prepare(`
-    INSERT INTO categories (id, name, slug, description, image, featured, order_num, seo_title, seo_description, seo_keywords)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      name = excluded.name,
-      slug = excluded.slug,
-      description = excluded.description,
-      image = excluded.image,
-      featured = excluded.featured,
-      order_num = excluded.order_num,
-      seo_title = excluded.seo_title,
-      seo_description = excluded.seo_description,
-      seo_keywords = excluded.seo_keywords
-  `);
-
-  categories.forEach(c =>
-    insertCategory.run(c.id, c.name, c.slug, c.description, c.image, c.featured, c.order_num, c.seo_title, c.seo_description, c.seo_keywords)
-  );
-
-  // 2.1 Subcategories
-  const subcategories = [
-    { id: 'sub-ss-cookware', category_id: 'cookware', name: 'Stainless Steel Cookware', slug: 'stainless-steel-cookware', description: 'Heavy gauge food-grade stainless steel pots, pans, and kadais.', image: '/Images/categories/Cookware.png', order_num: 1 },
-    { id: 'sub-ss-kadai', category_id: 'cookware', name: 'Stainless Steel Kadai', slug: 'stainless-steel-kadai', description: 'Deep stainless steel frying and cooking kadais with sturdy handles.', image: '/Images/categories/Cookware.png', order_num: 2 },
-    { id: 'sub-pots-pans', category_id: 'cookware', name: 'Pots & Saucepans', slug: 'pots-and-saucepans', description: 'Everyday milk pans, tea saucepans, and deep fry pans.', image: '/Images/categories/Cookware.png', order_num: 3 },
-    { id: 'sub-cookware-sets', category_id: 'cookware', name: 'Cookware Sets', slug: 'cookware-sets', description: 'Complete multi-piece culinary collections for modern homes.', image: '/Images/categories/Cookware.png', order_num: 4 },
-
-    { id: 'sub-frying-pans', category_id: 'nonstick', name: 'Frying Pans', slug: 'frying-pans', description: 'Granite coated and non-stick fry pans for low-oil sauteing.', image: '/Images/categories/Non-Stick_Cookware.jpg', order_num: 1 },
-    { id: 'sub-non-stick-tawa', category_id: 'nonstick', name: 'Non-Stick Tawa', slug: 'non-stick-tawa', description: 'Smooth concave and flat tawas for crispy dosas and rotis.', image: '/Images/categories/Non-Stick_Cookware.jpg', order_num: 2 },
-    { id: 'sub-non-stick-kadai', category_id: 'nonstick', name: 'Non-Stick Kadai', slug: 'non-stick-kadai', description: 'Deep non-stick kadai with glass lids for curries and deep frying.', image: '/Images/categories/Non-Stick_Cookware.jpg', order_num: 3 },
-    { id: 'sub-non-stick-sets', category_id: 'nonstick', name: 'Non-Stick Cookware Sets', slug: 'non-stick-cookware-sets', description: 'Coordinated granite and marble non-stick combinations.', image: '/Images/categories/Non-Stick_Cookware.jpg', order_num: 4 },
-
-    { id: 'sub-triply-kadai', category_id: 'triply-cookware', name: 'Tri-Ply Kadai', slug: 'tri-ply-kadai', description: 'Tri-ply stainless steel deep kadai with cast handles and glass/SS lid.', image: '/Images/categories/Sub_Tri-Ply_Kadai.jpg', order_num: 1 },
-    { id: 'sub-triply-pans', category_id: 'triply-cookware', name: 'Tri-Ply Fry Pans & Saucepans', slug: 'tri-ply-fry-pans', description: 'Sandwich clad fry pans and saucepans with rapid heat conduction.', image: '/Images/categories/Sub_Tri-Ply_Kadai.jpg', order_num: 2 },
-    { id: 'sub-triply-cookers', category_id: 'triply-cookware', name: 'Tri-Ply Pressure Cookers', slug: 'tri-ply-pressure-cookers', description: '3-layer stainless steel and aluminium core pressure vessels.', image: '/Images/categories/Tri-Ply_Cookware.jpg', order_num: 3 },
-    { id: 'sub-triply-tasra', category_id: 'triply-cookware', name: 'Tri-Ply Tasra & Handi', slug: 'tri-ply-tasra-handi', description: 'Traditional Indian cooking handis and tasras in modern tri-ply build.', image: '/Images/categories/Sub_Tri-Ply_Kadai.jpg', order_num: 4 },
-
-    { id: 'sub-two-burner', category_id: 'gas-stoves', name: 'Two-Burner Gas Stoves', slug: 'two-burner-gas-stoves', description: 'Compact toughened glass and stainless steel 2-burner cooktops.', image: '/Images/categories/LPG_Gas_Stoves.jpg', order_num: 1 },
-    { id: 'sub-three-burner', category_id: 'gas-stoves', name: 'Three-Burner Gas Stoves', slug: 'three-burner-gas-stoves', description: 'Spacious 3-burner gas stoves with tri-pin brass burners.', image: '/Images/categories/LPG_Gas_Stoves.jpg', order_num: 2 },
-    { id: 'sub-four-burner', category_id: 'gas-stoves', name: 'Four-Burner Gas Stoves', slug: 'four-burner-gas-stoves', description: 'High-capacity 4-burner designer stoves for large families.', image: '/Images/categories/LPG_Gas_Stoves.jpg', order_num: 3 },
-
-    { id: 'sub-mixer-grinders', category_id: 'mixer-grinders', name: 'Mixer Grinders', slug: 'mixer-grinders-sub', description: '500W, 750W and 1000W copper motor mixer grinders.', image: '/Images/categories/Mixer_Grinders.jpg', order_num: 1 },
-    { id: 'sub-wet-grinders', category_id: 'mixer-grinders', name: 'Wet Grinders', slug: 'wet-grinders', description: 'Tabletop and tilting stone wet grinders for idli/dosa batter.', image: '/Images/categories/Mixer_Grinders.jpg', order_num: 2 },
-    { id: 'sub-jars-accessories', category_id: 'mixer-grinders', name: 'Mixer Jars & Accessories', slug: 'mixer-jars-and-accessories', description: 'Heavy-gauge stainless steel jars, domes, and replacement blades.', image: '/Images/categories/Mixer_Grinders.jpg', order_num: 3 },
-
-    { id: 'sub-electric-kettles', category_id: 'appliances', name: 'Electric Kettles', slug: 'electric-kettles', description: 'Fast boiling cordless stainless steel electric kettles.', image: '/Images/categories/Electronic_Appliances.jpg', order_num: 1 },
-    { id: 'sub-induction-cooktops', category_id: 'appliances', name: 'Induction Cooktops', slug: 'induction-cooktops', description: 'Energy-efficient induction cooktops with Indian preset menus.', image: '/Images/categories/Electronic_Appliances.jpg', order_num: 2 },
-    { id: 'sub-electric-irons', category_id: 'appliances', name: 'Electric Irons', slug: 'electric-irons', description: 'Heavyweight dry and steam irons with non-stick soleplates.', image: '/Images/categories/Electronic_Appliances.jpg', order_num: 3 },
-    { id: 'sub-other-appliances', category_id: 'appliances', name: 'Kitchen Electrical Aids', slug: 'kitchen-electrical-aids', description: 'Food processors, hand blenders, and modern electrical tools.', image: '/Images/categories/Electronic_Appliances.jpg', order_num: 4 },
-
-    { id: 'sub-casseroles-hotpots', category_id: 'dining-serving', name: 'Insulated Hotpots & Casseroles', slug: 'hotpots-and-casseroles', description: 'Ribbed and mirror-finish thermal hotpots for hot dining.', image: '/Images/categories/Dining_Serving.jpg', order_num: 1 },
-    { id: 'sub-serving-bowls', category_id: 'dining-serving', name: 'Serving Bowls & Tableware', slug: 'serving-bowls', description: 'Deep food-grade serving bowls with matching lids and ladles.', image: '/Images/categories/Dining_Serving.jpg', order_num: 2 },
-    { id: 'sub-serving-accessories', category_id: 'dining-serving', name: 'Serving Accessories', slug: 'serving-accessories', description: 'Stainless steel ladles, platters, and table servers.', image: '/Images/categories/Dining_Serving.jpg', order_num: 3 },
-
-    { id: 'sub-ss-dinner-sets', category_id: 'dinner-sets', name: 'Stainless Steel Dinner Sets', slug: 'stainless-steel-dinner-sets', description: '24, 32, and 51 piece mirror-finish family dinner services.', image: '/Images/categories/Dinner_Sets.png', order_num: 1 },
-    { id: 'sub-royal-thali-sets', category_id: 'dinner-sets', name: 'Royal Thali Sets', slug: 'royal-thali-sets', description: 'Traditional South Indian dining thali sets with katoris.', image: '/Images/categories/Dinner_Sets.png', order_num: 2 },
-
-    { id: 'sub-insulated-flasks', category_id: 'drinkware', name: 'Vacuum Insulated Flasks', slug: 'vacuum-insulated-flasks', description: '24-hour hot & cold thermal flasks in SS 304 food-grade steel.', image: '/Images/categories/Sub_Drinkware_Flask.jpg', order_num: 1 },
-    { id: 'sub-water-bottles', category_id: 'drinkware', name: 'Stainless Steel Water Bottles', slug: 'ss-water-bottles', description: 'Single wall and double wall leakproof everyday water bottles.', image: '/Images/categories/Sub_Drinkware_Flask.jpg', order_num: 2 },
-    { id: 'sub-tumbler-sets', category_id: 'drinkware', name: 'Stainless Steel Tumbler Sets', slug: 'tumbler-sets', description: 'Heavy-gauge drinking glasses, tumblers, and water jugs.', image: '/Images/categories/Drinkware.jpg', order_num: 3 },
-
-    { id: 'sub-kitchen-combos', category_id: 'combo-gifts', name: 'Kitchen Combo Sets', slug: 'kitchen-combo-sets', description: 'Curated combinations of cookware, casseroles, and appliances.', image: '/Images/categories/Combo_Gift_Sets.jpg', order_num: 1 },
-    { id: 'sub-cookware-gift-sets', category_id: 'combo-gifts', name: 'Cookware Gift Sets', slug: 'cookware-gift-sets', description: 'Premium non-stick and steel sets packed for wedding gifting.', image: '/Images/categories/Combo_Gift_Sets.jpg', order_num: 2 },
-
-    { id: 'sub-diwali-packs', category_id: 'festival-gifts', name: 'Diwali Celebration Bundles', slug: 'diwali-celebration-bundles', description: 'High-utility kitchen combos for Diwali festive distribution.', image: '/Images/categories/Festival_Gift_Packs.jpg', order_num: 1 },
-    { id: 'sub-pongal-packs', category_id: 'festival-gifts', name: 'Pongal Festival Packs', slug: 'pongal-festival-packs', description: 'Traditional brass and stainless steel harvest festival sets.', image: '/Images/categories/Festival_Gift_Packs.jpg', order_num: 2 },
-
-    { id: 'sub-value-cookers', category_id: 'value-series', name: 'Value Series Pressure Cookers', slug: 'value-pressure-cookers', description: 'Dependable, ISI-certified everyday pressure cookers.', image: '/Images/categories/Value_Series.jpg', order_num: 1 },
-    { id: 'sub-value-cookware', category_id: 'value-series', name: 'Value Series Cookware', slug: 'value-cookware', description: 'Everyday budget-conscious aluminium and stainless pots and pans.', image: '/Images/categories/Sub_Value_Cookware.jpg', order_num: 2 }
-  ];
-
-  const insertSubcategory = db.prepare(`
-    INSERT INTO subcategories (id, category_id, name, slug, description, image, order_num)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      category_id = excluded.category_id,
-      name = excluded.name,
-      slug = excluded.slug,
-      description = excluded.description,
-      image = excluded.image,
-      order_num = excluded.order_num
-  `);
-  subcategories.forEach(s => insertSubcategory.run(s.id, s.category_id, s.name, s.slug, s.description, s.image, s.order_num));
+  await db.execBatch(categories.map(c => ({
+    sql: `
+      INSERT INTO categories (id, name, slug, description, image, featured, order_num, seo_title, seo_description, seo_keywords)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name,
+        slug = excluded.slug,
+        description = excluded.description,
+        image = excluded.image,
+        featured = excluded.featured,
+        order_num = excluded.order_num,
+        seo_title = excluded.seo_title,
+        seo_description = excluded.seo_description,
+        seo_keywords = excluded.seo_keywords
+    `,
+    params: [c.id, c.name, c.slug, c.description, c.image, c.featured, c.order_num, c.seo_title, c.seo_description, c.seo_keywords]
+  })));
 
   const catNameById = Object.fromEntries(categories.map(c => [c.id, c.name]));
+  const catSlugById = Object.fromEntries(categories.map(c => [c.id, c.slug]));
 
-  // 3. Products across all 12 categories (strictly organized in /Images/<Category>/<Product Name>/<Product_name>.ext)
+  // 3. Products directly under Categories (no subcategories, no SKU exposure, price-aware variants)
   const rawProducts = [
     {
       id: 'prod-01',
       name: 'KTECH 750W Heavy Duty Mixer Grinder with 3 SS Jars',
       slug: 'ktech-750w-heavy-duty-mixer-grinder',
-      sku: 'KT-MG-750',
+      price: 3890,
       category_id: 'mixer-grinders',
-      subcategory_id: 'sub-mixer-grinders',
       short_description: 'Pure 100% copper motor mixer grinder with 3 heavy stainless steel jars for wet, dry and chutney grinding.',
       full_description: 'Designed for South Indian cooking and heavy-duty daily tasks, the KTECH 750W Mixer Grinder features an overload protector, air-channel cooling technology, and precision-engineered razor-sharp stainless steel blades.',
       extMain: '.jpg',
@@ -313,7 +254,11 @@ function seedDatabase() {
         'Leakproof Flow-Breaker Jars',
         'Anti-Skid Vacuum Rubber Feet'
       ]),
-      variants: JSON.stringify(['Teal & White', 'Gloss Black', 'Silver Grey']),
+      variants: JSON.stringify([
+        { label: 'Teal & White (750W)', price: 3890, default: true },
+        { label: 'Gloss Black (750W)', price: 3990 },
+        { label: 'Silver Grey (1000W Pro)', price: 4490 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 750W Heavy Duty Mixer Grinder with 3 SS Jars | Copper Motor',
       seo_description: 'Buy or enquire bulk for KTECH 750W Pure Copper Motor Mixer Grinder with 3 heavy-gauge SS 304 jars. Ideal for South Indian wet grinding & chutney.',
@@ -324,9 +269,8 @@ function seedDatabase() {
       id: 'prod-02',
       name: 'KTECH 3-Piece Granite Finish Non-Stick Cookware Set',
       slug: 'ktech-3-piece-granite-non-stick-cookware-set',
-      sku: 'KT-NS-3PC',
+      price: 2490,
       category_id: 'nonstick',
-      subcategory_id: 'sub-non-stick-sets',
       short_description: 'Tough 5-layer scratch resistant granite non-stick set including Kadai with glass lid, Dosa Tawa, and Fry Pan.',
       full_description: 'Cook delicious meals with minimal oil. The KTECH Granite Cookware collection features an induction and gas compatible spiral base, heavy-gauge virgin aluminium body, and soft-touch heat-resistant bakelite handles.',
       extMain: '.jpg',
@@ -345,7 +289,11 @@ function seedDatabase() {
         'Ergonomic Soft-Touch Handles',
         'Induction & Gas Friendly Base'
       ]),
-      variants: JSON.stringify(['Granite Grey', 'Granite Red', 'Granite Green']),
+      variants: JSON.stringify([
+        { label: 'Granite Teal (3-Piece)', price: 2490, default: true },
+        { label: 'Granite Red (3-Piece)', price: 2490 },
+        { label: 'Granite Grey (5-Piece Pro)', price: 3390 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 3-Piece Granite Non-Stick Cookware Set (Kadai, Tawa, Pan)',
       seo_description: 'PFOA-free 5-layer German Greblon granite non-stick cookware set with 24cm Kadai, 28cm Dosa Tawa, and 24cm Fry Pan. Gas & induction compatible.',
@@ -356,9 +304,8 @@ function seedDatabase() {
       id: 'prod-03',
       name: 'KTECH 3-Burner Toughened Glass Top LPG Gas Stove',
       slug: 'ktech-3-burner-toughened-glass-lpg-gas-stove',
-      sku: 'KT-GS-3B',
+      price: 4690,
       category_id: 'gas-stoves',
-      subcategory_id: 'sub-three-burner',
       short_description: '7mm shatterproof toughened black glass cooktop with high thermal efficiency forged brass burners.',
       full_description: 'Engineered for Indian homes and modern kitchen countertops. Features spill-proof stainless steel drip trays, high-precision brass gas valves for smooth flame regulation, and sturdy powder-coated pan supports.',
       extMain: '.jpg',
@@ -377,7 +324,11 @@ function seedDatabase() {
         '360° Revolving Gas Inlet Nozzle',
         'Sturdy Non-Slip Rubber Base'
       ]),
-      variants: JSON.stringify(['Black Glass 3-Burner', 'Black Glass 2-Burner', 'Black Glass 4-Burner']),
+      variants: JSON.stringify([
+        { label: '2-Burner Glass Top', price: 3490 },
+        { label: '3-Burner Glass Top', price: 4690, default: true },
+        { label: '4-Burner Glass Top', price: 5890 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 3-Burner Toughened Glass LPG Gas Stove | Brass Burners',
       seo_description: 'ISI-certified 3-burner LPG gas stove with 7mm shatterproof black glass top and heavy tri-pin forged brass burners.',
@@ -388,9 +339,8 @@ function seedDatabase() {
       id: 'prod-04',
       name: 'KTECH 32-Piece Stainless Steel Royal Family Dinner Set',
       slug: 'ktech-32-piece-stainless-steel-royal-dinner-set',
-      sku: 'KT-DS-32',
+      price: 3290,
       category_id: 'dinner-sets',
-      subcategory_id: 'sub-ss-dinner-sets',
       short_description: 'Complete 32-piece food-grade mirror polish stainless steel dinner service set for 6 persons.',
       full_description: 'Crafted from premium 200/304 series heavy-gauge stainless steel with high mirror luster. Resistant to corrosion and dents, perfect for everyday family dining as well as wedding and housewarming gifts.',
       extMain: '.jpg',
@@ -408,7 +358,11 @@ function seedDatabase() {
         'Ideal for Gifting & Everyday Meals',
         'Stackable Space-Saving Design'
       ]),
-      variants: JSON.stringify(['32-Piece Set', '24-Piece Set', '51-Piece Grand Set']),
+      variants: JSON.stringify([
+        { label: '24-Piece Set', price: 2490 },
+        { label: '32-Piece Set', price: 3290, default: true },
+        { label: '51-Piece Grand Set', price: 4890 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 32-Piece Stainless Steel Family Dinner Set | Mirror Polish',
       seo_description: '32-piece rust-proof food-grade stainless steel royal dinner service for 6 persons. Ideal for daily meals, wedding gifts & wholesale supply.',
@@ -419,9 +373,8 @@ function seedDatabase() {
       id: 'prod-05',
       name: 'KTECH 5-Piece Kitchen Combo Gift Set in Presentation Box',
       slug: 'ktech-5-piece-kitchen-combo-gift-set',
-      sku: 'KT-CG-5PC',
+      price: 2750,
       category_id: 'combo-gifts',
-      subcategory_id: 'sub-kitchen-combos',
       short_description: 'Curated combination of insulated casserole, non-stick tawa, saucepan, and kitchen essentials.',
       full_description: 'An all-in-one kitchen starter combo designed for celebrations, wedding gifts, and promotional gifting. Includes essential daily cookware and insulated dining ware made with top-tier materials.',
       extMain: '.jpg',
@@ -438,7 +391,10 @@ function seedDatabase() {
         'Lightweight Yet Sturdy Build',
         'Direct Factory Wholesale Pricing'
       ]),
-      variants: JSON.stringify(['Standard 5-Piece', 'Deluxe 7-Piece']),
+      variants: JSON.stringify([
+        { label: 'Standard 5-Piece', price: 2750, default: true },
+        { label: 'Deluxe 7-Piece', price: 3690 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 5-Piece Kitchen Combo Gift Set | Corporate & Wedding Gifting',
       seo_description: 'Curated 5-piece kitchen gift combo featuring insulated casserole, non-stick tawa, and SS saucepan in presentation gift box.',
@@ -449,9 +405,8 @@ function seedDatabase() {
       id: 'prod-06',
       name: 'KTECH 2000W Preset Induction Cooktop & 1.8L Electric Kettle',
       slug: 'ktech-2000w-induction-cooktop-electric-kettle',
-      sku: 'KT-EA-2000',
+      price: 3450,
       category_id: 'appliances',
-      subcategory_id: 'sub-induction-cooktops',
       short_description: 'High-speed electromagnetic induction cooktop with Indian preset menus and rapid-boil cordless electric kettle.',
       full_description: 'Save cooking gas and cut boiling time in half with this energy-efficient duo. The induction cooktop features touch control with auto-shutoff safety, paired with a food-grade 1.8L stainless steel auto-cut electric kettle.',
       extMain: '.jpg',
@@ -469,7 +424,11 @@ function seedDatabase() {
         'Cool-Touch Exterior on Kettle',
         'Child Lock & Timer on Induction'
       ]),
-      variants: JSON.stringify(['Induction + Kettle Set', 'Induction Solo', 'Kettle Solo']),
+      variants: JSON.stringify([
+        { label: 'Induction + Kettle Set', price: 3450, default: true },
+        { label: '2000W Induction Solo', price: 2290 },
+        { label: '1.8L Electric Kettle Solo', price: 1290 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 2000W Preset Induction Cooktop & 1.8L Electric Kettle',
       seo_description: 'Save gas with KTECH 2000W Indian preset induction cooktop and 1.8L SS 304 rapid-boil cordless electric kettle.',
@@ -478,17 +437,17 @@ function seedDatabase() {
     },
     {
       id: 'prod-07',
-      name: 'KTECH 5L Tri-Ply Stainless Steel Pressure Cooker (Inner Lid)',
+      name: 'KTECH Tri-Ply Stainless Steel Pressure Cooker (Inner Lid)',
+      imageFolderName: 'KTECH 5L Tri-Ply Stainless Steel Pressure Cooker (Inner Lid)',
       slug: 'ktech-5l-tri-ply-stainless-steel-pressure-cooker',
-      sku: 'KT-PC-SS5',
+      price: 3190,
       category_id: 'triply-cookware',
-      subcategory_id: 'sub-triply-cookers',
-      short_description: '3-layer clad stainless steel and aluminium core pressure cooker for 20% faster and safe cooking.',
+      short_description: '3-layer clad stainless steel and aluminium core pressure cooker available in 3L, 5L, 6L, and 7.5L capacities.',
       full_description: 'Crafted with a sandwich of SS 304 interior, aluminium core, and magnetic SS 430 exterior base. Eliminates hot spots, retains vitamins, and handles pressure with a precision weight valve and gasket release system.',
       extMain: '.jpg',
       extraExts: ['.jpg'],
       specifications: JSON.stringify({
-        'Capacity': '5.0 Litres (Available in 2L, 3L, 5L, 7.5L)',
+        'Capacity Options': '3 Litre / 5 Litre / 6 Litre / 7.5 Litre',
         'Construction': 'Tri-Ply Base to Rim (SS 304 + Alu Core + SS 430)',
         'Lid Type': 'Inner Lid Safety Locking System',
         'Base': 'Induction, Gas, Ceramic & Electric Cooktop Compatible',
@@ -500,20 +459,24 @@ function seedDatabase() {
         'Heavy Gauge Ergonomic Stay-Cool Handles',
         '5 Years Manufacturer Replacement Warranty'
       ]),
-      variants: JSON.stringify(['3 Litre', '5 Litre', '7.5 Litre']),
+      variants: JSON.stringify([
+        { label: '3 Litre', price: 2490 },
+        { label: '5 Litre', price: 3190, default: true },
+        { label: '6 Litre', price: 3590 },
+        { label: '7.5 Litre', price: 4190 }
+      ]),
       featured: 1,
-      seo_title: 'KTECH 5L Tri-Ply Stainless Steel Pressure Cooker | Induction Safe',
-      seo_description: 'Shop KTECH 5L Tri-Ply SS 304 inner-lid pressure cooker with aluminium core for uniform heating, induction compatibility & 5-year warranty.',
-      seo_keywords: '5l tri ply pressure cooker, stainless steel inner lid cooker, induction pressure cooker',
-      image_alt: 'KTECH 5L Tri-Ply Stainless Steel Inner Lid Pressure Cooker'
+      seo_title: 'KTECH Tri-Ply Stainless Steel Pressure Cooker (3L, 5L, 6L, 7.5L)',
+      seo_description: 'Shop KTECH Tri-Ply SS 304 inner-lid pressure cooker in 3L, 5L, 6L & 7.5L sizes with aluminium core for uniform heating and 5-year warranty.',
+      seo_keywords: 'tri ply pressure cooker, stainless steel inner lid cooker, 3l 5l 6l pressure cooker',
+      image_alt: 'KTECH Tri-Ply Stainless Steel Inner Lid Pressure Cooker'
     },
     {
       id: 'prod-08',
       name: 'KTECH Executive Corporate & Festive Gifting Hamper',
       slug: 'ktech-executive-corporate-festive-gifting-hamper',
-      sku: 'KT-BG-CORP',
+      price: 1850,
       category_id: 'festival-gifts',
-      subcategory_id: 'sub-diwali-packs',
       short_description: 'Premium curated executive kitchenware boxes designed for employee rewards, clients, and festival celebrations.',
       full_description: 'From Diwali corporate hampers to festive annual bonuses, KTECH supplies ready-to-dispatch gift sets directly from our Coimbatore hub. Custom branding, corporate logo engraving, and special packaging options available for orders of 50+ units.',
       extMain: '.jpg',
@@ -531,7 +494,11 @@ function seedDatabase() {
         'PAN India Safe Courier Dispatch',
         'Highest Quality Food Grade Standards'
       ]),
-      variants: JSON.stringify(['Gold Tier Hamper', 'Silver Tier Hamper', 'Custom Configuration']),
+      variants: JSON.stringify([
+        { label: 'Silver Tier Hamper', price: 1450 },
+        { label: 'Gold Tier Hamper', price: 1850, default: true },
+        { label: 'Platinum Custom Pack', price: 2650 }
+      ]),
       featured: 1,
       seo_title: 'KTECH Executive Corporate & Festive Gifting Hamper | Custom Logo',
       seo_description: 'Order factory-direct custom-branded corporate gift hampers and kitchenware boxes for employees, clients, Diwali & Pongal with GST invoicing.',
@@ -542,9 +509,8 @@ function seedDatabase() {
       id: 'prod-09',
       name: 'KTECH Festive Celebration Kitchen Gift Set with Mixer & Pan',
       slug: 'ktech-festive-celebration-kitchen-gift-set',
-      sku: 'KT-FG-FEST',
+      price: 4150,
       category_id: 'festival-gifts',
-      subcategory_id: 'sub-diwali-packs',
       short_description: 'Complete festival gift bundle featuring copper motor mixer grinder and multi-purpose non-stick pan.',
       full_description: 'Celebrate Pongal, Diwali, and milestone celebrations with a practical, high-value gift that every household cherishes. Packed in festive vibrant graphics with tamper-evident sealing.',
       extMain: '.jpg',
@@ -561,7 +527,10 @@ function seedDatabase() {
         'Factory Direct Price Advantage',
         'Quick Turnaround on Bulk Dispatches'
       ]),
-      variants: JSON.stringify(['Festival Standard', 'Festival Premium']),
+      variants: JSON.stringify([
+        { label: 'Festival Standard', price: 4150, default: true },
+        { label: 'Festival Premium', price: 4950 }
+      ]),
       featured: 1,
       seo_title: 'KTECH Festive Celebration Gift Set with Mixer & Non-Stick Pan',
       seo_description: 'Complete festival celebration kitchen combo with KTECH copper-motor mixer grinder and granite non-stick tawa in gift pack.',
@@ -572,9 +541,8 @@ function seedDatabase() {
       id: 'prod-10',
       name: 'KTECH Heavy Gauge Stainless Steel Cookware Ensemble',
       slug: 'ktech-heavy-gauge-stainless-steel-cookware-ensemble',
-      sku: 'KT-CW-SS',
+      price: 2890,
       category_id: 'cookware',
-      subcategory_id: 'sub-ss-cookware',
       short_description: 'Heavy gauge food-grade stainless steel cooking ensemble: Deep Kadai, Saucepan, and Cooking Pot.',
       full_description: 'Built for rigorous everyday Indian cooking. Food-grade SS 304 construction ensures food safety, hygienic taste, and zero leaching. Features heavy encapsulated impact-bonded bases and stay-cool riveted handles.',
       extMain: '.png',
@@ -592,7 +560,10 @@ function seedDatabase() {
         'Induction & Gas Stove Friendly',
         'Durable Heavy Wall Gauge'
       ]),
-      variants: JSON.stringify(['3-Piece Set', '5-Piece Set']),
+      variants: JSON.stringify([
+        { label: '3-Piece Ensemble', price: 2890, default: true },
+        { label: '5-Piece Family Set', price: 4290 }
+      ]),
       featured: 1,
       seo_title: 'KTECH Heavy Gauge SS 304 Stainless Steel Cookware Set (3 & 5 Piece)',
       seo_description: 'Food-grade 18/8 SS 304 stainless steel cookware ensemble including stockpot, fry pan & saucepan with encapsulated induction base.',
@@ -603,15 +574,14 @@ function seedDatabase() {
       id: 'prod-11',
       name: 'KTECH Insulated Stainless Steel Casserole & Hotpot Serving Set',
       slug: 'ktech-insulated-casserole-hotpot-serving-set',
-      sku: 'KT-DS-HOTPOT',
+      price: 1690,
       category_id: 'dining-serving',
-      subcategory_id: 'sub-casseroles-hotpots',
       short_description: 'Double-wall PUF insulated food warmer casserole with twist-lock lid keeps rotis, rice, and curries hot for 6+ hours.',
       full_description: 'Designed for gracious everyday serving and family feasts. High-grade mirror-polished stainless steel interior is completely non-reactive and odorless, while the stylish ribbed exterior brings elegance to any dining table.',
       extMain: '.jpg',
       extraExts: ['.jpg'],
       specifications: JSON.stringify({
-        'Capacity': '2500 ml & 1500 ml Double Pack',
+        'Capacity': '1500 ml / 2500 ml / Twin Pack',
         'Insulation': 'High-Density Polyurethane Foam (PUF) Thermal Barrier',
         'Interior': 'Food Grade SS 304 Stainless Steel Inner Lining',
         'Thermal Retention': 'Keeps Food Hot or Cold for up to 6 Hours',
@@ -623,7 +593,11 @@ function seedDatabase() {
         '100% Odor-Free Food Grade Stainless Core',
         'Preserves Freshness, Taste and Aroma'
       ]),
-      variants: JSON.stringify(['Pastel Teal 2500ml', 'Pastel Teal 1500ml', 'Twin Pack (1500ml + 2500ml)']),
+      variants: JSON.stringify([
+        { label: 'Pastel Teal 1500ml', price: 1190 },
+        { label: 'Pastel Teal 2500ml', price: 1690, default: true },
+        { label: 'Twin Pack (1500 + 2500ml)', price: 2690 }
+      ]),
       featured: 1,
       seo_title: 'KTECH Insulated Stainless Steel Casserole & Hotpot Serving Set',
       seo_description: 'Double-wall PUF insulated hotpot casserole with SS 304 inner lining and twist-lock lid keeps food steaming hot for 6+ hours.',
@@ -634,15 +608,14 @@ function seedDatabase() {
       id: 'prod-12',
       name: 'KTECH 1000ml Vacuum Insulated Stainless Steel Thermal Flask',
       slug: 'ktech-1000ml-vacuum-insulated-thermal-flask',
-      sku: 'KT-DW-FLASK1L',
+      price: 890,
       category_id: 'drinkware',
-      subcategory_id: 'sub-insulated-flasks',
       short_description: 'Double-wall copper coated vacuum flask keeping beverages steaming hot or ice cold for 24 hours.',
       full_description: 'Crafted from 18/8 food-grade SS 304 with advanced copper-plated vacuum technology. Sweat-proof, condensation-free, and leak-proof design perfect for travel, office, bedside, and gym.',
       extMain: '.jpg',
       extraExts: ['.jpg'],
       specifications: JSON.stringify({
-        'Capacity': '1000 ml (1 Litre)',
+        'Capacity': '750 ml / 1000 ml (1 Litre)',
         'Insulation': 'Double Wall Copper Vacuum Insulation',
         'Thermal Retention': '24 Hours Cold / 18 Hours Hot',
         'Material': 'Inner & Outer SS 304 Surgical Grade Steel',
@@ -654,7 +627,11 @@ function seedDatabase() {
         'Sweat-Free Powder Coated Exterior',
         'Sturdy Retractable Carry Strap'
       ]),
-      variants: JSON.stringify(['Metallic Silver 1L', 'Matte Black 1L', '750ml Compact']),
+      variants: JSON.stringify([
+        { label: '750ml Compact Steel', price: 690 },
+        { label: 'Metallic Silver 1L', price: 890, default: true },
+        { label: 'Matte Black 1L', price: 950 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 1000ml Vacuum Insulated Stainless Steel Thermal Flask (24H)',
       seo_description: '1L double-wall copper-insulated SS 304 vacuum flask keeping drinks hot 18h / cold 24h. Leakproof, sweat-free & BPA-free.',
@@ -665,15 +642,14 @@ function seedDatabase() {
       id: 'prod-13',
       name: 'KTECH 6-Piece Heavy Gauge Stainless Steel Tumbler Set',
       slug: 'ktech-6-piece-stainless-steel-tumbler-set',
-      sku: 'KT-DW-TUMBLER6',
+      price: 790,
       category_id: 'drinkware',
-      subcategory_id: 'sub-tumbler-sets',
       short_description: 'Classic South Indian mirror-polished dining tumblers in heavy food-grade stainless steel.',
       full_description: 'Traditional yet timeless, these heavy gauge stainless steel drinking glasses are ideal for everyday water, lassi, buttermilk, and filter coffee. Features rolled edges for mouth comfort and unbreakable durability.',
       extMain: '.jpg',
       extraExts: [],
       specifications: JSON.stringify({
-        'Quantity': 'Set of 6 Tumblers',
+        'Quantity': '6-Piece / 12-Piece Family Pack',
         'Capacity': '350 ml each',
         'Material': 'Food Grade Stainless Steel',
         'Finish': 'High Gloss Mirror Polish',
@@ -685,7 +661,10 @@ function seedDatabase() {
         'Stackable Space-Saving Build',
         'Corrosion & Acid Resistant'
       ]),
-      variants: JSON.stringify(['6-Piece Set (350ml)', '12-Piece Family Pack']),
+      variants: JSON.stringify([
+        { label: '6-Piece Set (350ml)', price: 790, default: true },
+        { label: '12-Piece Family Pack', price: 1490 }
+      ]),
       featured: 1,
       seo_title: 'KTECH 6-Piece Heavy Gauge Stainless Steel Tumbler Set (350ml)',
       seo_description: 'Unbreakable mirror-polished 350ml heavy-gauge stainless steel tumbler glasses for home dining, water, lassi & filter coffee.',
@@ -694,17 +673,17 @@ function seedDatabase() {
     },
     {
       id: 'prod-14',
-      name: 'KTECH Value Series 3L Everyday Pressure Cooker',
+      name: 'KTECH Value Series Everyday Pressure Cooker',
+      imageFolderName: 'KTECH Value Series 3L Everyday Pressure Cooker',
       slug: 'ktech-value-series-3l-everyday-pressure-cooker',
-      sku: 'KT-VS-PC3L',
+      price: 1290,
       category_id: 'value-series',
-      subcategory_id: 'sub-value-cookers',
-      short_description: 'High-utility, budget-friendly ISI-certified pressure cooker for fast daily cooking.',
+      short_description: 'High-utility, budget-friendly ISI-certified pressure cooker available in 3 Litre, 5 Litre, and 6 Litre capacities.',
       full_description: 'The KTECH Value Series delivers proven durability at an economical price point. Made with virgin grade aluminium alloy, precision vent weight, and durable heat-resistant bakelite handles for dependable everyday performance.',
       extMain: '.jpg',
       extraExts: [],
       specifications: JSON.stringify({
-        'Capacity': '3.0 Litres (Also in 2L & 5L)',
+        'Capacity Options': '3 Litre / 5 Litre / 6 Litre',
         'Material': 'Pure Virgin Aluminium Alloy Body',
         'Safety': 'ISI Certified with Metallic Safety Plug & Precision Vent Weight',
         'Base': 'Gas Stove Compatible Thermal Base',
@@ -716,26 +695,29 @@ function seedDatabase() {
         'Heavy-Duty Stay-Cool Grip Handles',
         'Reliable Safety Release Mechanism'
       ]),
-      variants: JSON.stringify(['3 Litre Outer Lid', '5 Litre Outer Lid']),
+      variants: JSON.stringify([
+        { label: '3 Litre Outer Lid', price: 1290, default: true },
+        { label: '5 Litre Outer Lid', price: 1690 },
+        { label: '6 Litre Outer Lid', price: 1950 }
+      ]),
       featured: 1,
-      seo_title: 'KTECH Value Series 3L Everyday Pressure Cooker | ISI Certified',
-      seo_description: 'Affordable ISI-certified 3-litre virgin aluminium pressure cooker from KTECH Value Series with rapid heat base and 2-year warranty.',
-      seo_keywords: '3l pressure cooker value series, budget pressure cooker india, isi aluminium cooker',
-      image_alt: 'KTECH Value Series 3L Everyday Pressure Cooker'
+      seo_title: 'KTECH Value Series Everyday Pressure Cooker (3L, 5L, 6L)',
+      seo_description: 'Affordable ISI-certified virgin aluminium pressure cooker in 3L, 5L & 6L sizes from KTECH Value Series with rapid heat base.',
+      seo_keywords: 'pressure cooker value series, 3l 5l 6l pressure cooker india, isi aluminium cooker',
+      image_alt: 'KTECH Value Series Everyday Pressure Cooker'
     },
     {
       id: 'prod-15',
       name: 'KTECH MasterChef Tri-Ply 24cm Deep Kadai with Stainless Lid',
       slug: 'ktech-masterchef-tri-ply-24cm-deep-kadai',
-      sku: 'KT-TP-KADAI24',
+      price: 2190,
       category_id: 'triply-cookware',
-      subcategory_id: 'sub-triply-kadai',
       short_description: 'Professional 3-ply clad deep kadai with cast stainless steel stay-cool handles and tight-fitting lid.',
       full_description: 'Engineered for discerning cooks and commercial chefs. Whole-body 3-ply clad construction delivers ultra-fast, perfectly even heat retention for deep frying, sautéing, and simmering traditional curries without burning.',
       extMain: '.jpg',
       extraExts: ['.jpg'],
       specifications: JSON.stringify({
-        'Diameter': '24 cm (2.8 Litre Capacity)',
+        'Diameter Options': '24cm (2.8L) / 26cm (3.5L) / 28cm (4.5L)',
         'Construction': 'Full Body Tri-Ply (SS 304 Inner + Aluminium Core + Magnetic SS 430 Base)',
         'Handles': 'Ergonomic Cast Stainless Steel Riveted Handles',
         'Lid': 'Heavy Stainless Steel Snug-Fit Lid',
@@ -747,78 +729,63 @@ function seedDatabase() {
         'Mirror Finished Non-Porous Stainless Surface',
         '10 Years Manufacturer Warranty'
       ]),
-      variants: JSON.stringify(['24cm (2.8L)', '26cm (3.5L)', '28cm (4.5L)']),
+      variants: JSON.stringify([
+        { label: '24cm (2.8L)', price: 2190, default: true },
+        { label: '26cm (3.5L)', price: 2490 },
+        { label: '28cm (4.5L)', price: 2890 }
+      ]),
       featured: 1,
-      seo_title: 'KTECH MasterChef Tri-Ply 24cm Deep Kadai with Steel Lid | 10Y Warranty',
-      seo_description: 'Professional 3-ply stainless steel clad 24cm deep kadai with riveted stay-cool handles, induction compatibility & 10-year warranty.',
+      seo_title: 'KTECH MasterChef Tri-Ply Deep Kadai with Steel Lid | 10Y Warranty',
+      seo_description: 'Professional 3-ply stainless steel clad deep kadai in 24cm, 26cm & 28cm sizes with riveted stay-cool handles & 10-year warranty.',
       seo_keywords: 'tri ply deep kadai 24cm, masterchef triply kadai with lid, induction steel kadai',
       image_alt: 'KTECH MasterChef Tri-Ply 24cm Deep Kadai with Stainless Steel Lid'
     }
   ];
 
-  const insertProduct = db.prepare(`
-    INSERT INTO products (
-      id, name, slug, sku, price, category_id, subcategory_id, short_description, full_description,
-      image, gallery, specifications, features, variants, featured, status,
-      seo_title, seo_description, seo_keywords, image_alt, canonical_url, og_title, og_description, robots_meta
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, 'index, follow')
-    ON CONFLICT(id) DO UPDATE SET
-      name = excluded.name,
-      slug = excluded.slug,
-      sku = excluded.sku,
-      price = excluded.price,
-      category_id = excluded.category_id,
-      subcategory_id = excluded.subcategory_id,
-      short_description = excluded.short_description,
-      full_description = excluded.full_description,
-      image = excluded.image,
-      gallery = excluded.gallery,
-      specifications = excluded.specifications,
-      features = excluded.features,
-      variants = excluded.variants,
-      featured = excluded.featured,
-      seo_title = excluded.seo_title,
-      seo_description = excluded.seo_description,
-      seo_keywords = excluded.seo_keywords,
-      image_alt = excluded.image_alt
-  `);
-
-  const seededPrices = {
-    'prod-01': 3890, 'prod-02': 2490, 'prod-03': 4690, 'prod-04': 3290, 'prod-05': 2750,
-    'prod-06': 3450, 'prod-07': 3190, 'prod-08': 1850, 'prod-09': 4150, 'prod-10': 2890,
-    'prod-11': 1690, 'prod-12': 890, 'prod-13': 790, 'prod-14': 1290, 'prod-15': 2190
-  };
-
-  rawProducts.forEach(p => {
+  const productStmts = rawProducts.map(p => {
     const catName = catNameById[p.category_id] || 'Cookware';
-    const paths = buildSeededProductPaths(catName, p.name, p.extMain, p.extraExts);
-    const priceVal = Number(p.price) || seededPrices[p.id] || 1990;
-    insertProduct.run(
-      p.id,
-      p.name,
-      p.slug,
-      p.sku,
-      priceVal,
-      p.category_id,
-      p.subcategory_id,
-      p.short_description,
-      p.full_description,
-      paths.image,
-      paths.gallery,
-      p.specifications,
-      p.features,
-      p.variants,
-      p.featured,
-      p.seo_title,
-      p.seo_description,
-      p.seo_keywords,
-      p.image_alt,
-      `/products/${p.slug}`,
-      p.seo_title,
-      p.seo_description
-    );
+    const catSlug = catSlugById[p.category_id] || p.category_id;
+    const paths = buildSeededProductPaths(catName, p.imageFolderName || p.name, p.extMain, p.extraExts);
+    const canonicalPath = `/${catSlug}/${p.slug}`;
+    return {
+      sql: `
+        INSERT INTO products (
+          id, name, slug, sku, price, category_id, subcategory_id, short_description, full_description,
+          image, gallery, specifications, features, variants, featured, status,
+          seo_title, seo_description, seo_keywords, image_alt, canonical_url, og_title, og_description, robots_meta
+        )
+        VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?, ?, ?, 'index, follow')
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          slug = excluded.slug,
+          sku = NULL,
+          price = excluded.price,
+          category_id = excluded.category_id,
+          subcategory_id = NULL,
+          short_description = excluded.short_description,
+          full_description = excluded.full_description,
+          image = excluded.image,
+          gallery = excluded.gallery,
+          specifications = excluded.specifications,
+          features = excluded.features,
+          variants = excluded.variants,
+          featured = excluded.featured,
+          seo_title = excluded.seo_title,
+          seo_description = excluded.seo_description,
+          seo_keywords = excluded.seo_keywords,
+          image_alt = excluded.image_alt,
+          canonical_url = excluded.canonical_url
+      `,
+      params: [
+        p.id, p.name, p.slug, p.price, p.category_id,
+        p.short_description, p.full_description, paths.image, paths.gallery,
+        p.specifications, p.features, p.variants, p.featured,
+        p.seo_title, p.seo_description, p.seo_keywords, p.image_alt,
+        canonicalPath, p.seo_title, p.seo_description
+      ]
+    };
   });
+  await db.execBatch(productStmts);
 
   // 4. Retail Stores
   const stores = [
@@ -880,25 +847,20 @@ function seedDatabase() {
     }
   ];
 
-  const insertStore = db.prepare(`
-    INSERT INTO stores (id, name, slug, city, address, phone, email, timings, map_link, image, is_hub, order_num)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      name = excluded.name,
-      slug = excluded.slug,
-      city = excluded.city,
-      address = excluded.address,
-      phone = excluded.phone,
-      email = excluded.email,
-      timings = excluded.timings,
-      map_link = excluded.map_link,
-      image = excluded.image,
-      is_hub = excluded.is_hub,
-      order_num = excluded.order_num
-  `);
-  stores.forEach(s => insertStore.run(s.id, s.name, s.slug, s.city, s.address, s.phone, s.email, s.timings, s.map_link, s.image, s.is_hub, s.order_num));
+  await db.execBatch(stores.map(s => ({
+    sql: `
+      INSERT INTO stores (id, name, slug, city, address, phone, email, timings, map_link, image, is_hub, order_num)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name, slug = excluded.slug, city = excluded.city,
+        address = excluded.address, phone = excluded.phone, email = excluded.email,
+        timings = excluded.timings, map_link = excluded.map_link, image = excluded.image,
+        is_hub = excluded.is_hub, order_num = excluded.order_num
+    `,
+    params: [s.id, s.name, s.slug, s.city, s.address, s.phone, s.email, s.timings, s.map_link, s.image, s.is_hub, s.order_num]
+  })));
 
-  // 5. Blogs (Using standardized /Images/Home/ paths)
+  // 5. Blogs
   const blogs = [
     {
       id: 'blog-01',
@@ -912,7 +874,7 @@ function seedDatabase() {
 <h3>2. Choosing the Ideal Family Capacity</h3>
 <ul>
   <li><strong>2 to 3 Litres:</strong> Compact daily batches for 1–3 family members, tadka bases, and quick rice prep.</li>
-  <li><strong>5 Litres (Most Popular):</strong> Ideal everyday choice for families of 4–6, one-pot pulao, sambar, and curries.</li>
+  <li><strong>5 to 6 Litres (Most Popular):</strong> Ideal everyday choice for families of 4–6, one-pot pulao, sambar, and curries.</li>
   <li><strong>7.5+ Litres:</strong> Built for joint families, weekend entertaining, and commercial kitchen batch prep.</li>
 </ul>
 <h3>3. Inner Lid vs Outer Lid Construction</h3>
@@ -965,20 +927,17 @@ function seedDatabase() {
     }
   ];
 
-  const insertBlog = db.prepare(`
-    INSERT INTO blogs (id, title, slug, category, excerpt, content, image, author, read_time, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
-    ON CONFLICT(id) DO UPDATE SET
-      title = excluded.title,
-      slug = excluded.slug,
-      category = excluded.category,
-      excerpt = excluded.excerpt,
-      content = excluded.content,
-      image = excluded.image,
-      author = excluded.author,
-      read_time = excluded.read_time
-  `);
-  blogs.forEach(b => insertBlog.run(b.id, b.title, b.slug, b.category, b.excerpt, b.content, b.image, b.author, b.read_time));
+  await db.execBatch(blogs.map(b => ({
+    sql: `
+      INSERT INTO blogs (id, title, slug, category, excerpt, content, image, author, read_time, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title, slug = excluded.slug, category = excluded.category,
+        excerpt = excluded.excerpt, content = excluded.content, image = excluded.image,
+        author = excluded.author, read_time = excluded.read_time
+    `,
+    params: [b.id, b.title, b.slug, b.category, b.excerpt, b.content, b.image, b.author, b.read_time]
+  })));
 
   // 6. Default Site Pages SEO Metadata
   const pagesSeo = [
@@ -1030,7 +989,7 @@ function seedDatabase() {
       seo_keywords: 'about ktech, coimbatore home appliances manufacturer, ktech heritage',
       og_title: 'About KTECH Home Appliances',
       og_description: 'Quality Products. Trusted Partnerships across South India and nationwide.',
-      og_image: '/Images/Home/about-emblem.png',
+      og_image: '/Images/Home/ktech-logo-hires.png',
       canonical_url: '/about-us',
       robots_meta: 'index, follow'
     },
@@ -1088,29 +1047,24 @@ function seedDatabase() {
     }
   ];
 
-  const insertPageSeo = db.prepare(`
-    INSERT INTO page_seo (page_key, page_name, path, seo_title, seo_description, seo_keywords, og_title, og_description, og_image, canonical_url, robots_meta)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(page_key) DO NOTHING
-  `);
-  pagesSeo.forEach(p =>
-    insertPageSeo.run(
-      p.page_key, p.page_name, p.path, p.seo_title, p.seo_description,
-      p.seo_keywords, p.og_title, p.og_description, p.og_image, p.canonical_url, p.robots_meta
-    )
-  );
+  await db.execBatch(pagesSeo.map(p => ({
+    sql: `
+      INSERT INTO page_seo (page_key, page_name, path, seo_title, seo_description, seo_keywords, og_title, og_description, og_image, canonical_url, robots_meta)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(page_key) DO NOTHING
+    `,
+    params: [p.page_key, p.page_name, p.path, p.seo_title, p.seo_description, p.seo_keywords, p.og_title, p.og_description, p.og_image, p.canonical_url, p.robots_meta]
+  })));
 
-  console.log('Database seeded successfully!');
-  console.log(`- Categories:    ${categories.length}`);
-  console.log(`- Subcategories: ${subcategories.length}`);
-  console.log(`- Products:      ${rawProducts.length}`);
-  console.log(`- Stores:        ${stores.length}`);
-  console.log(`- Blogs:         ${blogs.length}`);
-  console.log(`- SEO Pages:     ${pagesSeo.length}`);
+  db.checkpoint();
+  console.log(`Database seeded successfully (${db.mode}): ${categories.length} categories, ${rawProducts.length} products, ${stores.length} stores, ${blogs.length} blogs.`);
 }
 
 if (require.main === module) {
-  seedDatabase();
+  seedDatabase().catch(err => {
+    console.error('Seed error:', err);
+    process.exit(1);
+  });
 }
 
 module.exports = seedDatabase;

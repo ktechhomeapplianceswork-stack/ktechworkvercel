@@ -6,7 +6,7 @@
   <title>Product Details | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=42">
+  <link rel="stylesheet" href="/styles.css?v=44">
   <style>
     .product-detail-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 36px 50px; align-items: start; }
     .gallery-container { position: static; min-width: 0; }
@@ -28,10 +28,18 @@
     .thumbnail-item { width: 75px; height: 75px; border-radius: 12px; border: 2px solid var(--color-border); background: #fff; padding: 6px; cursor: pointer; transition: all .2s; }
     .thumbnail-item.active, .thumbnail-item:hover { border-color: var(--color-primary); }
     .thumbnail-item img { width: 100%; height: 100%; object-fit: contain; }
-    .sku-badge { font-family: monospace; font-size: 12px; background: #e4f3f5; color: var(--color-primary-dark); padding: 4px 8px; border-radius: 6px; }
     .feature-bullets { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 10px; }
     .feature-bullets li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--color-body); }
     .feature-bullets li:before { content: '✓'; color: var(--color-primary); font-weight: 800; }
+    .prod-variants-box { margin: 16px 0 20px; padding: 14px 16px; background: #f3fbfc; border: 1px solid #caeef0; border-radius: 16px; }
+    .prod-variants-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-primary-dark); }
+    .prod-variants-selected { color: #008b91; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+    .prod-variants-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .prod-variant-btn { border: 1.5px solid #b5e3e6; background: #ffffff; color: #0d2e32; border-radius: 11px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 7px; }
+    .prod-variant-btn:hover { border-color: #00b3ba; color: #008288; background: #eefbfc; }
+    .prod-variant-btn.active { background: #0d2e32; border-color: #0d2e32; color: #ffffff; box-shadow: 0 4px 12px rgba(13, 46, 50, 0.2); }
+    .prod-variant-btn .v-price,
+    .prod-variant-btn .pv-price { font-size: 11.5px; font-weight: 600; opacity: 0.85; }
     .spec-table-box { background: #fff; border-radius: 18px; border: 1px solid var(--color-border); overflow: hidden; margin-top: 0; box-shadow: var(--shadow-card); }
     .spec-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .spec-table tr:nth-child(even) { background: #f6fdfe; }
@@ -61,7 +69,7 @@
   <header class="site-header">
     <div class="container nav">
       <a class="logo" href="/" aria-label="KTECH Home Appliances">
-        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" style="height:38px!important;max-height:40px!important;width:auto!important;max-width:140px!important;object-fit:contain!important;display:block!important;" height="38">
+        <img src="/Images/Home/ktech-logo.webp" alt="KTECH Home Appliances" class="logo-img" height="46">
       </a>
       <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
       <nav class="nav-links" id="nav-links">
@@ -102,11 +110,10 @@
             <div class="thumbnail-row" id="thumbnail-row"></div>
           </div>
 
-          <!-- Row 1 Right: Summary, Price, Quote Actions & Key Features -->
+          <!-- Row 1 Right: Summary, Price, Variants, Quote Actions & Key Features -->
           <div class="product-info-panel">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
               <span class="eyebrow" id="prod-category-badge">KTECH APPLIANCE</span>
-              <span class="sku-badge" id="prod-sku">SKU: KT-000</span>
             </div>
             <h1 id="prod-title" style="font-size:clamp(26px,3.2vw,38px); line-height:1.2; margin-bottom:10px; color:var(--color-heading);">
               Loading product details...
@@ -115,9 +122,18 @@
               <strong id="prod-price" style="font-size:22px; color:var(--color-primary-dark); font-weight:800;">₹0</strong>
               <span style="font-size:12px; color:var(--color-muted);">Unit Price · Bulk volume rates available</span>
             </div>
-            <p id="prod-short-desc" style="font-size:15.5px; color:var(--color-body); line-height:1.6; margin-bottom:20px;">
+            <p id="prod-short-desc" style="font-size:15.5px; color:var(--color-body); line-height:1.6; margin-bottom:16px;">
               Please wait while we load specifications from database.
             </p>
+
+            <!-- Interactive Product Variants Selector -->
+            <div id="prod-variants-wrap" class="prod-variants-box" style="display:none;">
+              <div class="prod-variants-header">
+                <span>Available Variants / Sizes</span>
+                <span class="prod-variants-selected" id="prod-variant-selected-label"></span>
+              </div>
+              <div class="prod-variants-list" id="prod-variants-list"></div>
+            </div>
 
             <!-- Conversion Action Buttons -->
             <div class="button-row detail-actions-row" style="margin-bottom:26px;">
@@ -168,15 +184,99 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=42"></script>
+  <script src="/script.js?v=44"></script>
   <script>
-    // Extract slug from URL pathname (e.g. /products/ktech-750w-heavy-duty-mixer-grinder)
     const pathParts = window.location.pathname.split('/').filter(Boolean);
-    const slug = pathParts[1] || 'ktech-750w-heavy-duty-mixer-grinder';
+    let productApiPath = '/api/products/ktech-750w-heavy-duty-mixer-grinder';
+    if (pathParts[0] === 'products' && pathParts[1]) {
+      productApiPath = '/api/products/' + encodeURIComponent(pathParts[1]);
+    } else if (pathParts.length >= 2) {
+      productApiPath = '/api/products/' + encodeURIComponent(pathParts[0]) + '/' + encodeURIComponent(pathParts[1]);
+    } else if (pathParts.length === 1) {
+      productApiPath = '/api/products/' + encodeURIComponent(pathParts[0]);
+    }
+
+    let currentProduct = null;
+    let normalizedVariants = [];
+    let selectedVariant = null;
+
+    function normalizeVariantList(raw) {
+      let arr = raw;
+      if (typeof raw === 'string') {
+        try { arr = JSON.parse(raw); } catch (_) { arr = []; }
+      }
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .map(v => {
+          if (v && typeof v === 'object') {
+            const label = String(v.label || v.name || v.size || '').trim();
+            if (!label) return null;
+            const pr = Number(v.price);
+            return { label, price: Number.isFinite(pr) && pr > 0 ? pr : null };
+          }
+          const str = String(v || '').trim();
+          if (!str) return null;
+          return { label: str, price: null };
+        })
+        .filter(Boolean);
+    }
+
+    function fmtINR(val) {
+      return window.formatPriceINR ? window.formatPriceINR(val) : ('₹' + Number(val || 0).toLocaleString('en-IN'));
+    }
+
+    function applySelectedVariant(idx) {
+      if (!currentProduct) return;
+      selectedVariant = normalizedVariants[idx] || null;
+      const activePrice = (selectedVariant && selectedVariant.price) ? selectedVariant.price : currentProduct.price;
+      const variantText = selectedVariant ? selectedVariant.label : '';
+
+      const priceEl = document.getElementById('prod-price');
+      if (priceEl) priceEl.textContent = fmtINR(activePrice);
+
+      const selLabelEl = document.getElementById('prod-variant-selected-label');
+      if (selLabelEl) selLabelEl.textContent = variantText;
+
+      document.querySelectorAll('#prod-variants-list .prod-variant-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === idx);
+      });
+
+      const productPayload = {
+        ...currentProduct,
+        price: activePrice,
+        selectedVariant: variantText
+      };
+
+      const addBtn = document.getElementById('btn-add-to-quote');
+      if (addBtn) {
+        addBtn.onclick = () => {
+          if (window.addProductToQuote) window.addProductToQuote(productPayload, 1, true);
+        };
+      }
+
+      const bulkBtn = document.getElementById('btn-request-quote');
+      if (bulkBtn) {
+        bulkBtn.onclick = () => {
+          if (window.openQuoteSidebar) {
+            window.openQuoteSidebar('bulk-quote', {
+              ...productPayload,
+              displayName: variantText ? `${currentProduct.name} (${variantText})` : currentProduct.name
+            });
+          }
+        };
+      }
+
+      const waMsg = `Hi KTECH, I am interested in pricing and bulk options for: ${currentProduct.name}${variantText ? ' (' + variantText + ')' : ''}`;
+      const waHref = `https://wa.me/917708878603?text=${encodeURIComponent(waMsg)}`;
+      const desktopWa = document.querySelector('.detail-actions-row .whatsapp-chat-link');
+      if (desktopWa) desktopWa.href = waHref;
+      const mobileWa = document.getElementById('m-bar-wa-prod');
+      if (mobileWa) mobileWa.href = waHref;
+    }
 
     async function loadProductDetail() {
       try {
-        const res = await fetch('/api/products/' + slug);
+        const res = await fetch(productApiPath);
         const data = await res.json();
 
         if (!res.ok || !data.success || !data.product) {
@@ -186,6 +286,7 @@
         }
 
         const p = data.product;
+        currentProduct = p;
         document.title = p.seo_title || `${p.name} | KTECH Home Appliances`;
         const metaDesc = document.querySelector('meta[name="description"]');
         if (metaDesc && (p.seo_description || p.short_description)) {
@@ -197,31 +298,55 @@
           document.head.appendChild(m);
         }
 
-        // Dynamic Breadcrumbs (Section 13)
+        // Dynamic Breadcrumbs (Category -> Product, No Subcategory)
         const bc = document.getElementById('detail-breadcrumbs');
         if (bc) {
+          const catSlug = p.category_slug || p.category_id;
           bc.innerHTML = `
             <a href="/">Home</a>
             <span class="separator">›</span>
             <a href="/products">Products</a>
-            ${p.category_name && p.category_slug ? `
+            ${p.category_name && catSlug ? `
               <span class="separator">›</span>
-              <a href="/categories/${p.category_slug}">${p.category_name}</a>
-            ` : ''}
-            ${p.subcategory_name && p.subcategory_slug && p.category_slug ? `
-              <span class="separator">›</span>
-              <a href="/categories/${p.category_slug}/${p.subcategory_slug}">${p.subcategory_name}</a>
+              <a href="/categories/${encodeURIComponent(catSlug)}">${p.category_name}</a>
             ` : ''}
             <span class="separator">›</span>
             <span class="current">${p.name}</span>
           `;
         }
         document.getElementById('prod-title').textContent = p.name;
-        document.getElementById('prod-price').textContent = window.formatPriceINR ? window.formatPriceINR(p.price) : ('₹' + Number(p.price || 0).toLocaleString('en-IN'));
-        document.getElementById('prod-sku').textContent = `SKU: ${p.sku || 'KT-GEN'}`;
+        document.getElementById('prod-price').textContent = fmtINR(p.price);
         document.getElementById('prod-category-badge').textContent = (p.category_name || 'KTECH').toUpperCase();
         document.getElementById('prod-short-desc').textContent = p.short_description || '';
         document.getElementById('prod-full-desc').textContent = p.full_description || '';
+
+        // Interactive Variants Selector (e.g., 3 Litre, 5 Litre, 6 Litre)
+        normalizedVariants = normalizeVariantList(p.variants);
+        const variantsWrap = document.getElementById('prod-variants-wrap');
+        const variantsList = document.getElementById('prod-variants-list');
+        if (variantsWrap && variantsList && normalizedVariants.length > 0) {
+          variantsWrap.style.display = 'block';
+          const urlVariantParam = new URLSearchParams(window.location.search).get('variant');
+          let defaultIdx = 0;
+          if (urlVariantParam) {
+            const matchedUrlIdx = normalizedVariants.findIndex(v => v.label.toLowerCase() === urlVariantParam.toLowerCase());
+            if (matchedUrlIdx >= 0) defaultIdx = matchedUrlIdx;
+          } else {
+            const priceMatchIdx = normalizedVariants.findIndex(v => v.price && Number(v.price) === Number(p.price));
+            if (priceMatchIdx >= 0) defaultIdx = priceMatchIdx;
+          }
+
+          variantsList.innerHTML = normalizedVariants.map((v, idx) => `
+            <button type="button" class="prod-variant-btn ${idx === defaultIdx ? 'active' : ''}" onclick="applySelectedVariant(${idx})">
+              <span class="pv-label">${v.label}</span>
+              ${v.price ? `<span class="pv-price">${fmtINR(v.price)}</span>` : ''}
+            </button>
+          `).join('');
+          applySelectedVariant(defaultIdx);
+        } else {
+          if (variantsWrap) variantsWrap.style.display = 'none';
+          applySelectedVariant(-1);
+        }
 
         // Main Image
         const mainImg = document.getElementById('main-product-img');
@@ -255,26 +380,6 @@
               <td>${v}</td>
             </tr>
           `).join('');
-        }
-
-        // Wire Up Buttons -> Separate Quote Cart & Right-Side Bulk Quote Sidebar
-        const addBtn = document.getElementById('btn-add-to-quote');
-        if (addBtn) {
-          addBtn.onclick = () => {
-            if (window.addProductToQuote) window.addProductToQuote(p, 1, true);
-          };
-        }
-        const bulkBtn = document.getElementById('btn-request-quote');
-        if (bulkBtn) {
-          bulkBtn.onclick = () => {
-            if (window.openQuoteSidebar) window.openQuoteSidebar('bulk-quote', p);
-          };
-        }
-
-        // Update Mobile Bottom Bar
-        const mobileWa = document.getElementById('m-bar-wa-prod');
-        if (mobileWa) {
-          mobileWa.href = `https://wa.me/917708878603?text=${encodeURIComponent('Hi KTECH, I am interested in getting pricing and specs for: ' + p.name)}`;
         }
 
         // Related Products

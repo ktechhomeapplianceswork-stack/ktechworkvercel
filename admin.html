@@ -7,7 +7,7 @@
   <title>KTECH Administration & SEO Portal</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=42">
+  <link rel="stylesheet" href="/styles.css?v=44">
   <style>
     body { background: #f3f8f6; min-height: 100vh; }
 
@@ -520,6 +520,14 @@
     </header>
 
     <main class="container" style="padding:24px 0 60px;">
+      <!-- System Persistence & Notification Status Bar -->
+      <div id="admin-system-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#effcfc; border:1px solid #bbe5e8; border-radius:14px; padding:10px 16px; margin-bottom:16px; font-size:12.5px;">
+        <div id="admin-system-badges" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="badge badge-new">Checking DB &amp; Email status...</span>
+        </div>
+        <button type="button" class="btn-xs" onclick="reseedDatabaseFromAdmin(this)">↻ Sync Catalogue to DB</button>
+      </div>
+
       <!-- Metrics -->
       <div class="stats-row">
         <div class="stat-card">
@@ -529,10 +537,6 @@
         <div class="stat-card">
           <span>Listed Categories</span>
           <strong id="stat-categories">-</strong>
-        </div>
-        <div class="stat-card">
-          <span>Subcategories</span>
-          <strong id="stat-subcategories">-</strong>
         </div>
         <div class="stat-card">
           <span>Customer Enquiries</span>
@@ -550,14 +554,13 @@
         <button class="admin-tab" data-tab="seo" onclick="switchTab('seo', this)">SEO Optimizer Suite</button>
         <button class="admin-tab" data-tab="enquiries" onclick="switchTab('enquiries', this)">Customer Enquiries (<span id="tab-count-enq">0</span>)</button>
         <button class="admin-tab" data-tab="quotes" onclick="switchTab('quotes', this)">Quotation Requests (<span id="tab-count-quo">0</span>)</button>
-        <button class="admin-tab" data-tab="subcategories" onclick="switchTab('subcategories', this)">Categories &amp; Subcategories (<span id="tab-count-sub">0</span>)</button>
       </div>
 
       <!-- 1. PRODUCTS MANAGEMENT VIEW -->
       <section id="view-products">
         <div class="panel-toolbar">
           <div class="toolbar-left">
-            <input type="text" id="admin-prod-search" placeholder="Search products by name, SKU, or SEO title..." oninput="renderProductsTable()">
+            <input type="text" id="admin-prod-search" placeholder="Search products by name or SEO title..." oninput="renderProductsTable()">
             <select id="admin-prod-cat-filter" onchange="renderProductsTable()">
               <option value="">All Listed Categories (12)</option>
             </select>
@@ -571,7 +574,7 @@
               <tr>
                 <th>Product Image</th>
                 <th>Product &amp; Storage Folder</th>
-                <th>Listed Category</th>
+                <th>Category</th>
                 <th>Price (₹)</th>
                 <th>SEO Health</th>
                 <th>Status</th>
@@ -608,11 +611,11 @@
             <thead>
               <tr>
                 <th>Reference ID</th>
-                <th>Name &amp; Phone</th>
-                <th>Subject / Product</th>
+                <th>Customer &amp; Contact</th>
+                <th>Subject / Type</th>
                 <th>Message</th>
-                <th>Date</th>
-                <th>Action</th>
+                <th>Status &amp; Date</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="enquiries-tbody">
@@ -629,36 +632,15 @@
             <thead>
               <tr>
                 <th>Reference ID</th>
-                <th>Customer &amp; Company</th>
-                <th>Mobile</th>
-                <th>Product &amp; Quantity</th>
-                <th>Destination</th>
-                <th>Date</th>
+                <th>Customer &amp; Contact</th>
+                <th>Products Quoted</th>
+                <th>Qty &amp; Delivery</th>
+                <th>Status &amp; Date</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="quotes-tbody">
               <tr><td colspan="6" style="text-align:center; padding:30px;">Loading quotations...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- 5. SUBCATEGORIES VIEW -->
-      <section id="view-subcategories" style="display:none;">
-        <div class="data-table-container">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Subcategory Name</th>
-                <th>Parent Category</th>
-                <th>Slug</th>
-                <th>Description</th>
-                <th>Models Count</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="subcategories-tbody">
-              <tr><td colspan="6" style="text-align:center; padding:30px;">Loading subcategories...</td></tr>
             </tbody>
           </table>
         </div>
@@ -685,17 +667,17 @@
         <!-- Section 1: Basic Details & Listed Category Lock -->
         <div class="modal-section-card">
           <div class="modal-section-title">
-            <span>1. Product Details &amp; Listed Category</span>
+            <span>1. Product Details &amp; Category</span>
             <span style="font-size:11px; font-weight:600; color:var(--color-muted); text-transform:none;">Strictly assignable to existing listed categories only</span>
           </div>
 
           <div class="modal-grid-2">
             <div class="field-group">
               <label for="pf-name">Product Name *</label>
-              <input id="pf-name" type="text" required placeholder="e.g. KTECH 5L Tri-Ply Pressure Cooker" oninput="onProductNameInput()">
+              <input id="pf-name" type="text" required placeholder="e.g. KTECH Tri-Ply Pressure Cooker" oninput="onProductNameInput()">
             </div>
             <div class="field-group">
-              <label for="pf-category">Listed Category * (Fixed List)</label>
+              <label for="pf-category">Category * (Fixed List)</label>
               <select id="pf-category" required onchange="onCategorySelectChange()">
                 <option value="">-- Select Listed Category --</option>
               </select>
@@ -704,21 +686,8 @@
 
           <div class="modal-grid-2">
             <div class="field-group">
-              <label for="pf-subcategory">Subcategory</label>
-              <select id="pf-subcategory">
-                <option value="">-- None / General --</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="pf-price">Price (₹ INR) *</label>
+              <label for="pf-price">Base Price (₹ INR) *</label>
               <input id="pf-price" type="number" min="0" step="1" required placeholder="e.g. 2490">
-            </div>
-          </div>
-
-          <div class="modal-grid-2">
-            <div class="field-group">
-              <label for="pf-sku">SKU / Model Code</label>
-              <input id="pf-sku" type="text" placeholder="e.g. KT-TP-5L">
             </div>
             <div class="field-group">
               <label for="pf-status">Publish Status</label>
@@ -789,8 +758,8 @@
             </div>
           </div>
           <div class="field-group">
-            <label for="pf-variants">Variants / Sizes (Comma separated)</label>
-            <input id="pf-variants" type="text" placeholder="3 Litre, 5 Litre, 7.5 Litre">
+            <label for="pf-variants">Variants / Sizes (Comma separated — optional price via <code>Label:Price</code>, e.g. <code>3 Litre:2490, 5 Litre:3190, 6 Litre:3590</code>)</label>
+            <input id="pf-variants" type="text" placeholder="3 Litre:2490, 5 Litre:3190, 6 Litre:3590">
           </div>
         </div>
 
@@ -806,14 +775,14 @@
 
           <!-- Google Search Preview -->
           <div class="serp-preview">
-            <div class="serp-url" id="serp-url">https://ktechappliances.com/products/ktech-product</div>
+            <div class="serp-url" id="serp-url">https://ktechworkvercel.vercel.app/category-name/product-slug</div>
             <div class="serp-title" id="serp-title">Product SEO Title Preview | KTECH Home Appliances</div>
             <div class="serp-desc" id="serp-desc">Write an engaging meta description (120–160 characters) to improve Google Search click-through rate.</div>
           </div>
 
           <div class="modal-grid-2">
             <div class="field-group">
-              <label for="pf-slug">SEO URL Slug (/products/<span id="pf-slug-hint">...</span>)</label>
+              <label for="pf-slug">SEO URL Slug (/<span id="pf-cat-slug-hint">category</span>/<span id="pf-slug-hint">...</span>)</label>
               <input id="pf-slug" type="text" placeholder="auto-generated-from-product-name" oninput="updateLiveSerpPreview()">
             </div>
             <div class="field-group">
@@ -859,8 +828,11 @@
               <input id="pf-og-title" type="text" placeholder="Defaults to SEO Meta Title">
             </div>
             <div class="field-group">
-              <label for="pf-canonical">Canonical URL Override</label>
-              <input id="pf-canonical" type="text" placeholder="/products/product-slug">
+              <label for="pf-canonical" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span>Canonical URL (<code>/category/product</code>)</span>
+                <button type="button" class="btn-xs" onclick="autoGenerateCanonicalUrl()">🔗 Auto-Generate Canonical</button>
+              </label>
+              <input id="pf-canonical" type="text" placeholder="/category-name/product-slug">
             </div>
           </div>
         </div>
@@ -882,7 +854,6 @@
     // STATE & SAFE HELPERS
     // ==========================================
     let allCategories = [];
-    let allSubcategories = [];
     let allProducts = [];
     let allSeoPages = [];
     let allSeoCategories = [];
@@ -1011,17 +982,52 @@
     function switchTab(tab, btnEl) {
       document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      ['products', 'seo', 'enquiries', 'quotes', 'subcategories'].forEach(t => {
+      ['products', 'seo', 'enquiries', 'quotes'].forEach(t => {
         document.getElementById('view-' + t).style.display = t === tab ? 'block' : 'none';
       });
     }
 
     // ==========================================
-    // LOAD ADMIN DATA
+    // LOAD ADMIN DATA & SYSTEM STATUS
     // ==========================================
+    async function loadSystemStatus() {
+      const box = document.getElementById('admin-system-badges');
+      if (!box) return;
+      try {
+        const res = await fetch('/api/admin/system-status');
+        if (!res.ok) return;
+        const st = await res.json();
+        const dbBadge = st.isTurso
+          ? `<span class="badge badge-new">✓ DB: Turso Cloud (Persistent)</span>`
+          : `<span class="badge ${st.isVercel ? 'badge-warn' : 'badge-seo-mid'}">${st.isVercel ? '⚠ Vercel /tmp SQLite (Add TURSO_DATABASE_URL + TURSO_AUTH_TOKEN)' : 'Local SQLite (data/ktech.db)'}</span>`;
+        const emailBadge = st.emailConfigured
+          ? `<span class="badge badge-new">✓ Email Alerts: Resend Active → ${esc(st.notifyTo)}</span>`
+          : `<span class="badge badge-quote">Email Alerts: Set RESEND_API_KEY in Env</span>`;
+        box.innerHTML = dbBadge + ' ' + emailBadge;
+      } catch (_) {}
+    }
+
+    async function reseedDatabaseFromAdmin(btn) {
+      if (!confirm('Synchronize all seeded categories, products, variants, blogs & stores into the connected database? Existing enquiries and quotes are preserved.')) return;
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+      try {
+        const res = await fetch('/api/admin/reseed', { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Database synchronized!', !res.ok);
+        await loadAllAdminData();
+      } catch (err) {
+        showToast('Sync error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ Sync Catalogue to DB';
+      }
+    }
+
     async function loadAllAdminData() {
       await Promise.all([
-        loadCategoriesAndSubs(),
+        loadSystemStatus(),
+        loadCategories(),
         loadAdminProducts(),
         loadAdminSeo(),
         loadEnquiries(),
@@ -1029,13 +1035,9 @@
       ]);
     }
 
-    async function loadCategoriesAndSubs() {
-      const [catRes, subRes] = await Promise.all([
-        fetch('/api/categories'),
-        fetch('/api/subcategories')
-      ]);
+    async function loadCategories() {
+      const catRes = await fetch('/api/categories');
       const catData = await catRes.json();
-      const subData = await subRes.json();
 
       if (catData.success) {
         allCategories = catData.categories || [];
@@ -1048,22 +1050,6 @@
         const modalCatSel = document.getElementById('pf-category');
         modalCatSel.innerHTML = '<option value="">-- Select Listed Category --</option>' +
           allCategories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-      }
-
-      if (subData.success) {
-        allSubcategories = subData.subcategories || [];
-        document.getElementById('stat-subcategories').textContent = allSubcategories.length;
-        document.getElementById('tab-count-sub').textContent = allSubcategories.length;
-        document.getElementById('subcategories-tbody').innerHTML = allSubcategories.map(s => `
-          <tr>
-            <td><strong>${esc(s.name)}</strong></td>
-            <td><span class="badge badge-quote">${esc(s.category_name || s.category_id)}</span></td>
-            <td><code>${esc(s.slug)}</code></td>
-            <td style="max-width:300px; font-size:12px; color:#555;">${esc(s.description || '-')}</td>
-            <td><strong>${s.product_count || 0}</strong> model(s)</td>
-            <td><a href="/categories/${esc(s.category_slug || s.category_id)}/${esc(s.slug)}" target="_blank" class="btn-xs">View ↗</a></td>
-          </tr>
-        `).join('');
       }
     }
 
@@ -1097,7 +1083,6 @@
       const filtered = allProducts.filter(p => {
         const mSearch = !search ||
           (p.name || '').toLowerCase().includes(search) ||
-          (p.sku || '').toLowerCase().includes(search) ||
           (p.seo_title || '').toLowerCase().includes(search);
         const mCat = !catFilter || p.category_id === catFilter;
         return mSearch && mCat;
@@ -1115,6 +1100,8 @@
         const statusBadge = p.status === 'published'
           ? '<span class="badge badge-new">Published</span>'
           : '<span class="badge badge-quote">Draft</span>';
+        const catSlug = p.category_slug || p.category_id || 'cookware';
+        const viewUrl = `/${encodeURIComponent(catSlug)}/${encodeURIComponent(p.slug)}`;
         return `
           <tr>
             <td>
@@ -1122,15 +1109,13 @@
             </td>
             <td style="max-width:300px;">
               <strong style="display:block; color:var(--color-heading); font-size:13.5px;">${esc(p.name)}</strong>
-              <code style="font-size:11px; color:#2c666b; display:block; margin-top:2px; word-break:break-all;">${esc(p.image)}</code>
+              <code style="font-size:11px; color:#2c666b; display:block; margin-top:2px; word-break:break-all;">/${esc(catSlug)}/${esc(p.slug)}</code>
             </td>
             <td>
               <span class="badge badge-new">${esc(p.category_name || p.category_id)}</span>
-              ${p.subcategory_name ? `<div style="font-size:11px; color:#555; margin-top:3px;">${esc(p.subcategory_name)}</div>` : ''}
             </td>
             <td>
               <strong style="color:var(--color-primary-dark); font-size:13.5px;">₹${Number(p.price || 0).toLocaleString('en-IN')}</strong>
-              <div style="font-size:10.5px; color:var(--color-muted);"><code>${esc(p.sku || '-')}</code></div>
             </td>
             <td>
               <span class="badge ${seoCls}">SEO ${seoScore}/100</span>
@@ -1139,7 +1124,7 @@
             <td>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn-xs" onclick="openEditProductModal('${esc(p.id)}')">✎ Edit</button>
-                <a href="/products/${esc(p.slug)}" target="_blank" class="btn-xs">View ↗</a>
+                <a href="${viewUrl}" target="_blank" class="btn-xs">View ↗</a>
                 <button type="button" class="btn-xs danger" onclick="deleteProduct('${esc(p.id)}')">🗑 Delete</button>
               </div>
             </td>
@@ -1151,17 +1136,13 @@
     // ==========================================
     // ADD / EDIT PRODUCT MODAL LOGIC
     // ==========================================
-    function populateSubcategorySelect(categoryId, selectedSubId = '') {
-      const sel = document.getElementById('pf-subcategory');
-      const subs = allSubcategories.filter(s => s.category_id === categoryId);
-      sel.innerHTML = '<option value="">-- General / None --</option>' +
-        subs.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-      if (selectedSubId) sel.value = selectedSubId;
+    function getSelectedCategorySlug() {
+      const catId = document.getElementById('pf-category').value;
+      const catObj = allCategories.find(c => c.id === catId);
+      return catObj ? catObj.slug : 'category';
     }
 
     function onCategorySelectChange() {
-      const catId = document.getElementById('pf-category').value;
-      populateSubcategorySelect(catId);
       updateTargetPathPreview();
       updateLiveSerpPreview();
     }
@@ -1170,7 +1151,6 @@
       const id = document.getElementById('pf-id').value;
       const name = document.getElementById('pf-name').value;
       if (!id) {
-        // When adding a new product, automatically pre-fill clean slug & alt if empty
         document.getElementById('pf-slug').value = slugifyText(name);
       }
       updateTargetPathPreview();
@@ -1244,11 +1224,40 @@
       keptGalleryPaths = [];
       pendingGalleryBase64s = [];
       renderGalleryPreview();
-      populateSubcategorySelect('');
       document.getElementById('product-form-status').className = 'form-status';
       updateTargetPathPreview();
       updateLiveSerpPreview();
       document.getElementById('product-modal').classList.add('open');
+    }
+
+    function formatVariantsInput(raw) {
+      try {
+        const vars = typeof raw === 'string' ? JSON.parse(raw || '[]') : (raw || []);
+        if (!Array.isArray(vars)) return '';
+        return vars.map(v => {
+          if (typeof v === 'string') return v;
+          if (v && typeof v === 'object') {
+            return v.price ? `${v.label || v.name}:${v.price}` : (v.label || v.name || '');
+          }
+          return '';
+        }).filter(Boolean).join(', ');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function parseVariantsInput(str) {
+      return String(str || '').split(',').map(s => s.trim()).filter(Boolean).map(token => {
+        const colonIdx = token.lastIndexOf(':');
+        if (colonIdx > 0) {
+          const label = token.slice(0, colonIdx).trim();
+          const num = Number(token.slice(colonIdx + 1).trim());
+          if (label && Number.isFinite(num) && num > 0) {
+            return { label, price: Math.round(num) };
+          }
+        }
+        return token;
+      });
     }
 
     function openEditProductModal(id) {
@@ -1262,9 +1271,7 @@
 
       document.getElementById('pf-name').value = p.name || '';
       document.getElementById('pf-category').value = p.category_id || '';
-      populateSubcategorySelect(p.category_id || '', p.subcategory_id || '');
       document.getElementById('pf-price').value = p.price !== undefined && p.price !== null ? p.price : 0;
-      document.getElementById('pf-sku').value = p.sku || '';
       document.getElementById('pf-status').value = p.status || 'published';
       document.getElementById('pf-featured').value = String(p.featured ? 1 : 0);
 
@@ -1281,10 +1288,7 @@
         document.getElementById('pf-specs').value = Object.entries(specs).map(([k, v]) => `${k}: ${v}`).join('\n');
       } catch (_) { document.getElementById('pf-specs').value = ''; }
 
-      try {
-        const vars = typeof p.variants === 'string' ? JSON.parse(p.variants || '[]') : (p.variants || []);
-        document.getElementById('pf-variants').value = Array.isArray(vars) ? vars.join(', ') : '';
-      } catch (_) { document.getElementById('pf-variants').value = ''; }
+      document.getElementById('pf-variants').value = formatVariantsInput(p.variants);
 
       document.getElementById('pf-slug').value = p.slug || '';
       document.getElementById('pf-image-alt').value = p.image_alt || p.name || '';
@@ -1292,7 +1296,7 @@
       document.getElementById('pf-seo-desc').value = p.seo_description || '';
       document.getElementById('pf-seo-keywords').value = p.seo_keywords || '';
       document.getElementById('pf-og-title').value = p.og_title || '';
-      document.getElementById('pf-canonical').value = p.canonical_url || '';
+      document.getElementById('pf-canonical').value = p.canonical_url || `/${p.category_slug || p.category_id}/${p.slug}`;
       document.getElementById('pf-robots').value = p.robots_meta || 'index, follow';
 
       pendingMainImageBase64 = null;
@@ -1316,12 +1320,32 @@
       document.getElementById('product-modal').classList.remove('open');
     }
 
+    function autoGenerateCanonicalUrl() {
+      const catId = document.getElementById('pf-category').value;
+      const name = document.getElementById('pf-name').value.trim();
+      const rawSlug = document.getElementById('pf-slug').value.trim();
+      if (!catId) {
+        showToast('Select a Category first to generate /category/product canonical URL.', true);
+        return;
+      }
+      if (!rawSlug && !name) {
+        showToast('Enter Product Name first to generate Canonical URL.', true);
+        return;
+      }
+      const catSlug = getSelectedCategorySlug();
+      const prodSlug = slugifyText(rawSlug || name);
+      if (!rawSlug) document.getElementById('pf-slug').value = prodSlug;
+      document.getElementById('pf-canonical').value = `/${catSlug}/${prodSlug}`;
+      updateLiveSerpPreview();
+      showToast(`Canonical URL generated: /${catSlug}/${prodSlug}`);
+    }
+
     function autoGenerateProductSeo() {
       const name = document.getElementById('pf-name').value.trim();
       const catId = document.getElementById('pf-category').value;
       const catObj = allCategories.find(c => c.id === catId);
       const catName = catObj ? catObj.name : 'Kitchenware';
-      const sku = document.getElementById('pf-sku').value.trim();
+      const catSlug = catObj ? catObj.slug : 'category';
       const shortD = document.getElementById('pf-short-desc').value.trim();
 
       if (!name) {
@@ -1332,10 +1356,10 @@
       const cleanTitle = `${name} | ${catName} - KTECH`.slice(0, 60);
       const cleanDesc = (shortD
         ? `${shortD} Explore ${catName} specs & request bulk pricing from KTECH Home Appliances.`
-        : `Shop ${name} (${sku || 'KTECH'}) under ${catName}. Heavy-duty build quality with pan-India factory dispatch and B2B wholesale pricing.`
+        : `Shop ${name} under ${catName}. Heavy-duty build quality with pan-India factory dispatch and B2B wholesale pricing.`
       ).slice(0, 160);
       const slug = slugifyText(name);
-      const keywords = [name.toLowerCase(), catName.toLowerCase(), `ktech ${catName.toLowerCase()}`, sku ? sku.toLowerCase() : 'wholesale kitchenware india'].filter(Boolean).join(', ');
+      const keywords = [name.toLowerCase(), catName.toLowerCase(), `ktech ${catName.toLowerCase()}`, 'wholesale kitchenware india'].filter(Boolean).join(', ');
 
       document.getElementById('pf-slug').value = slug;
       document.getElementById('pf-seo-title').value = cleanTitle;
@@ -1343,21 +1367,24 @@
       document.getElementById('pf-seo-keywords').value = keywords;
       document.getElementById('pf-image-alt').value = `${name} - KTECH ${catName}`;
       document.getElementById('pf-og-title').value = cleanTitle;
-      document.getElementById('pf-canonical').value = `/products/${slug}`;
+      document.getElementById('pf-canonical').value = `/${catSlug}/${slug}`;
       updateLiveSerpPreview();
-      showToast('SEO Title, Description, Keywords & Alt Text generated!');
+      showToast('SEO Title, Description, Keywords & Canonical URL generated!');
     }
 
     function updateLiveSerpPreview() {
       const name = document.getElementById('pf-name').value.trim();
+      const catSlug = getSelectedCategorySlug();
       const slug = document.getElementById('pf-slug').value.trim() || slugifyText(name);
       const title = document.getElementById('pf-seo-title').value.trim() || (name ? `${name} | KTECH Home Appliances` : 'Product SEO Title Preview | KTECH Home Appliances');
       const desc = document.getElementById('pf-seo-desc').value.trim() || document.getElementById('pf-short-desc').value.trim() || 'Meta description preview will appear here...';
       const keywords = document.getElementById('pf-seo-keywords').value;
       const alt = document.getElementById('pf-image-alt').value;
 
+      const catHint = document.getElementById('pf-cat-slug-hint');
+      if (catHint) catHint.textContent = catSlug;
       document.getElementById('pf-slug-hint').textContent = slug;
-      document.getElementById('serp-url').textContent = `https://ktechappliances.com/products/${slug}`;
+      document.getElementById('serp-url').textContent = `https://ktechworkvercel.vercel.app/${catSlug}/${slug}`;
       document.getElementById('serp-title').textContent = title;
       document.getElementById('serp-desc').textContent = desc;
 
@@ -1406,16 +1433,14 @@
       const payload = {
         name: document.getElementById('pf-name').value.trim(),
         category_id: document.getElementById('pf-category').value,
-        subcategory_id: document.getElementById('pf-subcategory').value || null,
         price: Number(document.getElementById('pf-price').value || 0),
-        sku: document.getElementById('pf-sku').value.trim(),
         status: document.getElementById('pf-status').value,
         featured: Number(document.getElementById('pf-featured').value),
         short_description: document.getElementById('pf-short-desc').value.trim(),
         full_description: document.getElementById('pf-full-desc').value.trim(),
         features: document.getElementById('pf-features').value.split('\n').map(s => s.trim()).filter(Boolean),
         specifications: parseSpecsLines(document.getElementById('pf-specs').value),
-        variants: document.getElementById('pf-variants').value.split(',').map(s => s.trim()).filter(Boolean),
+        variants: parseVariantsInput(document.getElementById('pf-variants').value),
         slug: document.getElementById('pf-slug').value.trim(),
         seo_title: document.getElementById('pf-seo-title').value.trim(),
         seo_description: document.getElementById('pf-seo-desc').value.trim(),
@@ -1448,7 +1473,7 @@
           closeProductModal();
           showToast(data.message || 'Product saved!');
           await loadAdminProducts();
-          await loadCategoriesAndSubs();
+          await loadCategories();
         } else {
           statusBox.className = 'form-status show error';
           statusBox.textContent = data.error || 'Could not save product.';
@@ -1472,7 +1497,7 @@
         if (res.ok && data.success) {
           showToast(data.message);
           await loadAdminProducts();
-          await loadCategoriesAndSubs();
+          await loadCategories();
         } else {
           showToast(data.error || 'Delete failed', true);
         }
@@ -1606,8 +1631,55 @@
     }
 
     // ==========================================
-    // ENQUIRIES & QUOTES LOADERS
+    // ENQUIRIES & QUOTES LOADERS + LEAD MANAGEMENT
     // ==========================================
+    function renderLeadStatusSelect(type, id, currentStatus) {
+      const val = String(currentStatus || 'new').toLowerCase();
+      const opts = [
+        { k: 'new', l: 'New' },
+        { k: 'contacted', l: 'Contacted' },
+        { k: 'quoted', l: 'Quoted' },
+        { k: 'closed', l: 'Closed' }
+      ];
+      return `
+        <select class="form-select" style="font-size:12px; padding:4px 8px; border-radius:8px; width:auto; margin-bottom:4px;"
+          onchange="updateLeadStatus('${type}', ${Number(id)}, this.value)">
+          ${opts.map(o => `<option value="${o.k}" ${val === o.k ? 'selected' : ''}>${o.l}</option>`).join('')}
+        </select>
+      `;
+    }
+
+    async function updateLeadStatus(type, id, status) {
+      const endpoint = type === 'quote' ? `/api/admin/quotes/${id}` : `/api/admin/enquiries/${id}`;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        showToast(data.message || 'Status updated!', !res.ok);
+      } catch (err) {
+        showToast('Failed to update status: ' + err.message, true);
+      }
+    }
+
+    async function deleteLead(type, id, refId) {
+      if (!confirm(`Delete ${type === 'quote' ? 'quotation' : 'enquiry'} "${refId || id}" permanently?`)) return;
+      const endpoint = type === 'quote' ? `/api/admin/quotes/${id}` : `/api/admin/enquiries/${id}`;
+      try {
+        const res = await fetch(endpoint, { method: 'DELETE' });
+        const data = await res.json();
+        showToast(data.message || 'Record deleted.', !res.ok);
+        if (res.ok) {
+          if (type === 'quote') await loadQuotes();
+          else await loadEnquiries();
+        }
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, true);
+      }
+    }
+
     async function loadEnquiries() {
       const res = await fetch('/api/enquiries');
       if (!res.ok) return;
@@ -1618,16 +1690,38 @@
         const tbody = document.getElementById('enquiries-tbody');
         tbody.innerHTML = data.enquiries.length === 0
           ? '<tr><td colspan="6" style="text-align:center; padding:30px; color:#888;">No customer enquiries yet.</td></tr>'
-          : data.enquiries.map(e => `
-            <tr>
-              <td><span class="badge badge-new">${esc(e.reference_id)}</span></td>
-              <td><strong>${esc(e.name)}</strong><br><a href="tel:${esc(e.phone)}" style="color:var(--color-primary); font-size:12px;">${esc(e.phone)}</a></td>
-              <td>${esc(e.subject || '-')}</td>
-              <td style="max-width:300px; font-size:12.5px;">${esc(e.message)}</td>
-              <td style="font-size:12px; color:#888;">${new Date(e.created_at).toLocaleDateString()}</td>
-              <td><a href="https://wa.me/${esc((e.phone || '').replace(/[^0-9]/g, ''))}" target="_blank" class="btn-xs">WhatsApp ↗</a></td>
-            </tr>
-          `).join('');
+          : data.enquiries.map(e => {
+            const cleanPhone = (e.phone || '').replace(/[^0-9]/g, '');
+            const waText = encodeURIComponent(`Hello ${e.name}, thank you for your KTECH enquiry (${e.reference_id}). Regarding "${e.subject || 'your message'}", how can we assist you further?`);
+            return `
+              <tr>
+                <td>
+                  <span class="badge badge-new">${esc(e.reference_id)}</span>
+                  ${e.enquiry_type ? `<div style="font-size:11px; color:var(--color-muted); margin-top:4px;">${esc(e.enquiry_type)}</div>` : ''}
+                </td>
+                <td>
+                  <strong>${esc(e.name)}</strong><br>
+                  <a href="tel:${esc(e.phone)}" style="color:var(--color-primary); font-size:12px;">${esc(e.phone)}</a>
+                  ${e.email ? `<div style="font-size:11.5px; color:#555;"><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></div>` : ''}
+                  ${e.city ? `<div style="font-size:11px; color:#888;">${esc(e.city)}</div>` : ''}
+                </td>
+                <td>
+                  <strong>${esc(e.subject || 'Website Enquiry')}</strong>
+                </td>
+                <td style="max-width:300px; font-size:12.5px; line-height:1.45;">${esc(e.message)}</td>
+                <td style="font-size:12px; color:#888;">
+                  ${renderLeadStatusSelect('enquiry', e.id, e.status)}
+                  <div>${e.created_at ? new Date(e.created_at).toLocaleString() : '-'}</div>
+                </td>
+                <td>
+                  <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
+                    ${cleanPhone ? `<a href="https://wa.me/${esc(cleanPhone)}?text=${waText}" target="_blank" class="btn-xs">WhatsApp ↗</a>` : ''}
+                    <button type="button" class="btn-xs btn-danger" onclick="deleteLead('enquiry', ${Number(e.id)}, '${esc(e.reference_id)}')">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
       }
     }
 
@@ -1641,16 +1735,55 @@
         const tbody = document.getElementById('quotes-tbody');
         tbody.innerHTML = data.quotes.length === 0
           ? '<tr><td colspan="6" style="text-align:center; padding:30px; color:#888;">No bulk quote requests yet.</td></tr>'
-          : data.quotes.map(q => `
-            <tr>
-              <td><span class="badge badge-quote">${esc(q.reference_id)}</span></td>
-              <td><strong>${esc(q.customer_name)}</strong><br><small style="color:#666;">${esc(q.company_name || q.customer_type)}</small></td>
-              <td><a href="tel:${esc(q.phone)}" style="color:var(--color-primary); font-size:12px;">${esc(q.phone)}</a></td>
-              <td><strong>${esc(q.quantity || 'Bulk')}</strong><br><small style="color:#666;">${esc(q.customization_notes || 'Standard')}</small></td>
-              <td style="font-size:12.5px;">${esc(q.delivery_location || 'South India')}</td>
-              <td style="font-size:12px; color:#888;">${new Date(q.created_at).toLocaleDateString()}</td>
-            </tr>
-          `).join('');
+          : data.quotes.map(q => {
+            let itemsHtml = '';
+            try {
+              const items = q.product_items_json ? JSON.parse(q.product_items_json) : [];
+              if (Array.isArray(items) && items.length) {
+                itemsHtml = '<ul style="margin:0; padding-left:16px; font-size:12px; color:#1f2f38;">' +
+                  items.map(it => `<li><strong>${esc(it.name)}</strong>${it.variant ? ` <em>(${esc(it.variant)})</em>` : ''} × ${esc(it.qty || 1)}</li>`).join('') +
+                  '</ul>';
+              }
+            } catch (_) {}
+            if (!itemsHtml) {
+              itemsHtml = `<span style="font-size:12.5px; color:#334;">${esc(q.product_id || 'Custom / Bulk Enquiry')}</span>`;
+            }
+            const cleanPhone = (q.phone || '').replace(/[^0-9]/g, '');
+            const waText = encodeURIComponent(`Hello ${q.customer_name}, we received your KTECH Quotation Request (${q.reference_id}) for ${q.product_id || 'Bulk Order'}. Sharing our best pricing shortly.`);
+            return `
+              <tr>
+                <td>
+                  <span class="badge badge-quote">${esc(q.reference_id)}</span>
+                  ${q.budget_range ? `<div style="font-size:11px; color:#555; margin-top:4px;">Budget: ${esc(q.budget_range)}</div>` : ''}
+                </td>
+                <td>
+                  <strong>${esc(q.customer_name)}</strong><br>
+                  <small style="color:#666;">${esc(q.company_name || q.customer_type || 'Retail/B2B')}</small><br>
+                  <a href="tel:${esc(q.phone)}" style="color:var(--color-primary); font-size:12px;">${esc(q.phone)}</a>
+                  ${q.email ? `<div style="font-size:11.5px; color:#555;"><a href="mailto:${esc(q.email)}">${esc(q.email)}</a></div>` : ''}
+                </td>
+                <td style="max-width:260px;">
+                  ${itemsHtml}
+                  ${q.customization_notes ? `<div style="font-size:11.5px; color:#666; margin-top:4px;">Note: ${esc(q.customization_notes)}</div>` : ''}
+                </td>
+                <td>
+                  <strong>${esc(q.quantity || 'Bulk')}</strong><br>
+                  <small style="color:#666;">${esc(q.delivery_location || 'South India')}</small>
+                  ${q.required_date ? `<div style="font-size:11px; color:#888;">By: ${esc(q.required_date)}</div>` : ''}
+                </td>
+                <td style="font-size:12px; color:#888;">
+                  ${renderLeadStatusSelect('quote', q.id, q.status)}
+                  <div>${q.created_at ? new Date(q.created_at).toLocaleString() : '-'}</div>
+                </td>
+                <td>
+                  <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
+                    ${cleanPhone ? `<a href="https://wa.me/${esc(cleanPhone)}?text=${waText}" target="_blank" class="btn-xs">WhatsApp ↗</a>` : ''}
+                    <button type="button" class="btn-xs btn-danger" onclick="deleteLead('quote', ${Number(q.id)}, '${esc(q.reference_id)}')">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
       }
     }
 
