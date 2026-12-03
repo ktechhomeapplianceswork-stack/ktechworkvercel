@@ -1,6 +1,6 @@
 /**
  * KTECH Home Appliances - Database Seed Script
- * Populates all 12 official categories, products (zero subcategories, zero SKU exposure,
+ * Populates all 10 official categories, products (zero subcategories, zero SKU exposure,
  * category/product canonical URLs & price-aware product variants), stores, blogs, and SEO pages.
  * Works identically on both Turso HTTP v2 Cloud and local SQLite.
  */
@@ -21,7 +21,7 @@ function buildSeededProductPaths(categoryName, productName, extMain, extraExts =
 }
 
 async function seedDatabase() {
-  console.log(`Seeding KTECH database (${db.mode}) with 12 categories, products, stores, blogs & SEO...`);
+  console.log(`Seeding KTECH database (${db.mode}) with 10 categories, products, stores, blogs & SEO...`);
 
   await db.ensureSchema();
 
@@ -59,31 +59,19 @@ async function seedDatabase() {
     ...settingStmts
   ]);
 
-  // 2. The 12 Official Categories
+  // 2. The 10 Official Categories
   const categories = [
     {
       id: 'cookware',
       name: 'Cookware',
       slug: 'cookware',
-      description: 'Heavy-gauge food-grade stainless steel pots, kadais, saucepans, and cooking vessels engineered for lasting performance.',
+      description: 'Heavy-gauge food-grade stainless steel pots, pressure cookers, granite non-stick pans, and everyday cooking vessels.',
       image: '/Images/categories/Cookware.png',
       featured: 1,
       order_num: 1,
-      seo_title: 'Stainless Steel Cookware | Wholesale & Retail Kitchen Pots - KTECH',
-      seo_description: 'Shop KTECH heavy-gauge stainless steel cookware, deep kadais, pots, and saucepans. Built with SS 304 steel for daily Indian cooking and bulk B2B supply.',
-      seo_keywords: 'stainless steel cookware, ktech cookware, ss 304 cooking pots, wholesale cookware india'
-    },
-    {
-      id: 'nonstick',
-      name: 'Non-Stick Cookware',
-      slug: 'non-stick-cookware',
-      description: 'Multi-layer granite and scratch-resistant non-stick fry pans, kadai, and dosa tawas with ergonomic cool-touch handles.',
-      image: '/Images/categories/Non-Stick_Cookware.jpg',
-      featured: 1,
-      order_num: 2,
-      seo_title: 'Non-Stick Granite Cookware, Tawas & Fry Pans - KTECH Home Appliances',
-      seo_description: 'Explore PFOA-free 5-layer granite non-stick cookware, dosa tawas, and fry pans from KTECH. Induction and gas compatible kitchen essentials.',
-      seo_keywords: 'non stick cookware, granite dosa tawa, non stick fry pan, PFOA free cookware'
+      seo_title: 'Stainless Steel Cookware & Pressure Cookers | Wholesale & Retail - KTECH',
+      seo_description: 'Shop KTECH heavy-gauge stainless steel cookware, pressure cookers, non-stick sets, deep kadais, and saucepans for daily Indian cooking and bulk B2B supply.',
+      seo_keywords: 'stainless steel cookware, ktech cookware, pressure cookers, ss 304 cooking pots, wholesale cookware india'
     },
     {
       id: 'triply-cookware',
@@ -92,7 +80,7 @@ async function seedDatabase() {
       description: '3-layer bonded technology with SS 304 interior, aluminium heat core, and magnetic induction base for uniform, hotspot-free cooking.',
       image: '/Images/categories/Tri-Ply_Cookware.jpg',
       featured: 1,
-      order_num: 3,
+      order_num: 2,
       seo_title: 'Tri-Ply Stainless Steel Cookware & Pressure Cookers - KTECH',
       seo_description: 'Premium 3-ply stainless steel clad kadais, fry pans, handis, and pressure cookers with uniform heat distribution and 5-10 year warranties.',
       seo_keywords: 'triply cookware, tri ply pressure cooker, triply kadai, stainless steel 3 ply'
@@ -104,46 +92,22 @@ async function seedDatabase() {
       description: 'High-thermal efficiency 2, 3, and 4 burner gas stoves with shatterproof toughened glass tops and heavy forged brass burners.',
       image: '/Images/categories/LPG_Gas_Stoves.jpg',
       featured: 1,
-      order_num: 4,
+      order_num: 3,
       seo_title: 'Toughened Glass LPG Gas Stoves (2, 3 & 4 Burner) - KTECH',
       seo_description: 'ISI-certified toughened glass LPG gas stoves featuring heavy forged brass burners, spill-proof drip trays, and direct factory bulk pricing.',
       seo_keywords: 'lpg gas stove, 3 burner glass gas stove, brass burner cooktop, ktech gas stove'
     },
     {
-      id: 'mixer-grinders',
-      name: 'Mixer & Grinders',
-      slug: 'mixer-grinders',
-      description: 'Powerful 500W to 1000W 100% copper motor mixer grinders and tabletop wet grinders with heavy-gauge stainless steel jars.',
-      image: '/Images/categories/Mixer_Grinders.jpg',
-      featured: 1,
-      order_num: 5,
-      seo_title: 'Heavy Duty Copper Motor Mixer Grinders & Wet Grinders - KTECH',
-      seo_description: 'High-torque 100% copper motor mixer grinders (500W-1000W) and tabletop wet grinders designed for South Indian kitchens and bulk trade.',
-      seo_keywords: 'mixer grinder 750w, copper motor mixer, wet grinder, ktech mixer grinder'
-    },
-    {
-      id: 'appliances',
-      name: 'Electronic Appliances',
-      slug: 'electronic-appliances',
-      description: 'Energy-saving electric kettles, preset induction cooktops, food processors, and modern electrical kitchen aids.',
+      id: 'electrical-appliances',
+      name: 'Electrical Appliances',
+      slug: 'electrical-appliances',
+      description: 'Heavy-duty pure copper motor mixer grinders, 2000W preset induction cooktops, rapid-boil electric kettles, and daily kitchen electricals.',
       image: '/Images/categories/Electronic_Appliances.jpg',
       featured: 1,
-      order_num: 6,
-      seo_title: 'Electronic Kitchen Appliances | Induction Cooktops & Kettles - KTECH',
-      seo_description: 'Modern energy-efficient kitchen electricals including 2000W induction cooktops, cordless SS electric kettles, and irons from KTECH.',
-      seo_keywords: 'induction cooktop, stainless steel electric kettle, electronic kitchen appliances'
-    },
-    {
-      id: 'dining-serving',
-      name: 'Dining & Serving',
-      slug: 'dining-serving',
-      description: 'Double-walled insulated hotpot casseroles, thermal food warmers, serving bowls, and elegant tableware.',
-      image: '/Images/categories/Dining_Serving.jpg',
-      featured: 1,
-      order_num: 7,
-      seo_title: 'Insulated Casseroles, Hotpots & Serving Ware - KTECH Home Appliances',
-      seo_description: 'Double-wall PUF insulated hotpot casseroles and food-grade SS 304 serving bowls engineered to retain heat for hours.',
-      seo_keywords: 'insulated casserole, stainless steel hotpot, dining serving set, ktech hotpot'
+      order_num: 4,
+      seo_title: 'Electrical Kitchen Appliances | Mixer Grinders, Induction & Kettles - KTECH',
+      seo_description: 'Explore KTECH electrical kitchen appliances including 750W copper-motor mixer grinders, 2000W induction cooktops, and cordless stainless steel electric kettles.',
+      seo_keywords: 'electrical kitchen appliances, 750w mixer grinder, induction cooktop, stainless steel electric kettle'
     },
     {
       id: 'dinner-sets',
@@ -152,7 +116,7 @@ async function seedDatabase() {
       description: 'Mirror-finish stainless steel family dinner services, royal thali sets, serving bowls, and dining accessories.',
       image: '/Images/categories/Dinner_Sets.png',
       featured: 1,
-      order_num: 8,
+      order_num: 5,
       seo_title: 'Stainless Steel Family Dinner Sets & Royal Thalis - KTECH',
       seo_description: 'Rust-proof mirror-polished stainless steel dinner sets (24 to 51 pieces) crafted for everyday dining and memorable wedding gifting.',
       seo_keywords: 'stainless steel dinner set, 32 piece dinner set, royal thali set, wedding gift dinner set'
@@ -164,46 +128,58 @@ async function seedDatabase() {
       description: 'Food-grade stainless steel vacuum insulated bottles, thermal flasks, tumblers, and beverage serving jugs.',
       image: '/Images/categories/Drinkware.jpg',
       featured: 1,
-      order_num: 9,
+      order_num: 6,
       seo_title: 'Vacuum Flasks, Steel Water Bottles & Tumblers - KTECH Drinkware',
       seo_description: 'BPA-free SS 304 vacuum insulated flasks (24h retention), water bottles, and heavy-gauge steel tumbler sets for retail and corporate gifting.',
       seo_keywords: 'vacuum thermal flask, stainless steel water bottle, steel tumbler set, ktech drinkware'
     },
     {
-      id: 'combo-gifts',
-      name: 'Combo Gift Sets',
-      slug: 'combo-gift-sets',
-      description: 'Curated home and kitchenware combination sets packed in premium gift-ready presentation boxes.',
+      id: 'storage-containers',
+      name: 'Storage Containers',
+      slug: 'storage-containers',
+      description: 'Airtight food-grade stainless steel kitchen canisters, see-through pantry jars, masala boxes, and dry-food storage sets.',
+      image: '/Images/categories/Storage_Containers.jpg',
+      featured: 1,
+      order_num: 7,
+      seo_title: 'Airtight Stainless Steel Storage Containers & Pantry Canisters - KTECH',
+      seo_description: 'Hygienic food-grade SS 304 airtight storage containers and moisture-seal pantry canisters built for Indian grains, pulses, coffee & snacks.',
+      seo_keywords: 'stainless steel storage containers, airtight kitchen canisters, pantry steel jars india'
+    },
+    {
+      id: 'insulated-hot-boxes',
+      name: 'Insulated Hot Boxes',
+      slug: 'insulated-hot-boxes',
+      description: 'Double-walled PUF insulated hotpot casseroles and stainless steel food warmers engineered to retain freshness and heat for hours.',
+      image: '/Images/categories/Dining_Serving.jpg',
+      featured: 1,
+      order_num: 8,
+      seo_title: 'Insulated Hot Boxes & Stainless Steel Casseroles - KTECH',
+      seo_description: 'Double-wall PUF insulated stainless steel hot boxes and twist-lock casseroles crafted to keep rotis, biryanis & curries steaming hot for 6+ hours.',
+      seo_keywords: 'insulated hot boxes, stainless steel casserole, hotbox food warmer, ktech casserole'
+    },
+    {
+      id: 'insulated-lunch-boxes',
+      name: 'Insulated Lunch Boxes',
+      slug: 'insulated-lunch-boxes',
+      description: 'Leakproof stainless steel insulated office tiffins, multi-tier school lunch carriers, and thermal meal boxes with carry bags.',
+      image: '/Images/categories/Insulated_Lunch_Boxes.jpg',
+      featured: 1,
+      order_num: 9,
+      seo_title: 'Insulated Stainless Steel Lunch Boxes & Office Tiffin Carriers - KTECH',
+      seo_description: 'Spill-proof 2-tier, 3-tier, and 4-tier vacuum and PUF insulated stainless steel lunch boxes designed for office, school & travel meals.',
+      seo_keywords: 'insulated lunch box, stainless steel tiffin box, 3 tier lunch carrier, leakproof steel tiffin'
+    },
+    {
+      id: 'stainless-steel-combo-sets',
+      name: 'Stainless Steel Combo Sets',
+      slug: 'stainless-steel-combo-sets',
+      description: 'Factory-direct curated stainless steel cookware combos, festive celebration bundles, and custom-branded corporate & wedding gift sets.',
       image: '/Images/categories/Combo_Gift_Sets.jpg',
       featured: 1,
       order_num: 10,
-      seo_title: 'Kitchen Combo Gift Sets for Weddings & Corporate Events - KTECH',
-      seo_description: 'Curated multi-piece kitchenware and cookware combo boxes ready for wedding return gifts, employee rewards, and dealer schemes.',
-      seo_keywords: 'kitchen combo gift set, wedding return gifts cookware, corporate gifting kitchenware'
-    },
-    {
-      id: 'festival-gifts',
-      name: 'Festival Gift Packs',
-      slug: 'festival-gift-packs',
-      description: 'High-demand festive bundles and celebration packs for Diwali, Pongal, weddings, and institutional employee gifting.',
-      image: '/Images/categories/Festival_Gift_Packs.jpg',
-      featured: 1,
-      order_num: 11,
-      seo_title: 'Diwali & Pongal Corporate Festival Gift Packs - KTECH Bulk Supply',
-      seo_description: 'Bulk Diwali hampers, Pongal cookware packs, and custom-branded festival appliance sets directly from KTECH Coimbatore dispatch hub.',
-      seo_keywords: 'diwali corporate gifts, festival gift packs kitchenware, pongal gifts bulk'
-    },
-    {
-      id: 'value-series',
-      name: 'Value Series',
-      slug: 'value-series',
-      description: 'High-utility, budget-friendly everyday kitchen essentials and cookware delivering proven KTECH durability.',
-      image: '/Images/categories/Value_Series.jpg',
-      featured: 1,
-      order_num: 12,
-      seo_title: 'Value Series Economical Everyday Cookware & Cookers - KTECH',
-      seo_description: 'High-utility, budget-friendly ISI-certified pressure cookers and everyday kitchen cookware built for wholesale and value retail.',
-      seo_keywords: 'value series cookware, affordable pressure cooker, wholesale kitchenware coimbatore'
+      seo_title: 'Stainless Steel Combo Sets & Corporate Gift Packs - KTECH',
+      seo_description: 'Curated multi-piece stainless steel cookware combo sets and corporate festive hampers packed in presentation boxes for retail and bulk B2B supply.',
+      seo_keywords: 'stainless steel combo sets, kitchen combo gift set, corporate gifting kitchenware, wedding return gift cookware'
     }
   ];
 
@@ -235,7 +211,8 @@ async function seedDatabase() {
       name: 'KTECH 750W Heavy Duty Mixer Grinder with 3 SS Jars',
       slug: 'ktech-750w-heavy-duty-mixer-grinder',
       price: 3890,
-      category_id: 'mixer-grinders',
+      category_id: 'electrical-appliances',
+      imageFolderCategory: 'Mixer & Grinders',
       short_description: 'Pure 100% copper motor mixer grinder with 3 heavy stainless steel jars for wet, dry and chutney grinding.',
       full_description: 'Designed for South Indian cooking and heavy-duty daily tasks, the KTECH 750W Mixer Grinder features an overload protector, air-channel cooling technology, and precision-engineered razor-sharp stainless steel blades.',
       extMain: '.jpg',
@@ -270,7 +247,8 @@ async function seedDatabase() {
       name: 'KTECH 3-Piece Granite Finish Non-Stick Cookware Set',
       slug: 'ktech-3-piece-granite-non-stick-cookware-set',
       price: 2490,
-      category_id: 'nonstick',
+      category_id: 'cookware',
+      imageFolderCategory: 'Non-Stick Cookware',
       short_description: 'Tough 5-layer scratch resistant granite non-stick set including Kadai with glass lid, Dosa Tawa, and Fry Pan.',
       full_description: 'Cook delicious meals with minimal oil. The KTECH Granite Cookware collection features an induction and gas compatible spiral base, heavy-gauge virgin aluminium body, and soft-touch heat-resistant bakelite handles.',
       extMain: '.jpg',
@@ -374,7 +352,8 @@ async function seedDatabase() {
       name: 'KTECH 5-Piece Kitchen Combo Gift Set in Presentation Box',
       slug: 'ktech-5-piece-kitchen-combo-gift-set',
       price: 2750,
-      category_id: 'combo-gifts',
+      category_id: 'stainless-steel-combo-sets',
+      imageFolderCategory: 'Combo Gift Sets',
       short_description: 'Curated combination of insulated casserole, non-stick tawa, saucepan, and kitchen essentials.',
       full_description: 'An all-in-one kitchen starter combo designed for celebrations, wedding gifts, and promotional gifting. Includes essential daily cookware and insulated dining ware made with top-tier materials.',
       extMain: '.jpg',
@@ -406,7 +385,8 @@ async function seedDatabase() {
       name: 'KTECH 2000W Preset Induction Cooktop & 1.8L Electric Kettle',
       slug: 'ktech-2000w-induction-cooktop-electric-kettle',
       price: 3450,
-      category_id: 'appliances',
+      category_id: 'electrical-appliances',
+      imageFolderCategory: 'Electronic Appliances',
       short_description: 'High-speed electromagnetic induction cooktop with Indian preset menus and rapid-boil cordless electric kettle.',
       full_description: 'Save cooking gas and cut boiling time in half with this energy-efficient duo. The induction cooktop features touch control with auto-shutoff safety, paired with a food-grade 1.8L stainless steel auto-cut electric kettle.',
       extMain: '.jpg',
@@ -476,7 +456,8 @@ async function seedDatabase() {
       name: 'KTECH Executive Corporate & Festive Gifting Hamper',
       slug: 'ktech-executive-corporate-festive-gifting-hamper',
       price: 1850,
-      category_id: 'festival-gifts',
+      category_id: 'stainless-steel-combo-sets',
+      imageFolderCategory: 'Festival Gift Packs',
       short_description: 'Premium curated executive kitchenware boxes designed for employee rewards, clients, and festival celebrations.',
       full_description: 'From Diwali corporate hampers to festive annual bonuses, KTECH supplies ready-to-dispatch gift sets directly from our Coimbatore hub. Custom branding, corporate logo engraving, and special packaging options available for orders of 50+ units.',
       extMain: '.jpg',
@@ -510,7 +491,8 @@ async function seedDatabase() {
       name: 'KTECH Festive Celebration Kitchen Gift Set with Mixer & Pan',
       slug: 'ktech-festive-celebration-kitchen-gift-set',
       price: 4150,
-      category_id: 'festival-gifts',
+      category_id: 'stainless-steel-combo-sets',
+      imageFolderCategory: 'Festival Gift Packs',
       short_description: 'Complete festival gift bundle featuring copper motor mixer grinder and multi-purpose non-stick pan.',
       full_description: 'Celebrate Pongal, Diwali, and milestone celebrations with a practical, high-value gift that every household cherishes. Packed in festive vibrant graphics with tamper-evident sealing.',
       extMain: '.jpg',
@@ -575,7 +557,8 @@ async function seedDatabase() {
       name: 'KTECH Insulated Stainless Steel Casserole & Hotpot Serving Set',
       slug: 'ktech-insulated-casserole-hotpot-serving-set',
       price: 1690,
-      category_id: 'dining-serving',
+      category_id: 'insulated-hot-boxes',
+      imageFolderCategory: 'Dining & Serving',
       short_description: 'Double-wall PUF insulated food warmer casserole with twist-lock lid keeps rotis, rice, and curries hot for 6+ hours.',
       full_description: 'Designed for gracious everyday serving and family feasts. High-grade mirror-polished stainless steel interior is completely non-reactive and odorless, while the stylish ribbed exterior brings elegance to any dining table.',
       extMain: '.jpg',
@@ -677,7 +660,8 @@ async function seedDatabase() {
       imageFolderName: 'KTECH Value Series 3L Everyday Pressure Cooker',
       slug: 'ktech-value-series-3l-everyday-pressure-cooker',
       price: 1290,
-      category_id: 'value-series',
+      category_id: 'cookware',
+      imageFolderCategory: 'Value Series',
       short_description: 'High-utility, budget-friendly ISI-certified pressure cooker available in 3 Litre, 5 Litre, and 6 Litre capacities.',
       full_description: 'The KTECH Value Series delivers proven durability at an economical price point. Made with virgin grade aluminium alloy, precision vent weight, and durable heat-resistant bakelite handles for dependable everyday performance.',
       extMain: '.jpg',
@@ -739,13 +723,80 @@ async function seedDatabase() {
       seo_description: 'Professional 3-ply stainless steel clad deep kadai in 24cm, 26cm & 28cm sizes with riveted stay-cool handles & 10-year warranty.',
       seo_keywords: 'tri ply deep kadai 24cm, masterchef triply kadai with lid, induction steel kadai',
       image_alt: 'KTECH MasterChef Tri-Ply 24cm Deep Kadai with Stainless Steel Lid'
+    },
+    {
+      id: 'prod-16',
+      name: 'KTECH 3-Piece Airtight Stainless Steel Storage Container Set',
+      slug: 'ktech-3-piece-airtight-storage-container-set',
+      price: 1190,
+      category_id: 'storage-containers',
+      short_description: 'Food-grade SS 304 airtight pantry canisters with see-through locking lids to keep staples fresh and crisp.',
+      full_description: 'Built for clean, organized Indian kitchens. Crafted from hygienic 100% rust-proof stainless steel with BPA-free silicone seal lids and durable snap clasps that lock out moisture, humidity, and pantry pests.',
+      extMain: '.jpg',
+      extraExts: [],
+      specifications: JSON.stringify({
+        'Set Capacities': '750 ml + 1200 ml + 1750 ml (3-Piece Set)',
+        'Material': 'Food Grade 18/8 Stainless Steel (SS 304)',
+        'Seal Mechanism': 'Airtight Silicone Gasket with Clasp Lock',
+        'Lid Style': 'Clear-View Tempered Top Ring',
+        'Cleaning': 'Wide-Mouth Easy Wash & Stain Resistant'
+      }),
+      features: JSON.stringify([
+        'Airtight Moisture-Lock Freshness Seal',
+        'Rust-Proof Food Grade Steel Body',
+        'See-Through Lid for Instant Pantry Identification',
+        'Ideal for Grains, Pulses, Pasta, Tea & Coffee'
+      ]),
+      variants: JSON.stringify([
+        { label: '3-Piece Canister Set', price: 1190, default: true },
+        { label: '6-Piece Pantry Pack', price: 2190 }
+      ]),
+      featured: 1,
+      seo_title: 'KTECH 3-Piece Airtight Stainless Steel Storage Container Set',
+      seo_description: 'Hygienic SS 304 airtight stainless steel storage containers with see-through silicone lock lids for keeping staples, snacks & coffee fresh.',
+      seo_keywords: 'stainless steel storage containers, airtight kitchen canisters, pantry steel container set',
+      image_alt: 'KTECH 3-Piece Airtight Stainless Steel Storage Container Set'
+    },
+    {
+      id: 'prod-17',
+      name: 'KTECH 3-Tier Stainless Steel Insulated Lunch Box Carrier',
+      slug: 'ktech-3-tier-insulated-lunch-box-carrier',
+      price: 990,
+      category_id: 'insulated-lunch-boxes',
+      short_description: 'Leakproof multi-tier brushed stainless steel insulated tiffin carrier with teal grip handle and locking side clips.',
+      full_description: 'Keep home-cooked lunches warm, hygienic, and completely spill-free from morning till mealtime. Crafted from heavy-gauge SS 304 interiors with snug gasket-sealed compartments and heavy-duty side lock clasps.',
+      extMain: '.jpg',
+      extraExts: [],
+      specifications: JSON.stringify({
+        'Configuration': '2-Tier / 3-Tier / 4-Tier Options',
+        'Capacity': '3 x 450 ml Compartments (1350 ml Total)',
+        'Material': 'Food Grade SS 304 Interior & Brushed Exterior',
+        'Seal Type': 'Silicone Leakproof Ring with Twin Side Clips',
+        'Handle': 'Ergonomic Cool-Grip Carrying Top Handle'
+      }),
+      features: JSON.stringify([
+        'Spill-Proof & Odor-Free Stainless Interiors',
+        'Long-Lasting Meal Warmth Retention',
+        'Heavy-Duty Stainless Side Locking Clasps',
+        'Compact & Travel-Ready for Office or School'
+      ]),
+      variants: JSON.stringify([
+        { label: '2-Tier Office Tiffin', price: 790 },
+        { label: '3-Tier Family Tiffin', price: 990, default: true },
+        { label: '4-Tier Jumbo Carrier', price: 1250 }
+      ]),
+      featured: 1,
+      seo_title: 'KTECH 3-Tier Stainless Steel Insulated Lunch Box Carrier',
+      seo_description: 'Leakproof 2-tier, 3-tier & 4-tier brushed stainless steel insulated tiffin lunch box with side lock clasps and carry handle.',
+      seo_keywords: 'insulated lunch box steel, 3 tier stainless steel tiffin, office lunch carrier india',
+      image_alt: 'KTECH 3-Tier Stainless Steel Insulated Lunch Box Carrier'
     }
   ];
 
   const productStmts = rawProducts.map(p => {
     const catName = catNameById[p.category_id] || 'Cookware';
     const catSlug = catSlugById[p.category_id] || p.category_id;
-    const paths = buildSeededProductPaths(catName, p.imageFolderName || p.name, p.extMain, p.extraExts);
+    const paths = buildSeededProductPaths(p.imageFolderCategory || catName, p.imageFolderName || p.name, p.extMain, p.extraExts);
     const canonicalPath = `/${catSlug}/${p.slug}`;
     return {
       sql: `
@@ -946,7 +997,7 @@ async function seedDatabase() {
       page_name: 'Homepage',
       path: '/',
       seo_title: 'KTECH Home Appliances | Quality Kitchenware, Cookware & Bulk Gifting',
-      seo_description: 'Explore KTECH Home Appliances: Tri-Ply cookware, non-stick sets, LPG gas stoves, mixer grinders & wholesale corporate gifting across India.',
+      seo_description: 'Explore KTECH Home Appliances: Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Insulated Hot & Lunch Boxes & Stainless Steel Combo Sets.',
       seo_keywords: 'ktech home appliances, kitchenware coimbatore, pressure cookers, mixer grinders, corporate gifting kitchenware',
       og_title: 'KTECH Home Appliances | Quality Kitchen Solutions for Everyday Living',
       og_description: 'Trusted kitchenware & home appliances for modern homes, retailers & B2B corporate gifting.',
@@ -958,11 +1009,11 @@ async function seedDatabase() {
       page_key: 'categories',
       page_name: 'Categories Directory',
       path: '/categories',
-      seo_title: 'Product Categories | 12 Kitchenware & Appliance Lines - KTECH',
-      seo_description: 'Browse KTECH 12 product categories: Cookware, Non-Stick, Tri-Ply, LPG Gas Stoves, Mixer Grinders, Electronic Appliances, Dinner Sets & Gift Packs.',
+      seo_title: 'Product Categories | 10 Kitchenware & Appliance Lines - KTECH',
+      seo_description: 'Browse KTECH 10 official categories: Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Storage Containers, Insulated Hot Boxes, Insulated Lunch Boxes & Stainless Steel Combo Sets.',
       seo_keywords: 'ktech categories, kitchen appliance categories, cookware collections',
       og_title: 'Browse KTECH Product Categories',
-      og_description: 'Complete retail and wholesale range across 12 specialized kitchenware categories.',
+      og_description: 'Complete retail and wholesale range across 10 specialized kitchenware categories.',
       og_image: '/Images/categories/Cookware.png',
       canonical_url: '/categories',
       robots_meta: 'index, follow'
@@ -1051,7 +1102,11 @@ async function seedDatabase() {
     sql: `
       INSERT INTO page_seo (page_key, page_name, path, seo_title, seo_description, seo_keywords, og_title, og_description, og_image, canonical_url, robots_meta)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(page_key) DO NOTHING
+      ON CONFLICT(page_key) DO UPDATE SET
+        seo_title = excluded.seo_title,
+        seo_description = excluded.seo_description,
+        og_title = excluded.og_title,
+        og_description = excluded.og_description
     `,
     params: [p.page_key, p.page_name, p.path, p.seo_title, p.seo_description, p.seo_keywords, p.og_title, p.og_description, p.og_image, p.canonical_url, p.robots_meta]
   })));

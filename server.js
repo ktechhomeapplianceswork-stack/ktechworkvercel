@@ -387,8 +387,8 @@ async function getSeoMetadataForRequest(reqPath, baseUrl) {
   const cleanPath = reqPath.split('?')[0];
   let seo = {
     title: 'KTECH Home Appliances | Quality Kitchen Solutions',
-    description: 'Explore KTECH range of cookware, non-stick, mixer grinders, LPG gas stoves, and corporate bulk gifting.',
-    keywords: 'ktech home appliances, kitchenware, cookware, mixer grinder, gas stove',
+    description: 'Explore KTECH range of Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Storage Containers, Insulated Hot & Lunch Boxes & Stainless Steel Combo Sets.',
+    keywords: 'ktech home appliances, cookware, tri-ply cookware, lpg gas stoves, electrical appliances, insulated hot boxes, storage containers',
     robots: 'index, follow',
     canonical: `${baseUrl}${cleanPath === '/index.html' ? '/' : cleanPath}`,
     ogTitle: null,

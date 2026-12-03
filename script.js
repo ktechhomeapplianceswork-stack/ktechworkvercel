@@ -33,17 +33,15 @@ window.normalizeImg = function(img, fallback = '/Images/categories/Cookware.png'
 // Default Catalogue Seed Data (backed by SQLite via /api/categories)
 const defaultCategories = [
   ['Cookware', '/Images/categories/Cookware.png', 'cookware'],
-  ['Non-Stick Cookware', '/Images/categories/Non-Stick_Cookware.jpg', 'non-stick-cookware'],
   ['Tri-Ply Cookware', '/Images/categories/Tri-Ply_Cookware.jpg', 'tri-ply-cookware'],
   ['LPG Gas Stoves', '/Images/categories/LPG_Gas_Stoves.jpg', 'lpg-gas-stoves'],
-  ['Mixer & Grinders', '/Images/categories/Mixer_Grinders.jpg', 'mixer-grinders'],
-  ['Electronic Appliances', '/Images/categories/Electronic_Appliances.jpg', 'electronic-appliances'],
-  ['Dining & Serving', '/Images/categories/Dining_Serving.jpg', 'dining-serving'],
+  ['Electrical Appliances', '/Images/categories/Electronic_Appliances.jpg', 'electrical-appliances'],
   ['Dinner Sets', '/Images/categories/Dinner_Sets.png', 'dinner-sets'],
   ['Drinkware', '/Images/categories/Drinkware.jpg', 'drinkware'],
-  ['Combo Gift Sets', '/Images/categories/Combo_Gift_Sets.jpg', 'combo-gift-sets'],
-  ['Festival Gift Packs', '/Images/categories/Festival_Gift_Packs.jpg', 'festival-gift-packs'],
-  ['Value Series', '/Images/categories/Value_Series.jpg', 'value-series']
+  ['Storage Containers', '/Images/categories/Storage_Containers.jpg', 'storage-containers'],
+  ['Insulated Hot Boxes', '/Images/categories/Dining_Serving.jpg', 'insulated-hot-boxes'],
+  ['Insulated Lunch Boxes', '/Images/categories/Insulated_Lunch_Boxes.jpg', 'insulated-lunch-boxes'],
+  ['Stainless Steel Combo Sets', '/Images/categories/Combo_Gift_Sets.jpg', 'stainless-steel-combo-sets']
 ];
 
 // ==========================================================================
@@ -136,9 +134,10 @@ function parseProdJsonList(raw) {
 
 function getProductShowcaseBadge(p) {
   const cat = String(p.category_id || '').toLowerCase();
-  if (cat === 'value-series') return 'Super Saver';
-  if (cat === 'combo-gifts' || cat === 'festival-gifts') return 'Gift Special';
+  if (cat === 'stainless-steel-combo-sets' || cat === 'combo-gifts' || cat === 'festival-gifts') return 'Combo Value';
   if (cat === 'triply-cookware') return 'Pro Chef Series';
+  if (cat === 'insulated-hot-boxes' || cat === 'insulated-lunch-boxes') return 'Thermal Lock';
+  if (cat === 'storage-containers') return 'Airtight Seal';
   const idStr = String(p.id || p.slug || '');
   const digits = idStr.replace(/\D+/g, '');
   const num = digits ? parseInt(digits, 10) : idStr.length;
@@ -828,14 +827,9 @@ function renderCards(target, items) {
 // Rich Category Metadata for Mega-Menu Details & Spotlight Card
 const megaCategoryDetails = {
   'cookware': {
-    desc: 'Heavy-gauge food-grade SS 304 pots, deep kadais, saucepans, and encapsulated induction vessels built for everyday cooking.',
+    desc: 'Heavy-gauge food-grade SS 304 pots, pressure cookers, granite non-stick pans, and everyday cooking vessels.',
     badge: 'SIGNATURE STEEL RANGE',
     sub: 'SS 304 Grade · Induction & Gas Ready'
-  },
-  'non-stick-cookware': {
-    desc: 'PFOA-free 5-layer granite and scratch-resistant non-stick fry pans, kadais, and crisp dosa tawas with stay-cool handles.',
-    badge: 'LOW-OIL COOKING',
-    sub: '5-Layer German Coating · Easy Clean'
   },
   'tri-ply-cookware': {
     desc: '3-layer bonded construction pairing SS 304 interior, aluminium heat core, and induction base for rapid uniform heating.',
@@ -847,20 +841,10 @@ const megaCategoryDetails = {
     badge: 'ISI CERTIFIED',
     sub: 'Forged Brass Burners · High Thermal Efficiency'
   },
-  'mixer-grinders': {
-    desc: 'High-torque 500W to 1000W 100% copper motor mixer grinders & tabletop wet grinders with heavy flow-breaker SS jars.',
-    badge: 'PURE COPPER MOTOR',
-    sub: 'Overload Protection · Heavy Gauge SS Jars'
-  },
-  'electronic-appliances': {
-    desc: 'Energy-efficient 2000W induction cooktops with Indian preset menus, cordless electric kettles, and daily kitchen aids.',
-    badge: 'SMART APPLIANCES',
-    sub: 'Fast Heating · Auto Shut-Off Safety'
-  },
-  'dining-serving': {
-    desc: 'Double-wall PUF insulated hotpot casseroles and SS 304 serving bowls engineered to keep food hot and aromatic for hours.',
-    badge: 'THERMAL RETENTION',
-    sub: 'Twist-Lock Lid · 6+ Hours Hot Hold'
+  'electrical-appliances': {
+    desc: 'High-torque 750W–1000W pure copper motor mixer grinders, 2000W induction cooktops, and cordless electric kettles.',
+    badge: 'COPPER MOTOR & SMART APPLIANCES',
+    sub: 'Heavy Gauge Jars · Overload Protection'
   },
   'dinner-sets': {
     desc: 'Mirror-finished heavy gauge stainless steel family dinner sets, royal thalis, and celebratory housewarming gift boxes.',
@@ -872,20 +856,25 @@ const megaCategoryDetails = {
     badge: '24H HOT & COLD',
     sub: 'Copper Vacuum Insulated · SS 304 Interior'
   },
-  'combo-gift-sets': {
-    desc: 'Curated home and cookware combination sets packed in rigid laminated boxes tailored for weddings and bulk celebrations.',
-    badge: 'CURATED COMBOS',
-    sub: 'Custom Bulk Sleeves · Gift Ready Boxes'
+  'storage-containers': {
+    desc: 'Airtight food-grade stainless steel canisters, see-through pantry jars, masala boxes, and dry-food storage sets.',
+    badge: 'AIRTIGHT FRESHNESS',
+    sub: 'Silicone Gasket Seal · SS 304 Pantry Jars'
   },
-  'festival-gift-packs': {
-    desc: 'High-demand Diwali, Pongal, and employee milestone packs supplied factory-direct from our Coimbatore dispatch hub.',
-    badge: 'FESTIVE & CORPORATE',
-    sub: '50+ MOQ Logo Branding · GST B2B Supply'
+  'insulated-hot-boxes': {
+    desc: 'Double-wall PUF insulated hotpot casseroles and SS 304 food warmers engineered to keep meals steaming hot for hours.',
+    badge: 'THERMAL RETENTION',
+    sub: 'Twist-Lock Lid · 6+ Hours Hot Hold'
   },
-  'value-series': {
-    desc: 'Dependable, budget-friendly ISI pressure cookers and everyday kitchen essentials built with uncompromised durability.',
-    badge: 'HIGH-VALUE UTILITY',
-    sub: 'Retail & Wholesale Trade Best-Sellers'
+  'insulated-lunch-boxes': {
+    desc: 'Spill-proof multi-tier insulated stainless steel office tiffins, school lunch carriers, and insulated meal boxes.',
+    badge: 'LEAKPROOF TIFFINS',
+    sub: '2 to 4 Tier Carriers · Keeps Meals Warm'
+  },
+  'stainless-steel-combo-sets': {
+    desc: 'Curated multi-piece stainless steel cookware combo sets, wedding return gifts, and factory-direct festive hampers.',
+    badge: 'CURATED COMBOS & GIFTING',
+    sub: '50+ MOQ Logo Branding · Gift Ready Boxes'
   }
 };
 
@@ -1354,17 +1343,15 @@ function initMobileDrawer() {
           </a>
           <div class="drawer-accordion-content">
             <a href="/categories/cookware"><img src="/Images/categories/Cookware.png" alt="Cookware"> Cookware</a>
-            <a href="/categories/non-stick-cookware"><img src="/Images/categories/Non-Stick_Cookware.jpg" alt="Non-Stick"> Non-Stick Cookware</a>
-            <a href="/categories/tri-ply-cookware"><img src="/Images/categories/Tri-Ply_Cookware.jpg" alt="Tri-Ply"> Tri-Ply Cookware</a>
-            <a href="/categories/lpg-gas-stoves"><img src="/Images/categories/LPG_Gas_Stoves.jpg" alt="Stoves"> LPG Gas Stoves</a>
-            <a href="/categories/mixer-grinders"><img src="/Images/categories/Mixer_Grinders.jpg" alt="Mixers"> Mixer & Grinders</a>
-            <a href="/categories/electronic-appliances"><img src="/Images/categories/Electronic_Appliances.jpg" alt="Appliances"> Electronic Appliances</a>
-            <a href="/categories/dining-serving"><img src="/Images/categories/Dining_Serving.jpg" alt="Dining"> Dining & Serving</a>
+            <a href="/categories/tri-ply-cookware"><img src="/Images/categories/Tri-Ply_Cookware.jpg" alt="Tri-Ply Cookware"> Tri-Ply Cookware</a>
+            <a href="/categories/lpg-gas-stoves"><img src="/Images/categories/LPG_Gas_Stoves.jpg" alt="LPG Gas Stoves"> LPG Gas Stoves</a>
+            <a href="/categories/electrical-appliances"><img src="/Images/categories/Electronic_Appliances.jpg" alt="Electrical Appliances"> Electrical Appliances</a>
             <a href="/categories/dinner-sets"><img src="/Images/categories/Dinner_Sets.png" alt="Dinner Sets"> Dinner Sets</a>
             <a href="/categories/drinkware"><img src="/Images/categories/Drinkware.jpg" alt="Drinkware"> Drinkware</a>
-            <a href="/categories/combo-gift-sets"><img src="/Images/categories/Combo_Gift_Sets.jpg" alt="Combos"> Combo Gift Sets</a>
-            <a href="/categories/festival-gift-packs"><img src="/Images/categories/Festival_Gift_Packs.jpg" alt="Festivals"> Festival Gift Packs</a>
-            <a href="/categories/value-series"><img src="/Images/categories/Value_Series.jpg" alt="Value"> Value Series</a>
+            <a href="/categories/storage-containers"><img src="/Images/categories/Storage_Containers.jpg" alt="Storage Containers"> Storage Containers</a>
+            <a href="/categories/insulated-hot-boxes"><img src="/Images/categories/Dining_Serving.jpg" alt="Insulated Hot Boxes"> Insulated Hot Boxes</a>
+            <a href="/categories/insulated-lunch-boxes"><img src="/Images/categories/Insulated_Lunch_Boxes.jpg" alt="Insulated Lunch Boxes"> Insulated Lunch Boxes</a>
+            <a href="/categories/stainless-steel-combo-sets"><img src="/Images/categories/Combo_Gift_Sets.jpg" alt="Stainless Steel Combo Sets"> Stainless Steel Combo Sets</a>
           </div>
         </div>
         <a href="/products" class="drawer-link ${currentPath.startsWith('/products') ? 'active' : ''}">All Products</a>
@@ -1553,12 +1540,15 @@ if (footer) {
               <h3>Our Products</h3>
               <nav class="footer-links-list" aria-label="Our Products">
                 <a href="/categories/cookware"><span class="footer-chevron">›</span> Cookware</a>
-                <a href="/categories/non-stick-cookware"><span class="footer-chevron">›</span> Non-Stick Cookware</a>
                 <a href="/categories/tri-ply-cookware"><span class="footer-chevron">›</span> Tri-Ply Cookware</a>
                 <a href="/categories/lpg-gas-stoves"><span class="footer-chevron">›</span> LPG Gas Stoves</a>
-                <a href="/categories/mixer-grinders"><span class="footer-chevron">›</span> Mixer &amp; Grinders</a>
+                <a href="/categories/electrical-appliances"><span class="footer-chevron">›</span> Electrical Appliances</a>
                 <a href="/categories/dinner-sets"><span class="footer-chevron">›</span> Dinner Sets</a>
-                <a href="/categories/electronic-appliances"><span class="footer-chevron">›</span> Electronic Appliances</a>
+                <a href="/categories/drinkware"><span class="footer-chevron">›</span> Drinkware</a>
+                <a href="/categories/storage-containers"><span class="footer-chevron">›</span> Storage Containers</a>
+                <a href="/categories/insulated-hot-boxes"><span class="footer-chevron">›</span> Insulated Hot Boxes</a>
+                <a href="/categories/insulated-lunch-boxes"><span class="footer-chevron">›</span> Insulated Lunch Boxes</a>
+                <a href="/categories/stainless-steel-combo-sets"><span class="footer-chevron">›</span> Stainless Steel Combo Sets</a>
               </nav>
             </div>
 
@@ -1917,19 +1907,20 @@ window.KtechCollectionUI = (function () {
 
   const PRODUCT_FACETS = [
     { id: 'triply_ss', label: 'Stainless Steel / Tri-Ply', group: 'Material & Construction', test: p => /stainless steel|tri-ply|triply|ss 304|18\/8/i.test(itemSearchBlob(p)) },
-    { id: 'nonstick', label: 'Non-Stick / Granite Finish', group: 'Material & Construction', test: p => /non-stick|nonstick|granite|greblon|tawa/i.test(itemSearchBlob(p)) },
-    { id: 'induction', label: 'Induction Compatible', group: 'Cooktop & Care', test: p => /induction/i.test(itemSearchBlob(p)) },
+    { id: 'thermal_insulated', label: 'Thermal & Airtight Seal', group: 'Material & Construction', test: p => /insulated|puf|vacuum|airtight|hot box|lunch box|casserole|tiffin|container/i.test(itemSearchBlob(p)) },
+    { id: 'induction', label: 'Induction & Gas Ready', group: 'Cooktop & Care', test: p => /induction|lpg|brass burner/i.test(itemSearchBlob(p)) },
     { id: 'dishwasher', label: 'Dishwasher Safe', group: 'Cooktop & Care', test: p => /dishwasher safe/i.test(itemSearchBlob(p)) },
     { id: 'isi_safety', label: 'ISI Safety / Copper Motor', group: 'Features & Gifting', test: p => /isi certified|copper motor|overload|safety valve|thermal/i.test(itemSearchBlob(p)) },
     { id: 'multi_var', label: 'Multi-Size Variants', group: 'Features & Gifting', test: p => parseProdJsonList(p.variants).length >= 2 },
-    { id: 'gifting', label: 'Corporate & Gift Ready', group: 'Features & Gifting', test: p => /gift|hamper|corporate|presentation box|celebration/i.test(itemSearchBlob(p)) }
+    { id: 'gifting', label: 'Combo Sets & Gift Ready', group: 'Features & Gifting', test: p => /combo|gift|hamper|corporate|presentation box|celebration/i.test(itemSearchBlob(p)) }
   ];
 
   const CATEGORY_FACETS = [
-    { id: 'cat_cookware', label: 'Cookware & Gas Stoves', group: 'Range Type', test: c => /cookware|stove/i.test((c.name || '') + ' ' + (c.slug || '')) },
-    { id: 'cat_appliances', label: 'Mixer & Kitchen Appliances', group: 'Range Type', test: c => /mixer|electronic|appliance/i.test((c.name || '') + ' ' + (c.slug || '')) },
-    { id: 'cat_dining', label: 'Dining, Serving & Drinkware', group: 'Range Type', test: c => /dining|dinner|drinkware/i.test((c.name || '') + ' ' + (c.slug || '')) },
-    { id: 'cat_gifting', label: 'Gift Combos & Value Series', group: 'Range Type', test: c => /gift|combo|festival|value/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_cookware', label: 'Cookware, Tri-Ply & Gas Stoves', group: 'Range Type', test: c => /cookware|stove/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_appliances', label: 'Electrical Appliances', group: 'Range Type', test: c => /electrical|appliance/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_dining', label: 'Dinner Sets & Drinkware', group: 'Range Type', test: c => /dinner|drinkware/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_storage_insulated', label: 'Storage, Hot Boxes & Lunch Boxes', group: 'Range Type', test: c => /storage|container|hot-box|hot box|lunch-box|lunch box/i.test((c.name || '') + ' ' + (c.slug || '')) },
+    { id: 'cat_combos', label: 'Stainless Steel Combo Sets', group: 'Range Type', test: c => /combo/i.test((c.name || '') + ' ' + (c.slug || '')) },
     { id: 'cat_multi', label: '2+ Product Models Available', group: 'Availability', test: c => Number(c.product_count) >= 2 }
   ];
 

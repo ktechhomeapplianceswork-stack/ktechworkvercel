@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Explore KTECH home appliance and kitchenware product categories. Precision-crafted cookware, stoves, mixer grinders and combo gifts.">
+  <meta name="description" content="Explore KTECH's 10 official home appliance and kitchenware categories: Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Storage Containers, Insulated Hot Boxes, Insulated Lunch Boxes & Stainless Steel Combo Sets.">
   <title id="page-title">Product Categories | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
@@ -41,7 +41,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=44"></script>
+  <script src="/script.js?v=45"></script>
   <script>
     const pathParts = window.location.pathname.replace(/^\/categories\/?/, '').split('/').filter(Boolean);
     const catSlug = pathParts[0] || '';
@@ -69,9 +69,10 @@
         const data = await res.json();
         const categories = data.success && Array.isArray(data.categories) ? data.categories : [];
 
+        const catTotal = categories.length || 10;
         const bannerHtml = window.renderCollectionBannerHtml ? window.renderCollectionBannerHtml({
-          eyebrow: 'KTECH COMPLETE CATALOGUE · 12 PRODUCT CATEGORIES',
-          title: 'Explore All 12 Cookware, Stove, Appliance & Corporate Gifting Categories'
+          eyebrow: `KTECH COMPLETE CATALOGUE · ${catTotal} PRODUCT CATEGORIES`,
+          title: `Explore All ${catTotal} Cookware, Stove, Appliance & Storage Categories`
         }) : '';
 
         container.innerHTML = `
