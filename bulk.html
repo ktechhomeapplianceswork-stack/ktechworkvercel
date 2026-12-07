@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,7 +7,7 @@
   <title>Bulk Orders &amp; Corporate Gifting Solutions | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=48">
+  <link rel="stylesheet" href="/styles.css?v=49">
 </head>
 <body>
   <div class="announcement">Quality kitchen solutions for everyday living · Retail &amp; bulk orders welcome</div>
@@ -267,13 +267,17 @@
               <input id="studio-brand-input" type="text" maxlength="44" value="ACME GLOBAL · DIWALI 2026" placeholder="Type company name or occasion...">
             </div>
             <div>
-              <label for="studio-vessel-select">Gift Vessel / Hardware Selection</label>
-              <select id="studio-vessel-select">
-                <option value="hamper">Executive Corporate Gifting Hamper</option>
-                <option value="flask">1000ml Vacuum Insulated Thermal Flask</option>
-                <option value="cooker">Tri-Ply 5L Stainless Steel Cooker</option>
-                <option value="dinner">32-Piece Royal Stainless Dinner Set</option>
-              </select>
+              <label for="studio-logo-input">Upload Customer Logo (Instant 3D Preview)</label>
+              <div class="bulkx-upload-wrap">
+                <input id="studio-logo-input" class="bulkx-upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+                <div class="bulkx-upload-row">
+                  <label for="studio-logo-input" class="bulkx-upload-trigger" style="margin:0; text-transform:none; letter-spacing:0; color:#e9fbfc; font-size:13.5px;">
+                    <span>⬆ Choose Brand Logo (PNG / SVG / JPG)</span>
+                  </label>
+                  <button type="button" id="studio-logo-clear" class="bulkx-upload-clear" aria-label="Remove uploaded logo">✕ Clear</button>
+                </div>
+                <span id="studio-logo-status" class="bulkx-upload-status">Supports transparent PNG, SVG, WEBP or JPG up to 5 MB.</span>
+              </div>
             </div>
             <div>
               <label>Logo Imprint Finish</label>
@@ -304,9 +308,12 @@
               <div class="box3d-face box3d-front">
                 <div class="box3d-ribbon"></div>
                 <div class="box3d-plaque">
+                  <div class="box3d-logo-stage">
+                    <span id="studio-logo-empty" class="box3d-logo-empty">Your Brand Logo</span>
+                    <img id="studio-logo-img" class="box3d-logo-preview" alt="Uploaded Customer Logo Preview">
+                  </div>
                   <div class="box3d-plaque-tag">KTECH BESPOKE EDITION</div>
                   <div id="studio-imprint-out" class="box3d-brand-imprint">ACME GLOBAL · DIWALI 2026</div>
-                  <img id="studio-vessel-img" class="box3d-vessel-thumb" src="/Images/Festival%20Gift%20Packs/KTECH%20Executive%20Corporate%20%26%20Festive%20Gifting%20Hamper/KTECH_Executive_Corporate_Festive_Gifting_Hamper.jpg" alt="Selected Bulk Vessel Preview">
                 </div>
               </div>
               <div class="box3d-face box3d-back">
@@ -319,7 +326,8 @@
                 <span class="box3d-side-stamp">SS 304 FOOD GRADE</span>
               </div>
               <div class="box3d-face box3d-top">
-                <div class="box3d-top-emblem">✦ KTECH COIMBATORE</div>
+                <img id="studio-top-logo-img" class="box3d-top-logo" alt="">
+                <div id="studio-top-emblem" class="box3d-top-emblem">✦ KTECH COIMBATORE</div>
               </div>
               <div class="box3d-face box3d-bottom"></div>
             </div>
@@ -870,18 +878,18 @@
       const viewport = document.getElementById('box3d-viewport');
       const brandInput = document.getElementById('studio-brand-input');
       const imprintOut = document.getElementById('studio-imprint-out');
-      const vesselSelect = document.getElementById('studio-vessel-select');
-      const vesselImg = document.getElementById('studio-vessel-img');
+      const logoInput = document.getElementById('studio-logo-input');
+      const logoImg = document.getElementById('studio-logo-img');
+      const logoEmpty = document.getElementById('studio-logo-empty');
+      const topLogoImg = document.getElementById('studio-top-logo-img');
+      const topEmblem = document.getElementById('studio-top-emblem');
+      const logoClearBtn = document.getElementById('studio-logo-clear');
+      const logoStatus = document.getElementById('studio-logo-status');
       const spinBtn = document.getElementById('btn-orbit-spin');
       if (!cube || !viewport) return;
 
-      const VESSEL_IMAGES = {
-        hamper: '/Images/Festival%20Gift%20Packs/KTECH%20Executive%20Corporate%20%26%20Festive%20Gifting%20Hamper/KTECH_Executive_Corporate_Festive_Gifting_Hamper.jpg',
-        flask: '/Images/Drinkware/KTECH%201000ml%20Vacuum%20Insulated%20Stainless%20Steel%20Thermal%20Flask/KTECH_1000ml_Vacuum_Insulated_Stainless_Steel_Thermal_Flask.jpg',
-        cooker: '/Images/Tri-Ply%20Cookware/KTECH%205L%20Tri-Ply%20Stainless%20Steel%20Pressure%20Cooker%20(Inner%20Lid)/KTECH_5L_Tri_Ply_Stainless_Steel_Pressure_Cooker_Inner_Lid.jpg',
-        dinner: '/Images/Dinner%20Sets/KTECH%2032-Piece%20Stainless%20Steel%20Royal%20Family%20Dinner%20Set/KTECH_32_Piece_Stainless_Steel_Royal_Family_Dinner_Set.jpg'
-      };
-
+      let uploadedLogoName = '';
+      let currentObjectUrl = null;
       let rx = -14, ry = -24, spinning = false, drag = false, startX = 0, startY = 0;
 
       function applyAngles() {
@@ -895,10 +903,53 @@
         if (imprintOut) imprintOut.textContent = val || 'YOUR BRAND NAME';
       });
 
-      vesselSelect?.addEventListener('change', () => {
-        if (vesselImg && VESSEL_IMAGES[vesselSelect.value]) {
-          vesselImg.src = VESSEL_IMAGES[vesselSelect.value];
+      function setUploadedLogo(url, fileName) {
+        if (currentObjectUrl && currentObjectUrl !== url) {
+          try { URL.revokeObjectURL(currentObjectUrl); } catch (_) {}
         }
+        currentObjectUrl = url || null;
+        uploadedLogoName = fileName || '';
+        const hasLogo = Boolean(url);
+
+        if (logoImg) {
+          logoImg.src = url || '';
+          logoImg.classList.toggle('has-logo', hasLogo);
+        }
+        if (topLogoImg) {
+          topLogoImg.src = url || '';
+          topLogoImg.classList.toggle('has-logo', hasLogo);
+        }
+        if (logoEmpty) logoEmpty.style.display = hasLogo ? 'none' : 'inline-flex';
+        if (topEmblem) topEmblem.style.display = hasLogo ? 'none' : 'block';
+        if (logoClearBtn) logoClearBtn.classList.toggle('visible', hasLogo);
+        if (logoStatus) {
+          logoStatus.textContent = hasLogo
+            ? `Active on 3D Box: ${fileName}`
+            : 'Supports transparent PNG, SVG, WEBP or JPG up to 5 MB.';
+        }
+      }
+
+      logoInput?.addEventListener('change', () => {
+        const file = logoInput.files && logoInput.files[0];
+        if (!file) return;
+        const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+        if (!allowed.includes(file.type)) {
+          if (logoStatus) logoStatus.textContent = 'Unsupported format. Please upload PNG, JPG, WEBP, or SVG.';
+          logoInput.value = '';
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          if (logoStatus) logoStatus.textContent = 'File too large (max 5 MB). Please choose a smaller logo.';
+          logoInput.value = '';
+          return;
+        }
+        const objUrl = URL.createObjectURL(file);
+        setUploadedLogo(objUrl, file.name);
+      });
+
+      logoClearBtn?.addEventListener('click', () => {
+        if (logoInput) logoInput.value = '';
+        setUploadedLogo('', '');
       });
 
       document.querySelectorAll('[data-studio-ink]').forEach(btn => {
@@ -967,15 +1018,14 @@
       viewport.addEventListener('pointercancel', () => { drag = false; });
 
       document.getElementById('btn-transfer-mockup')?.addEventListener('click', () => {
-        const vesselLabel = vesselSelect?.options[vesselSelect.selectedIndex]?.text || 'Corporate Hamper';
         const brandVal = brandInput?.value.trim() || 'Custom Branded';
         const inkLabel = cube.getAttribute('data-ink') || 'gold';
         const boxLabel = cube.getAttribute('data-box') || 'aqua';
         const prodEl = document.getElementById('rfq-product');
         const notesEl = document.getElementById('rfq-notes');
-        if (prodEl) prodEl.value = vesselLabel;
+        if (prodEl && !prodEl.value.trim()) prodEl.value = 'Custom Branded Corporate Presentation Box';
         if (notesEl) {
-          notesEl.value = `3D Branding Studio Specs — Imprint: "${brandVal}" | Finish: ${inkLabel} | Box Sleeve: ${boxLabel}. Please share physical sample availability & bulk quote.`;
+          notesEl.value = `3D Branding Studio Specs — Imprint: "${brandVal}" | Finish: ${inkLabel} | Box Sleeve: ${boxLabel} | Customer Logo: ${uploadedLogoName || 'To be shared separately'}. Please share physical sample availability & bulk quote.`;
         }
         document.getElementById('bulk-rfq-section')?.scrollIntoView({ behavior: 'smooth' });
       });
