@@ -179,7 +179,7 @@ async function execBatch(statements) {
 // ==========================================
 let schemaPromise = null;
 let initialCategoriesCount = null;
-const SCHEMA_VERSION = '2026-12-07-v2';
+const SCHEMA_VERSION = '2026-12-07-v3';
 
 async function rawQueryAll(sql, params = []) {
   if (IS_TURSO) {
@@ -363,6 +363,11 @@ async function initSchemaInternal() {
       username TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
       role TEXT DEFAULT 'admin',
+      token_version INTEGER DEFAULT 1,
+      must_change_password INTEGER DEFAULT 0,
+      password_changed_at TEXT,
+      failed_login_attempts INTEGER DEFAULT 0,
+      locked_until TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     )`,
     `CREATE TABLE IF NOT EXISTS media_assets (
@@ -371,13 +376,29 @@ async function initSchemaInternal() {
       data_base64 TEXT NOT NULL,
       size_bytes INTEGER DEFAULT 0,
       updated_at TEXT DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor TEXT,
+      action TEXT NOT NULL,
+      target TEXT,
+      details TEXT,
+      ip_address TEXT,
+      user_agent TEXT,
+      status TEXT DEFAULT 'ok',
+      created_at TEXT DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL DEFAULT 0,
+      reset_at INTEGER NOT NULL
     )`
   ];
 
   const batchResults = await rawExecStatements([
     ...ddlStatements,
     { sql: "SELECT value FROM settings WHERE key = ?", params: ['schema_version'], expectRows: true },
-    { sql: "SELECT id FROM users WHERE username = ?", params: ['Admin'], expectRows: true },
+    { sql: "SELECT id, password_hash FROM users WHERE username = ?", params: ['Admin'], expectRows: true },
     { sql: "SELECT COUNT(*) as count FROM categories", params: [], expectRows: true }
   ]);
 
@@ -395,7 +416,8 @@ async function initSchemaInternal() {
     'PRAGMA table_info(categories)',
     'PRAGMA table_info(products)',
     'PRAGMA table_info(enquiries)',
-    'PRAGMA table_info(quotes)'
+    'PRAGMA table_info(quotes)',
+    'PRAGMA table_info(users)'
   ]);
 
   const colsOf = idx => new Set((pragmaResults[idx]?.rows || []).map(c => c.name));
@@ -403,6 +425,7 @@ async function initSchemaInternal() {
   const prodCols = colsOf(1);
   const enqCols = colsOf(2);
   const quoteCols = colsOf(3);
+  const userCols = colsOf(4);
 
   const migrationStmts = [];
   const addMissingCol = (table, existingSet, col, def) => {
@@ -425,15 +448,35 @@ async function initSchemaInternal() {
 
   addMissingCol('enquiries', enqCols, 'admin_notes', 'TEXT');
   addMissingCol('enquiries', enqCols, 'updated_at', 'TEXT');
+  addMissingCol('enquiries', enqCols, 'consent_accepted', 'INTEGER DEFAULT 0');
+  addMissingCol('enquiries', enqCols, 'consent_timestamp', 'TEXT');
+  addMissingCol('enquiries', enqCols, 'privacy_version', 'TEXT');
 
   addMissingCol('quotes', quoteCols, 'product_items_json', 'TEXT');
   addMissingCol('quotes', quoteCols, 'admin_notes', 'TEXT');
   addMissingCol('quotes', quoteCols, 'updated_at', 'TEXT');
+  addMissingCol('quotes', quoteCols, 'consent_accepted', 'INTEGER DEFAULT 0');
+  addMissingCol('quotes', quoteCols, 'consent_timestamp', 'TEXT');
+  addMissingCol('quotes', quoteCols, 'privacy_version', 'TEXT');
 
+  addMissingCol('users', userCols, 'token_version', 'INTEGER DEFAULT 1');
+  addMissingCol('users', userCols, 'must_change_password', 'INTEGER DEFAULT 0');
+  addMissingCol('users', userCols, 'password_changed_at', 'TEXT');
+  addMissingCol('users', userCols, 'failed_login_attempts', 'INTEGER DEFAULT 0');
+  addMissingCol('users', userCols, 'locked_until', 'TEXT');
+
+  const envBootstrapPass = (process.env.KTECH_ADMIN_PASSWORD || '').trim();
   if (!adminRow) {
+    const initialPass = envBootstrapPass || 'Admin';
+    const mustChange = envBootstrapPass ? 0 : 1;
     migrationStmts.push({
-      sql: `INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, 'admin')`,
-      params: ['admin-default', 'Admin', hashPassword('Admin')]
+      sql: `INSERT INTO users (id, username, password_hash, role, token_version, must_change_password) VALUES (?, ?, ?, 'admin', 1, ?)`,
+      params: ['admin-default', 'Admin', hashPassword(initialPass), mustChange]
+    });
+  } else if (verifyPassword('Admin', adminRow.password_hash)) {
+    migrationStmts.push({
+      sql: `UPDATE users SET must_change_password = 1 WHERE id = ?`,
+      params: [adminRow.id]
     });
   }
 

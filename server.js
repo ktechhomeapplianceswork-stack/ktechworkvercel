@@ -114,9 +114,38 @@ async function removeMediaAssets(webPaths) {
     try { await db.run('DELETE FROM media_assets WHERE web_path = ?', [p]); } catch (_) { }
   }
 }
-const AUTH_SECRET =
-  process.env.KTECH_AUTH_SECRET ||
-  crypto.createHash('sha256').update(BASE_DIR + '-ktech-admin-secret-v1').digest('hex');
+const AUTH_SECRET = (() => {
+  const envSecret = (process.env.KTECH_AUTH_SECRET || '').trim();
+  if (envSecret) return envSecret;
+  if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+    throw new Error('SECURITY FATAL: KTECH_AUTH_SECRET environment variable must be configured in production.');
+  }
+  const secretFile = path.join(BASE_DIR, '.ktech-local-secret');
+  try {
+    if (fs.existsSync(secretFile)) {
+      const existing = fs.readFileSync(secretFile, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(secretFile, generated, { mode: 0o600 });
+    return generated;
+  } catch (_) {
+    return crypto.randomBytes(32).toString('hex');
+  }
+})();
+
+const CSP_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'"
+].join('; ');
 
 // Lazy once-per-process database schema & empty-DB seeding
 let initPromise = null;
@@ -203,10 +232,134 @@ function parseRequestBody(req, maxBytes = 25 * 1024 * 1024) {
   });
 }
 
-function setCorsHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+function getClientIp(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (xff && typeof xff === 'string') {
+    return xff.split(',')[0].trim().slice(0, 64);
+  }
+  return String(req.socket?.remoteAddress || 'unknown').slice(0, 64);
+}
+
+function isHttpsRequest(req) {
+  const xfProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return xfProto === 'https' || Boolean(process.env.VERCEL);
+}
+
+function isAllowedOrigin(req, originStr) {
+  if (!originStr || typeof originStr !== 'string') return false;
+  try {
+    const parsed = new URL(originStr);
+    const host = String(req.headers.host || '').toLowerCase();
+    const originHost = parsed.host.toLowerCase();
+    if (host && originHost === host) return true;
+    if (originHost === 'ktechworkvercel.vercel.app') return true;
+    if (!process.env.VERCEL && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+      return true;
+    }
+  } catch (_) {
+    return false;
+  }
+  return false;
+}
+
+function setSecurityHeaders(req, res) {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Content-Security-Policy', CSP_POLICY);
+  if (isHttpsRequest(req)) {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
+}
+
+function setCorsHeaders(req, res) {
+  const origin = req.headers.origin;
+  if (origin && isAllowedOrigin(req, origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+}
+
+function enforceSameOriginAndJson(req, res) {
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+  if (origin && !isAllowedOrigin(req, origin)) {
+    sendJson(res, 403, { success: false, error: 'Cross-origin request blocked by security policy.' });
+    return false;
+  }
+  if (!origin && referer && !isAllowedOrigin(req, referer)) {
+    sendJson(res, 403, { success: false, error: 'Cross-site referer blocked by security policy.' });
+    return false;
+  }
+  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    const contentLen = Number(req.headers['content-length'] || 0);
+    const ct = String(req.headers['content-type'] || '').toLowerCase();
+    if (contentLen > 0 && !ct.includes('application/json')) {
+      sendJson(res, 415, { success: false, error: 'Content-Type must be application/json.' });
+      return false;
+    }
+  }
+  return true;
+}
+
+async function checkRateLimit(key, maxRequests, windowMs) {
+  const now = Date.now();
+  const resetAt = now + windowMs;
+  try {
+    const row = await db.queryOne('SELECT count, reset_at FROM rate_limits WHERE key = ?', [key]);
+    if (!row || Number(row.reset_at) <= now) {
+      await db.run(
+        `INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
+         ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at`,
+        [key, resetAt]
+      );
+      return { allowed: true, remaining: maxRequests - 1, retryAfterSec: Math.ceil(windowMs / 1000) };
+    }
+    const nextCount = Number(row.count || 0) + 1;
+    if (nextCount > maxRequests) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSec: Math.max(1, Math.ceil((Number(row.reset_at) - now) / 1000))
+      };
+    }
+    await db.run('UPDATE rate_limits SET count = ? WHERE key = ?', [nextCount, key]);
+    return { allowed: true, remaining: Math.max(0, maxRequests - nextCount), retryAfterSec: 0 };
+  } catch (err) {
+    console.warn('Rate limit check warning:', err.message);
+    return { allowed: true, remaining: 1, retryAfterSec: 0 };
+  }
+}
+
+async function recordAuditLog({ actor = 'anonymous', action, target = '', details = '', req = null, status = 'ok' }) {
+  try {
+    const ip = req ? getClientIp(req) : '';
+    const ua = req ? String(req.headers['user-agent'] || '').slice(0, 180) : '';
+    await db.run(
+      `INSERT INTO audit_logs (actor, action, target, details, ip_address, user_agent, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        String(actor || 'system').slice(0, 80),
+        String(action || 'unknown').slice(0, 80),
+        String(target || '').slice(0, 140),
+        String(details || '').slice(0, 400),
+        ip,
+        ua,
+        String(status || 'ok').slice(0, 24)
+      ]
+    );
+  } catch (err) {
+    console.warn('Audit log write warning:', err.message);
+  }
+}
+
+function buildAdminCookie(req, tokenValue, maxAgeSec = 86400) {
+  const securePart = isHttpsRequest(req) ? '; Secure' : '';
+  return `ktech_admin_session=${encodeURIComponent(tokenValue)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAgeSec}${securePart}`;
 }
 
 function sendJson(res, statusCode, data, extraHeaders = {}) {
@@ -370,6 +523,7 @@ function createSessionToken(user) {
     id: user.id,
     username: user.username,
     role: user.role || 'admin',
+    tv: Number(user.token_version || 1),
     exp: Date.now() + 24 * 60 * 60 * 1000
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
@@ -393,22 +547,40 @@ function verifySessionToken(token) {
   }
 }
 
-function getAuthenticatedAdmin(req) {
+async function getAuthenticatedAdmin(req) {
   const cookies = parseCookies(req);
+  let payload = null;
   if (cookies.ktech_admin_session) {
-    const user = verifySessionToken(cookies.ktech_admin_session);
-    if (user) return user;
+    payload = verifySessionToken(cookies.ktech_admin_session);
   }
-  const auth = req.headers.authorization || '';
-  if (auth.startsWith('Bearer ')) {
-    const user = verifySessionToken(auth.slice(7).trim());
-    if (user) return user;
+  if (!payload) {
+    const auth = req.headers.authorization || '';
+    if (auth.startsWith('Bearer ')) {
+      payload = verifySessionToken(auth.slice(7).trim());
+    }
   }
-  return null;
+  if (!payload || !payload.id) return null;
+  try {
+    const user = await db.queryOne(
+      'SELECT id, username, role, token_version, must_change_password FROM users WHERE id = ?',
+      [payload.id]
+    );
+    if (!user) return null;
+    if (Number(payload.tv || 1) !== Number(user.token_version || 1)) return null;
+    return {
+      id: user.id,
+      username: user.username,
+      role: user.role || 'admin',
+      tokenVersion: Number(user.token_version || 1),
+      mustChangePassword: Boolean(user.must_change_password)
+    };
+  } catch (_) {
+    return null;
+  }
 }
 
-function requireAdmin(req, res) {
-  const admin = getAuthenticatedAdmin(req);
+async function requireAdmin(req, res) {
+  const admin = await getAuthenticatedAdmin(req);
   if (!admin) {
     sendJson(res, 401, { success: false, error: 'Admin authentication required. Please log in.' });
     return null;
@@ -675,13 +847,21 @@ async function injectSeoIntoHtml(htmlContent, req, originalPathname) {
 // HTTP SERVER REQUEST HANDLER
 // ==========================================
 const server = http.createServer(async (req, res) => {
-  setCorsHeaders(res);
+  setSecurityHeaders(req, res);
+  setCorsHeaders(req, res);
+
+  if (req.method === 'HEAD') {
+    const origEnd = res.end.bind(res);
+    res.end = () => origEnd();
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();
     return;
   }
+
+  const isGetOrHead = req.method === 'GET' || req.method === 'HEAD';
 
   const parsedUrl = url.parse(req.url, true);
   const originalPathname = parsedUrl.pathname || '/';
@@ -784,7 +964,7 @@ const server = http.createServer(async (req, res) => {
   // REST API ROUTES
   // ------------------------------------------
   if (pathname.startsWith('/api/')) {
-    if (pathname === '/api/health' && req.method === 'GET') {
+    if (pathname === '/api/health' && isGetOrHead) {
       return sendJson(res, 200, {
         status: 'ok',
         app: 'KTECH Home Appliances',
@@ -797,23 +977,71 @@ const server = http.createServer(async (req, res) => {
 
     // ADMIN AUTHENTICATION
     if (pathname === '/api/admin/login' && req.method === 'POST') {
+      if (!enforceSameOriginAndJson(req, res)) return;
       try {
+        const ip = getClientIp(req);
+        const rl = await checkRateLimit(`login:${ip}`, 8, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          await recordAuditLog({ action: 'admin_login_rate_limited', target: ip, req, status: 'blocked' });
+          return sendJson(
+            res,
+            429,
+            { success: false, error: `Too many login attempts. Please wait ${rl.retryAfterSec}s before trying again.` },
+            { 'Retry-After': String(rl.retryAfterSec) }
+          );
+        }
+
         const body = await parseRequestBody(req);
         const username = String(body.username || '').trim();
         const password = String(body.password || '');
         if (!username || !password) {
           return sendJson(res, 400, { success: false, error: 'Login ID and Password are required.' });
         }
+
         const user = await db.queryOne('SELECT * FROM users WHERE username = ?', [username]);
+        if (user && user.locked_until && Number(user.locked_until) > Date.now()) {
+          const waitSec = Math.max(1, Math.ceil((Number(user.locked_until) - Date.now()) / 1000));
+          await recordAuditLog({ actor: username, action: 'admin_login_locked', target: username, req, status: 'blocked' });
+          return sendJson(
+            res,
+            429,
+            { success: false, error: `Account temporarily locked due to repeated failures. Retry in ${Math.ceil(waitSec / 60)} min.` },
+            { 'Retry-After': String(waitSec) }
+          );
+        }
+
         if (!user || !db.verifyPassword(password, user.password_hash)) {
+          if (user) {
+            const nextFails = Number(user.failed_login_attempts || 0) + 1;
+            const lockUntil = nextFails >= 5 ? String(Date.now() + 15 * 60 * 1000) : null;
+            await db.run(
+              'UPDATE users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?',
+              [nextFails, lockUntil, user.id]
+            );
+          }
+          await recordAuditLog({ actor: username, action: 'admin_login_failed', target: username, req, status: 'denied' });
           return sendJson(res, 401, { success: false, error: 'Invalid Login ID or Password.' });
         }
+
+        if (Number(user.failed_login_attempts || 0) > 0 || user.locked_until) {
+          await db.run('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?', [user.id]);
+        }
+
         const token = createSessionToken(user);
+        await recordAuditLog({ actor: user.username, action: 'admin_login_success', target: user.username, req });
         return sendJson(
           res,
           200,
-          { success: true, user: { id: user.id, username: user.username, role: user.role } },
-          { 'Set-Cookie': `ktech_admin_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400` }
+          {
+            success: true,
+            user: {
+              id: user.id,
+              username: user.username,
+              role: user.role,
+              mustChangePassword: Boolean(user.must_change_password)
+            }
+          },
+          { 'Set-Cookie': buildAdminCookie(req, token, 86400) }
         );
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
@@ -821,25 +1049,78 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/admin/logout' && req.method === 'POST') {
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await getAuthenticatedAdmin(req);
+      if (admin && admin.id) {
+        await db.run('UPDATE users SET token_version = COALESCE(token_version, 1) + 1 WHERE id = ?', [admin.id]);
+        await recordAuditLog({ actor: admin.username, action: 'admin_logout', target: admin.username, req });
+      }
       return sendJson(
         res,
         200,
         { success: true },
-        { 'Set-Cookie': 'ktech_admin_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0' }
+        { 'Set-Cookie': buildAdminCookie(req, '', 0) }
       );
     }
 
-    if (pathname === '/api/admin/session' && req.method === 'GET') {
-      const admin = getAuthenticatedAdmin(req);
+    if (pathname === '/api/admin/change-password' && req.method === 'POST') {
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      try {
+        const body = await parseRequestBody(req);
+        const currentPassword = String(body.currentPassword || '');
+        const newPassword = String(body.newPassword || '');
+        if (!currentPassword || !newPassword) {
+          return sendJson(res, 400, { success: false, error: 'Current password and new password are required.' });
+        }
+        if (
+          newPassword.length < 10 ||
+          !/[A-Z]/.test(newPassword) ||
+          !/[a-z]/.test(newPassword) ||
+          !/[0-9]/.test(newPassword) ||
+          newPassword.toLowerCase() === 'admin'
+        ) {
+          return sendJson(res, 400, {
+            success: false,
+            error: 'New password must be at least 10 characters and include uppercase, lowercase, and a number.'
+          });
+        }
+        const userRow = await db.queryOne('SELECT * FROM users WHERE id = ?', [admin.id]);
+        if (!userRow || !db.verifyPassword(currentPassword, userRow.password_hash)) {
+          await recordAuditLog({ actor: admin.username, action: 'admin_password_change_failed', target: admin.username, req, status: 'denied' });
+          return sendJson(res, 401, { success: false, error: 'Current password is incorrect.' });
+        }
+        const nextTv = Number(userRow.token_version || 1) + 1;
+        await db.run(
+          `UPDATE users SET password_hash = ?, must_change_password = 0, password_changed_at = datetime('now'), token_version = ? WHERE id = ?`,
+          [db.hashPassword(newPassword), nextTv, admin.id]
+        );
+        const freshToken = createSessionToken({ ...userRow, token_version: nextTv });
+        await recordAuditLog({ actor: admin.username, action: 'admin_password_changed', target: admin.username, req });
+        return sendJson(
+          res,
+          200,
+          { success: true, message: 'Admin password updated and prior sessions revoked.' },
+          { 'Set-Cookie': buildAdminCookie(req, freshToken, 86400) }
+        );
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
+      }
+    }
+
+    if (pathname === '/api/admin/session' && isGetOrHead) {
+      const admin = await getAuthenticatedAdmin(req);
       return sendJson(res, 200, {
         success: true,
         authenticated: Boolean(admin),
-        user: admin ? { username: admin.username, role: admin.role } : null
+        user: admin ? { username: admin.username, role: admin.role, mustChangePassword: admin.mustChangePassword } : null
       });
     }
 
-    if (pathname === '/api/admin/system-status' && req.method === 'GET') {
-      if (!requireAdmin(req, res)) return;
+    if (pathname === '/api/admin/system-status' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       return sendJson(res, 200, {
         success: true,
         dbMode: db.mode,
@@ -847,14 +1128,61 @@ const server = http.createServer(async (req, res) => {
         isVercel: Boolean(process.env.VERCEL),
         emailConfigured: Boolean(process.env.RESEND_API_KEY),
         webhookConfigured: Boolean(process.env.ENQUIRY_WEBHOOK_URL),
-        notifyTo: process.env.NOTIFY_TO_EMAIL || 'sales@ktechappliances.com'
+        notifyTo: process.env.NOTIFY_TO_EMAIL || 'sales@ktechappliances.com',
+        mustChangePassword: admin.mustChangePassword
       });
     }
 
+    if (pathname === '/api/admin/audit-logs' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      try {
+        const logs = await db.queryAll('SELECT id, actor, action, target, details, ip_address, status, created_at FROM audit_logs ORDER BY id DESC LIMIT 120');
+        return sendJson(res, 200, { success: true, count: logs.length, logs });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
+      }
+    }
+
+    if (pathname === '/api/admin/privacy/purge-expired' && req.method === 'POST') {
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      try {
+        const body = await parseRequestBody(req);
+        const days = Math.max(90, parseInt(body.retentionDays, 10) || 730);
+        const enqRes = await db.run(
+          `DELETE FROM enquiries WHERE status IN ('closed', 'quoted', 'contacted') AND created_at < datetime('now', '-' || ? || ' days')`,
+          [days]
+        );
+        const quoRes = await db.run(
+          `DELETE FROM quotes WHERE status IN ('closed', 'quoted', 'contacted') AND created_at < datetime('now', '-' || ? || ' days')`,
+          [days]
+        );
+        const deletedTotal = Number(enqRes.changes || 0) + Number(quoRes.changes || 0);
+        await recordAuditLog({
+          actor: admin.username,
+          action: 'privacy_retention_purge',
+          target: `${days}d`,
+          details: `Purged ${enqRes.changes || 0} enquiries, ${quoRes.changes || 0} quotes`,
+          req
+        });
+        return sendJson(res, 200, {
+          success: true,
+          message: `Retention check complete: purged ${deletedTotal} closed lead record(s) older than ${days} days.`
+        });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
+      }
+    }
+
     if (pathname === '/api/admin/reseed' && req.method === 'POST') {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         await seedDatabase();
+        await recordAuditLog({ actor: admin.username, action: 'admin_reseed', target: db.mode, req });
         return sendJson(res, 200, { success: true, message: `Catalogue synchronized cleanly to ${db.mode.toUpperCase()} database.` });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
@@ -863,7 +1191,9 @@ const server = http.createServer(async (req, res) => {
 
     // DEDICATED SINGLE-IMAGE UPLOAD ENDPOINT (Prevents 4.5MB Serverless Payload Limit & Persists to DB)
     if (pathname === '/api/admin/upload-image' && req.method === 'POST') {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         const data = await parseRequestBody(req);
         if (!data.imageData || typeof data.imageData !== 'string') {
@@ -914,8 +1244,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ADMIN PRODUCTS CRUD (Strictly Listed Categories Only — Zero Subcategories & Zero SKU Exposure)
-    if (pathname === '/api/admin/products' && req.method === 'GET') {
-      if (!requireAdmin(req, res)) return;
+    if (pathname === '/api/admin/products' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         const rows = await db.queryAll(`
           SELECT p.*, c.name as category_name, c.slug as category_slug
@@ -931,7 +1262,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/admin/products' && req.method === 'POST') {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         const data = await parseRequestBody(req);
         const name = String(data.name || '').trim();
@@ -1055,6 +1388,7 @@ const server = http.createServer(async (req, res) => {
           WHERE p.id = ?
         `, [id]));
 
+        await recordAuditLog({ actor: admin.username, action: 'admin_product_created', target: id, details: name, req });
         return sendJson(res, 201, { success: true, message: 'Product saved cleanly with Category/Product URL & SEO!', product: created });
       } catch (err) {
         return sendJson(res, 400, { success: false, error: err.message });
@@ -1062,7 +1396,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/admin/products/') && (req.method === 'PUT' || req.method === 'POST')) {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const productId = pathname.replace('/api/admin/products/', '').trim();
       try {
         const existing = await db.queryOne(`
@@ -1219,6 +1555,7 @@ const server = http.createServer(async (req, res) => {
           FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = ?
         `, [productId]));
 
+        await recordAuditLog({ actor: admin.username, action: 'admin_product_updated', target: productId, details: finalName, req });
         return sendJson(res, 200, { success: true, message: 'Product updated cleanly.', product: updated });
       } catch (err) {
         return sendJson(res, 400, { success: false, error: err.message });
@@ -1226,7 +1563,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/admin/products/') && req.method === 'DELETE') {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const productId = pathname.replace('/api/admin/products/', '').trim();
       try {
         const existing = await db.queryOne(`
@@ -1244,6 +1583,7 @@ const server = http.createServer(async (req, res) => {
           gallery: oldGallery
         });
         await removeMediaAssets([existing.image, ...oldGallery]);
+        await recordAuditLog({ actor: admin.username, action: 'admin_product_deleted', target: productId, details: existing.name, req });
 
         return sendJson(res, 200, { success: true, message: `Product "${existing.name}" deleted cleanly.` });
       } catch (err) {
@@ -1252,8 +1592,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ADMIN SEO ROUTES
-    if (pathname === '/api/admin/seo' && req.method === 'GET') {
-      if (!requireAdmin(req, res)) return;
+    if (pathname === '/api/admin/seo' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         const pages = await db.queryAll('SELECT * FROM page_seo ORDER BY rowid ASC');
         const categories = await db.queryAll('SELECT id, name, slug, description, image, seo_title, seo_description, seo_keywords FROM categories ORDER BY order_num ASC');
@@ -1264,7 +1605,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/admin/seo/page/') && req.method === 'PUT') {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const pageKey = pathname.replace('/api/admin/seo/page/', '').trim();
       try {
         const existing = await db.queryOne('SELECT * FROM page_seo WHERE page_key = ?', [pageKey]);
@@ -1286,6 +1629,7 @@ const server = http.createServer(async (req, res) => {
           data.robots_meta !== undefined ? String(data.robots_meta).trim() : existing.robots_meta,
           pageKey
         ]);
+        await recordAuditLog({ actor: admin.username, action: 'admin_seo_updated', target: pageKey, req });
         return sendJson(res, 200, { success: true, message: `SEO settings updated for ${existing.page_name}.` });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
@@ -1293,7 +1637,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/admin/seo/category/') && req.method === 'PUT') {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const catId = pathname.replace('/api/admin/seo/category/', '').trim();
       try {
         const cat = await db.queryOne('SELECT * FROM categories WHERE id = ?', [catId]);
@@ -1326,6 +1672,7 @@ const server = http.createServer(async (req, res) => {
           data.seo_keywords !== undefined ? String(data.seo_keywords).trim() : cat.seo_keywords,
           catId
         ]);
+        await recordAuditLog({ actor: admin.username, action: 'admin_category_seo_updated', target: catId, details: cat.name, req });
         return sendJson(res, 200, { success: true, message: `Updated category & SEO for ${cat.name}.` });
       } catch (err) {
         return sendJson(res, 400, { success: false, error: err.message });
@@ -1334,7 +1681,9 @@ const server = http.createServer(async (req, res) => {
 
     // ADMIN LEAD MANAGEMENT (Enquiries & Quotes PATCH / DELETE)
     if (pathname.startsWith('/api/admin/enquiries/')) {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const enqId = pathname.replace('/api/admin/enquiries/', '').trim();
       try {
         if (req.method === 'PATCH') {
@@ -1343,10 +1692,12 @@ const server = http.createServer(async (req, res) => {
             "UPDATE enquiries SET status = COALESCE(?, status), admin_notes = COALESCE(?, admin_notes), updated_at = datetime('now') WHERE id = ?",
             [data.status || null, data.admin_notes !== undefined ? String(data.admin_notes) : null, enqId]
           );
+          await recordAuditLog({ actor: admin.username, action: 'admin_enquiry_updated', target: enqId, details: `status=${data.status || 'unchanged'}`, req });
           return sendJson(res, 200, { success: true, message: 'Enquiry updated.' });
         }
         if (req.method === 'DELETE') {
           await db.run('DELETE FROM enquiries WHERE id = ?', [enqId]);
+          await recordAuditLog({ actor: admin.username, action: 'admin_enquiry_deleted', target: enqId, req });
           return sendJson(res, 200, { success: true, message: 'Enquiry deleted.' });
         }
       } catch (err) {
@@ -1355,7 +1706,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/admin/quotes/')) {
-      if (!requireAdmin(req, res)) return;
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       const quoteId = pathname.replace('/api/admin/quotes/', '').trim();
       try {
         if (req.method === 'PATCH') {
@@ -1364,10 +1717,12 @@ const server = http.createServer(async (req, res) => {
             "UPDATE quotes SET status = COALESCE(?, status), admin_notes = COALESCE(?, admin_notes), updated_at = datetime('now') WHERE id = ?",
             [data.status || null, data.admin_notes !== undefined ? String(data.admin_notes) : null, quoteId]
           );
+          await recordAuditLog({ actor: admin.username, action: 'admin_quote_updated', target: quoteId, details: `status=${data.status || 'unchanged'}`, req });
           return sendJson(res, 200, { success: true, message: 'Quotation updated.' });
         }
         if (req.method === 'DELETE') {
           await db.run('DELETE FROM quotes WHERE id = ?', [quoteId]);
+          await recordAuditLog({ actor: admin.username, action: 'admin_quote_deleted', target: quoteId, req });
           return sendJson(res, 200, { success: true, message: 'Quotation deleted.' });
         }
       } catch (err) {
@@ -1376,18 +1731,18 @@ const server = http.createServer(async (req, res) => {
     }
 
     // PUBLIC READ & LEAD SUBMISSION ENDPOINTS
-    if (pathname === '/api/config' && req.method === 'GET') {
+    if (pathname === '/api/config' && isGetOrHead) {
       try {
         const rows = await db.queryAll('SELECT key, value FROM settings');
         const config = {};
-        rows.forEach(r => (config[r.key] = r.value));
+        rows.forEach(r => { if (r.key !== 'schema_version') config[r.key] = r.value; });
         return sendJson(res, 200, { success: true, config });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
       }
     }
 
-    if (pathname === '/api/categories' && req.method === 'GET') {
+    if (pathname === '/api/categories' && isGetOrHead) {
       try {
         const categories = await db.queryAll(`
           SELECT c.*, COUNT(p.id) as product_count
@@ -1402,7 +1757,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname.startsWith('/api/categories/') && req.method === 'GET') {
+    if (pathname.startsWith('/api/categories/') && isGetOrHead) {
       const catSlug = pathname.replace('/api/categories/', '').split('/').filter(Boolean)[0] || '';
       try {
         const [catRes, prodsRes] = await db.execBatch([
@@ -1428,7 +1783,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname === '/api/products' && req.method === 'GET') {
+    if (pathname === '/api/products' && isGetOrHead) {
       try {
         let sql = `
           SELECT p.*, c.name as category_name, c.slug as category_slug
@@ -1458,7 +1813,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname.startsWith('/api/products/') && req.method === 'GET') {
+    if (pathname.startsWith('/api/products/') && isGetOrHead) {
       const rest = pathname.replace('/api/products/', '').split('/').filter(Boolean);
       const slug = rest.length >= 2 ? rest[1] : (rest[0] || '');
       const catFilter = rest.length >= 2 ? rest[0] : null;
@@ -1517,7 +1872,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname === '/api/stores' && req.method === 'GET') {
+    if (pathname === '/api/stores' && isGetOrHead) {
       try {
         const stores = await db.queryAll('SELECT * FROM stores ORDER BY order_num ASC');
         return sendJson(res, 200, { success: true, count: stores.length, stores });
@@ -1526,7 +1881,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname === '/api/blogs' && req.method === 'GET') {
+    if (pathname === '/api/blogs' && isGetOrHead) {
       try {
         const blogs = await db.queryAll("SELECT * FROM blogs WHERE status = 'published' ORDER BY created_at DESC");
         return sendJson(res, 200, { success: true, count: blogs.length, blogs });
@@ -1535,7 +1890,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname.startsWith('/api/blogs/') && req.method === 'GET') {
+    if (pathname.startsWith('/api/blogs/') && isGetOrHead) {
       const slug = decodeURIComponent(pathname.replace('/api/blogs/', '').trim());
       try {
         const blog = await db.queryOne("SELECT * FROM blogs WHERE (slug = ? OR id = ?) AND status = 'published'", [slug, slug]);
@@ -1550,33 +1905,55 @@ const server = http.createServer(async (req, res) => {
     // CUSTOMER ENQUIRIES
     if ((pathname === '/api/enquiries' || pathname === '/api/contact') && req.method === 'POST') {
       try {
+        const ip = getClientIp(req);
+        const rl = await checkRateLimit(`lead:${ip}`, 15, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          return sendJson(
+            res,
+            429,
+            { success: false, error: 'Too many requests submitted. Please try again in a few minutes.' },
+            { 'Retry-After': String(rl.retryAfterSec) }
+          );
+        }
+
         const data = await parseRequestBody(req);
-        const { name, phone, email, subject, message, enquiryType, categoryId, productId, city, sourceUrl } = data;
+        if (data._hp && String(data._hp).trim()) {
+          return sendJson(res, 400, { success: false, error: 'Invalid submission.' });
+        }
+        const { name, phone, email, subject, message, enquiryType, categoryId, productId, city, sourceUrl, consentAccepted, privacyVersion } = data;
         if (!name || !phone || !message) {
           return sendJson(res, 400, {
             success: false,
             error: 'Full Name, Phone Number, and Message / Requirement are required.'
           });
         }
+        if (!consentAccepted) {
+          return sendJson(res, 400, {
+            success: false,
+            error: 'Please accept the Privacy Policy before submitting your enquiry.'
+          });
+        }
         const referenceId = 'KT-ENQ-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
         await db.run(`
           INSERT INTO enquiries (
             reference_id, name, phone, email, city, enquiry_type,
-            category_id, product_id, subject, message, source_url, status, updated_at
+            category_id, product_id, subject, message, source_url,
+            consent_accepted, consent_timestamp, privacy_version, status, updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', datetime('now'))
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'), ?, 'new', datetime('now'))
         `, [
           referenceId,
-          String(name).trim(),
-          String(phone).trim(),
-          email ? String(email).trim() : null,
-          city ? String(city).trim() : null,
-          enquiryType ? String(enquiryType).trim() : 'Product Enquiry',
-          categoryId ? String(categoryId).trim() : null,
-          productId ? String(productId).trim() : null,
-          subject ? String(subject).trim() : 'Website Product Enquiry',
-          String(message).trim(),
-          sourceUrl ? String(sourceUrl).trim() : null
+          String(name).trim().slice(0, 160),
+          String(phone).trim().slice(0, 40),
+          email ? String(email).trim().slice(0, 160) : null,
+          city ? String(city).trim().slice(0, 120) : null,
+          enquiryType ? String(enquiryType).trim().slice(0, 80) : 'Product Enquiry',
+          categoryId ? String(categoryId).trim().slice(0, 80) : null,
+          productId ? String(productId).trim().slice(0, 200) : null,
+          subject ? String(subject).trim().slice(0, 250) : 'Website Product Enquiry',
+          String(message).trim().slice(0, 4000),
+          sourceUrl ? String(sourceUrl).trim().slice(0, 500) : null,
+          privacyVersion ? String(privacyVersion).trim().slice(0, 32) : '2026-12-v2'
         ]);
 
         const notify = await sendLeadNotification({
@@ -1608,8 +1985,9 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname === '/api/enquiries' && req.method === 'GET') {
-      if (!requireAdmin(req, res)) return;
+    if (pathname === '/api/enquiries' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         const enquiries = await db.queryAll('SELECT * FROM enquiries ORDER BY created_at DESC');
         return sendJson(res, 200, { success: true, count: enquiries.length, enquiries });
@@ -1621,15 +1999,32 @@ const server = http.createServer(async (req, res) => {
     // CUSTOMER QUOTATION REQUESTS
     if (pathname === '/api/quotes' && req.method === 'POST') {
       try {
+        const ip = getClientIp(req);
+        const rl = await checkRateLimit(`lead:${ip}`, 15, 15 * 60 * 1000);
+        if (!rl.allowed) {
+          return sendJson(
+            res,
+            429,
+            { success: false, error: 'Too many requests submitted. Please try again in a few minutes.' },
+            { 'Retry-After': String(rl.retryAfterSec) }
+          );
+        }
+
         const data = await parseRequestBody(req);
+        if (data._hp && String(data._hp).trim()) {
+          return sendJson(res, 400, { success: false, error: 'Invalid submission.' });
+        }
         const {
           customerName, companyName, phone, email, customerType,
           categoryId, productId, product, items, quantity, budgetRange, deliveryLocation,
-          requiredDate, customizationNotes
+          requiredDate, customizationNotes, consentAccepted, privacyVersion
         } = data;
 
         if (!customerName || !phone) {
           return sendJson(res, 400, { success: false, error: 'Full Name and Phone Number are required to request a quote.' });
+        }
+        if (!consentAccepted) {
+          return sendJson(res, 400, { success: false, error: 'Please accept the Privacy Policy before submitting your quote request.' });
         }
 
         const cleanItems = Array.isArray(items) ? items : [];
@@ -1640,24 +2035,26 @@ const server = http.createServer(async (req, res) => {
           INSERT INTO quotes (
             reference_id, customer_name, company_name, phone, email,
             customer_type, category_id, product_id, product_items_json, quantity, budget_range,
-            delivery_location, required_date, customization_notes, status, updated_at
+            delivery_location, required_date, customization_notes,
+            consent_accepted, consent_timestamp, privacy_version, status, updated_at
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', datetime('now'))
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'), ?, 'new', datetime('now'))
         `, [
           referenceId,
-          String(customerName).trim(),
-          companyName ? String(companyName).trim() : null,
-          String(phone).trim(),
-          email ? String(email).trim() : null,
-          customerType ? String(customerType).trim() : 'Corporate',
-          categoryId ? String(categoryId).trim() : null,
-          resolvedProduct ? String(resolvedProduct).trim() : null,
-          cleanItems.length ? JSON.stringify(cleanItems) : null,
-          quantity ? String(quantity).trim() : 'Standard Bulk',
-          budgetRange ? String(budgetRange).trim() : null,
-          deliveryLocation ? String(deliveryLocation).trim() : null,
-          requiredDate ? String(requiredDate).trim() : null,
-          customizationNotes ? String(customizationNotes).trim() : null
+          String(customerName).trim().slice(0, 160),
+          companyName ? String(companyName).trim().slice(0, 160) : null,
+          String(phone).trim().slice(0, 40),
+          email ? String(email).trim().slice(0, 160) : null,
+          customerType ? String(customerType).trim().slice(0, 80) : 'Corporate',
+          categoryId ? String(categoryId).trim().slice(0, 80) : null,
+          resolvedProduct ? String(resolvedProduct).trim().slice(0, 500) : null,
+          cleanItems.length ? JSON.stringify(cleanItems).slice(0, 8000) : null,
+          quantity ? String(quantity).trim().slice(0, 120) : 'Standard Bulk',
+          budgetRange ? String(budgetRange).trim().slice(0, 120) : null,
+          deliveryLocation ? String(deliveryLocation).trim().slice(0, 160) : null,
+          requiredDate ? String(requiredDate).trim().slice(0, 40) : null,
+          customizationNotes ? String(customizationNotes).trim().slice(0, 4000) : null,
+          privacyVersion ? String(privacyVersion).trim().slice(0, 32) : '2026-12-v2'
         ]);
 
         const notify = await sendLeadNotification({
@@ -1691,8 +2088,9 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (pathname === '/api/quotes' && req.method === 'GET') {
-      if (!requireAdmin(req, res)) return;
+    if (pathname === '/api/quotes' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
       try {
         const quotes = await db.queryAll('SELECT * FROM quotes ORDER BY created_at DESC');
         return sendJson(res, 200, { success: true, count: quotes.length, quotes });

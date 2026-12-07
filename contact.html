@@ -121,6 +121,11 @@
             <input name="city" placeholder="Your City / Town">
             <input name="subject" placeholder="Subject / Product of Interest *" required style="grid-column:1/-1;">
             <textarea name="message" placeholder="Please describe your enquiry, product models required, or questions *" required style="grid-column:1/-1;"></textarea>
+            <div style="grid-column:1/-1; display:flex; align-items:flex-start; gap:8px; font-size:12px; color:var(--color-muted); line-height:1.45;">
+              <input type="checkbox" name="consentAccepted" id="contact-consent-cb" required style="width:auto; margin-top:3px;">
+              <label for="contact-consent-cb" style="margin:0;">I consent to KTECH processing my contact information to respond to this enquiry under the <a href="/privacy-policy" target="_blank" style="color:var(--color-primary); text-decoration:underline;">Privacy Policy</a>.</label>
+            </div>
+            <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; height:0;" aria-hidden="true">
             <div style="grid-column:1/-1;">
               <button class="btn btn-primary" id="contact-page-btn" type="submit">Submit Enquiry ↗</button>
             </div>
@@ -132,7 +137,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=46"></script>
+  <script src="/script.js?v=47"></script>
   <script>
     const form = document.getElementById('contact-page-form');
     if (form) {
@@ -147,6 +152,7 @@
         submitBtn.disabled = true;
 
         try {
+          const escText = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const payload = {
             name: formData.get('name')?.toString().trim(),
             phone: formData.get('phone')?.toString().trim(),
@@ -155,6 +161,9 @@
             subject: formData.get('subject')?.toString().trim(),
             message: formData.get('message')?.toString().trim(),
             enquiryType: 'Contact Page Enquiry',
+            consentAccepted: Boolean(document.getElementById('contact-consent-cb')?.checked),
+            privacyVersion: '2026-12-v2',
+            _hp: formData.get('_hp')?.toString().trim() || '',
             sourceUrl: window.location.href
           };
 
@@ -168,9 +177,9 @@
           if (res.ok && result.success) {
             statusEl.className = 'form-status show success';
             statusEl.innerHTML = `
-              <div>✓ Thank you, <strong>${payload.name}</strong>! Your enquiry has been received. <span class="ref-badge">Ref: ${result.referenceId}</span></div>
+              <div>✓ Thank you, <strong>${escText(payload.name)}</strong>! Your enquiry has been received. <span class="ref-badge">Ref: ${escText(result.referenceId)}</span></div>
               <div style="margin-top:6px; font-size:12px;">Our team will get back to you shortly.</div>
-              <div><a href="${result.whatsappUrl}" target="_blank" class="whatsapp-chat-link">💬 Continue on WhatsApp ↗</a></div>
+              <div><a href="${escText(result.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link">💬 Continue on WhatsApp ↗</a></div>
             `;
             form.reset();
           } else {

@@ -184,7 +184,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=46"></script>
+  <script src="/script.js?v=47"></script>
   <script>
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     let productApiPath = '/api/products/ktech-750w-heavy-duty-mixer-grinder';
@@ -274,6 +274,15 @@
       if (mobileWa) mobileWa.href = waHref;
     }
 
+    function escSafe(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function loadProductDetail() {
       try {
         const res = await fetch(productApiPath);
@@ -308,10 +317,10 @@
             <a href="/products">Products</a>
             ${p.category_name && catSlug ? `
               <span class="separator">›</span>
-              <a href="/categories/${encodeURIComponent(catSlug)}">${p.category_name}</a>
+              <a href="/categories/${encodeURIComponent(catSlug)}">${escSafe(p.category_name)}</a>
             ` : ''}
             <span class="separator">›</span>
-            <span class="current">${p.name}</span>
+            <span class="current">${escSafe(p.name)}</span>
           `;
         }
         document.getElementById('prod-title').textContent = p.name;
@@ -338,8 +347,8 @@
 
           variantsList.innerHTML = normalizedVariants.map((v, idx) => `
             <button type="button" class="prod-variant-btn ${idx === defaultIdx ? 'active' : ''}" onclick="applySelectedVariant(${idx})">
-              <span class="pv-label">${v.label}</span>
-              ${v.price ? `<span class="pv-price">${fmtINR(v.price)}</span>` : ''}
+              <span class="pv-label">${escSafe(v.label)}</span>
+              ${v.price ? `<span class="pv-price">${escSafe(fmtINR(v.price))}</span>` : ''}
             </button>
           `).join('');
           applySelectedVariant(defaultIdx);
@@ -358,15 +367,15 @@
         const thumbRow = document.getElementById('thumbnail-row');
         const gallery = p.gallery && p.gallery.length ? p.gallery : [p.image];
         thumbRow.innerHTML = gallery.map((img, idx) => `
-          <div class="thumbnail-item ${idx === 0 ? 'active' : ''}" onclick="setMainImage('${norm(img)}', this)">
-            <img src="${norm(img)}" alt="Thumbnail ${idx + 1}">
+          <div class="thumbnail-item ${idx === 0 ? 'active' : ''}" data-img-src="${escSafe(norm(img))}" onclick="setMainImageFromEl(this)">
+            <img src="${escSafe(norm(img))}" alt="Thumbnail ${idx + 1}">
           </div>
         `).join('');
 
         // Features
         const featList = document.getElementById('prod-features');
         if (p.features && Array.isArray(p.features) && p.features.length) {
-          featList.innerHTML = p.features.map(f => `<li>${f}</li>`).join('');
+          featList.innerHTML = p.features.map(f => `<li>${escSafe(f)}</li>`).join('');
         } else {
           featList.innerHTML = `<li>Heavy-duty food-grade build quality</li><li>Uniform heat distribution / High efficiency</li><li>Official KTECH warranty protection</li>`;
         }
@@ -376,8 +385,8 @@
         if (p.specifications && typeof p.specifications === 'object') {
           specTable.innerHTML = Object.entries(p.specifications).map(([k, v]) => `
             <tr>
-              <th>${k}</th>
-              <td>${v}</td>
+              <th>${escSafe(k)}</th>
+              <td>${escSafe(v)}</td>
             </tr>
           `).join('');
         }
@@ -395,7 +404,9 @@
       }
     }
 
-    function setMainImage(src, el) {
+    function setMainImageFromEl(el) {
+      const src = el?.getAttribute('data-img-src');
+      if (!src) return;
       document.getElementById('main-product-img').src = src;
       document.querySelectorAll('.thumbnail-item').forEach(t => t.classList.remove('active'));
       el.classList.add('active');

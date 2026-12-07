@@ -512,6 +512,7 @@
         </div>
         <div class="admin-header-actions">
           <span class="admin-user-pill">● Signed in as <span id="admin-username-display">Admin</span></span>
+          <button type="button" onclick="openPasswordModal()" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">🔐 Password</button>
           <a href="/sitemap.xml" target="_blank" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">Sitemap XML ↗</a>
           <a href="/" target="_blank" class="btn btn-small btn-outline" style="color:#fff; border-color:rgba(255,255,255,.35); background:transparent;">Public Site ↗</a>
           <button type="button" onclick="logoutAdmin()" class="btn btn-small" style="background:#fff; color:#074246;">Logout</button>
@@ -520,6 +521,12 @@
     </header>
 
     <main class="container" style="padding:24px 0 60px;">
+      <!-- Default Credential Warning Banner -->
+      <div id="admin-password-alert" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#fff4e6; border:1px solid #f4c686; color:#7a4100; border-radius:14px; padding:10px 16px; margin-bottom:14px; font-size:12.5px;">
+        <div><strong>Security Action Required:</strong> You are currently using the initial default Admin password. Please change it immediately to protect customer enquiry &amp; quotation PII.</div>
+        <button type="button" class="btn btn-primary btn-small" onclick="openPasswordModal()">Change Password Now ↗</button>
+      </div>
+
       <!-- System Persistence & Notification Status Bar -->
       <div id="admin-system-banner" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#effcfc; border:1px solid #bbe5e8; border-radius:14px; padding:10px 16px; margin-bottom:16px; font-size:12.5px;">
         <div id="admin-system-badges" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -554,6 +561,7 @@
         <button class="admin-tab" data-tab="seo" onclick="switchTab('seo', this)">SEO Optimizer Suite</button>
         <button class="admin-tab" data-tab="enquiries" onclick="switchTab('enquiries', this)">Customer Enquiries (<span id="tab-count-enq">0</span>)</button>
         <button class="admin-tab" data-tab="quotes" onclick="switchTab('quotes', this)">Quotation Requests (<span id="tab-count-quo">0</span>)</button>
+        <button class="admin-tab" data-tab="audit" onclick="switchTab('audit', this)">Security &amp; Audit Logs (<span id="tab-count-audit">0</span>)</button>
       </div>
 
       <!-- 1. PRODUCTS MANAGEMENT VIEW -->
@@ -645,7 +653,73 @@
           </table>
         </div>
       </section>
+
+      <!-- 5. SECURITY & AUDIT LOGS VIEW -->
+      <section id="view-audit" style="display:none;">
+        <div class="panel-toolbar">
+          <div>
+            <strong style="font-size:15px; color:var(--color-heading);">Security Audit Trail &amp; DPDP Retention Controls</strong>
+            <div style="font-size:12.5px; color:var(--color-muted);">Immutable event trail for logins, credential updates, catalogue mutations &amp; PII retention checks.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-xs" onclick="purgeExpiredLeadsFromAdmin(this)">🧹 Purge Closed Leads (&gt;24 Months)</button>
+            <button type="button" class="btn-xs" onclick="loadAuditLogs()">↻ Refresh Logs</button>
+          </div>
+        </div>
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp (UTC)</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+                <th>IP Address</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody">
+              <tr><td colspan="7" style="text-align:center; padding:30px;">Loading security audit logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <!-- ===========================
+       CHANGE ADMIN PASSWORD MODAL
+       =========================== -->
+  <div id="password-modal" class="admin-modal-backdrop" onclick="if(event.target===this) closePasswordModal()">
+    <div class="admin-modal" style="max-width:480px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <span class="eyebrow">ACCOUNT SECURITY · ISO 27001 A.5.17</span>
+          <h2 style="margin:6px 0 0; font-size:22px;">Change Admin Password</h2>
+        </div>
+        <button type="button" class="modal-close-btn" style="position:static;" onclick="closePasswordModal()">✕</button>
+      </div>
+      <form id="password-form">
+        <div class="field-group">
+          <label for="pw-current">Current Password *</label>
+          <input id="pw-current" type="password" required autocomplete="current-password">
+        </div>
+        <div class="field-group">
+          <label for="pw-new">New Strong Password * (min 10 chars, upper + lower + number)</label>
+          <input id="pw-new" type="password" minlength="10" required autocomplete="new-password">
+        </div>
+        <div class="field-group">
+          <label for="pw-confirm">Confirm New Password *</label>
+          <input id="pw-confirm" type="password" minlength="10" required autocomplete="new-password">
+        </div>
+        <div id="pw-form-status" class="form-status" style="margin-bottom:12px;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-outline" onclick="closePasswordModal()">Cancel</button>
+          <button type="submit" id="pw-submit-btn" class="btn btn-primary">Update Password ↗</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- ===========================
@@ -1048,7 +1122,7 @@
         const res = await fetch('/api/admin/session');
         const data = await parseApiResponse(res);
         if (data.authenticated) {
-          enterAdminApp(data.user?.username || 'Admin');
+          enterAdminApp(data.user?.username || 'Admin', Boolean(data.user?.mustChangePassword));
         } else {
           showLoginGate();
         }
@@ -1062,10 +1136,12 @@
       document.getElementById('admin-app').style.display = 'none';
     }
 
-    function enterAdminApp(username) {
+    function enterAdminApp(username, mustChangePassword = false) {
       document.getElementById('admin-login-screen').style.display = 'none';
       document.getElementById('admin-app').style.display = 'block';
       document.getElementById('admin-username-display').textContent = username || 'Admin';
+      const pwAlert = document.getElementById('admin-password-alert');
+      if (pwAlert) pwAlert.style.display = mustChangePassword ? 'flex' : 'none';
       loadAllAdminData();
     }
 
@@ -1087,7 +1163,7 @@
         });
         const data = await parseApiResponse(res);
         if (res.ok && data.success) {
-          enterAdminApp(data.user.username);
+          enterAdminApp(data.user.username, Boolean(data.user.mustChangePassword));
         } else {
           errBox.className = 'form-status show error';
           errBox.textContent = data.error || 'Invalid credentials.';
@@ -1109,9 +1185,112 @@
     function switchTab(tab, btnEl) {
       document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      ['products', 'seo', 'enquiries', 'quotes'].forEach(t => {
-        document.getElementById('view-' + t).style.display = t === tab ? 'block' : 'none';
+      ['products', 'seo', 'enquiries', 'quotes', 'audit'].forEach(t => {
+        const el = document.getElementById('view-' + t);
+        if (el) el.style.display = t === tab ? 'block' : 'none';
       });
+    }
+
+    function openPasswordModal() {
+      document.getElementById('password-form').reset();
+      document.getElementById('pw-form-status').className = 'form-status';
+      document.getElementById('password-modal').classList.add('open');
+    }
+
+    function closePasswordModal() {
+      document.getElementById('password-modal').classList.remove('open');
+    }
+
+    document.getElementById('password-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const statusBox = document.getElementById('pw-form-status');
+      const btn = document.getElementById('pw-submit-btn');
+      const currentPassword = document.getElementById('pw-current').value;
+      const newPassword = document.getElementById('pw-new').value;
+      const confirmPw = document.getElementById('pw-confirm').value;
+
+      if (newPassword !== confirmPw) {
+        statusBox.className = 'form-status show error';
+        statusBox.textContent = 'New password and confirmation do not match.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      statusBox.className = 'form-status show loading';
+      statusBox.textContent = 'Updating password & rotating active session...';
+
+      try {
+        const res = await fetch('/api/admin/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        const data = await parseApiResponse(res);
+        if (res.ok && data.success) {
+          closePasswordModal();
+          const pwAlert = document.getElementById('admin-password-alert');
+          if (pwAlert) pwAlert.style.display = 'none';
+          showToast(data.message || 'Password updated cleanly!');
+          await loadAuditLogs();
+        } else {
+          statusBox.className = 'form-status show error';
+          statusBox.textContent = data.error || 'Could not update password.';
+        }
+      } catch (err) {
+        statusBox.className = 'form-status show error';
+        statusBox.textContent = err.message || 'Failed updating password.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Update Password ↗';
+      }
+    });
+
+    async function loadAuditLogs() {
+      const res = await fetch('/api/admin/audit-logs');
+      if (!res.ok) return;
+      const data = await parseApiResponse(res);
+      if (data.success) {
+        document.getElementById('tab-count-audit').textContent = data.count || 0;
+        const tbody = document.getElementById('audit-tbody');
+        tbody.innerHTML = !data.logs || data.logs.length === 0
+          ? '<tr><td colspan="7" style="text-align:center; padding:30px; color:#888;">No security audit events recorded yet.</td></tr>'
+          : data.logs.map(l => {
+            const stCls = l.status === 'ok' ? 'badge-new' : 'badge-warn';
+            return `
+              <tr>
+                <td style="font-size:12px; color:#555;">${esc(l.created_at || '-')}</td>
+                <td><strong>${esc(l.actor || '-')}</strong></td>
+                <td><code>${esc(l.action || '')}</code></td>
+                <td style="font-size:12px;">${esc(l.target || '-')}</td>
+                <td style="font-size:12px; color:#555;">${esc(l.details || '-')}</td>
+                <td style="font-size:12px; color:#666;">${esc(l.ip_address || '-')}</td>
+                <td><span class="badge ${stCls}">${esc(l.status || 'ok')}</span></td>
+              </tr>
+            `;
+          }).join('');
+      }
+    }
+
+    async function purgeExpiredLeadsFromAdmin(btn) {
+      if (!confirm('Permanently delete closed/quoted/contacted enquiries and quotation records older than 24 months (730 days)?')) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/privacy/purge-expired', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ retentionDays: 730 })
+        });
+        const data = await parseApiResponse(res);
+        showToast(data.message || data.error || 'Retention check completed.', !res.ok);
+        if (res.ok) {
+          await Promise.all([loadEnquiries(), loadQuotes(), loadAuditLogs()]);
+        }
+      } catch (err) {
+        showToast('Purge failed: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // ==========================================
@@ -1158,7 +1337,8 @@
         loadAdminProducts(),
         loadAdminSeo(),
         loadEnquiries(),
-        loadQuotes()
+        loadQuotes(),
+        loadAuditLogs()
       ]);
     }
 

@@ -124,6 +124,11 @@
               <label>Customization & Special Requirements</label>
               <textarea name="customizationNotes" placeholder="Specify any custom logo branding, gift packaging, preferred models, budget limits, or dispatch schedules."></textarea>
             </div>
+            <div class="full-span" style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; color:var(--color-muted); line-height:1.5;">
+              <input type="checkbox" name="consentAccepted" id="quote-consent-cb" required style="width:auto; margin-top:3px;">
+              <label for="quote-consent-cb" style="margin:0; font-weight:500;">I agree to KTECH Home Appliances processing my quotation details for commercial pricing &amp; dispatch follow-up as stated in the <a href="/privacy-policy" target="_blank" style="color:var(--color-primary); text-decoration:underline;">Privacy Policy</a>.</label>
+            </div>
+            <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; height:0;" aria-hidden="true">
             <div class="full-span" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:8px;">
               <button type="submit" class="btn btn-primary" id="quote-btn">Submit Quotation Request ↗</button>
               <a href="https://wa.me/917708878603" target="_blank" class="whatsapp-chat-link" style="margin-top:0;">💬 Chat on WhatsApp</a>
@@ -179,7 +184,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=46"></script>
+  <script src="/script.js?v=47"></script>
   <script>
     window.syncDedicatedQuotePageCart = function() {
       const banner = document.getElementById('dedicated-quote-cart-banner');
@@ -234,6 +239,7 @@
         } catch (_) {}
 
         try {
+          const escText = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const payload = {
             customerName: formData.get('customerName')?.toString().trim(),
             phone: formData.get('phone')?.toString().trim(),
@@ -245,7 +251,10 @@
             quantity: formData.get('quantity')?.toString().trim(),
             deliveryLocation: formData.get('deliveryLocation')?.toString().trim(),
             requiredDate: formData.get('requiredDate')?.toString().trim(),
-            customizationNotes: formData.get('customizationNotes')?.toString().trim()
+            customizationNotes: formData.get('customizationNotes')?.toString().trim(),
+            consentAccepted: Boolean(document.getElementById('quote-consent-cb')?.checked),
+            privacyVersion: '2026-12-v2',
+            _hp: formData.get('_hp')?.toString().trim() || ''
           };
 
           const res = await fetch('/api/quotes', {
@@ -258,9 +267,9 @@
           if (res.ok && result.success) {
             statusEl.className = 'form-status show success';
             statusEl.innerHTML = `
-              <div>✓ Quotation request submitted! <span class="ref-badge">Ref: ${result.referenceId}</span></div>
+              <div>✓ Quotation request submitted! <span class="ref-badge">Ref: ${escText(result.referenceId)}</span></div>
               <div style="margin-top:6px; font-size:12.5px;">Our commercial desk will prepare your price list and call you.</div>
-              <div><a href="${result.whatsappUrl}" target="_blank" class="whatsapp-chat-link">💬 Forward reference via WhatsApp ↗</a></div>
+              <div><a href="${escText(result.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link">💬 Forward reference via WhatsApp ↗</a></div>
             `;
             quoteForm.reset();
           } else {

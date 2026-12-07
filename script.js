@@ -472,6 +472,11 @@ function ensureQuoteSidebarDOM() {
             <input name="email" type="email" inputmode="email" placeholder="Email Address (Optional)" autocomplete="email">
           </div>
           <textarea name="customizationNotes" placeholder="Delivery city or notes on sizing / delivery..." rows="2"></textarea>
+          <label class="qside-attach-check" style="display:flex; align-items:flex-start; gap:7px; font-size:11.5px; color:#527175; line-height:1.4; cursor:pointer;">
+            <input type="checkbox" name="consentAccepted" id="qside-sep-consent" required style="width:auto; margin-top:2px;">
+            <span>I consent to KTECH processing my contact details under the <a href="/privacy-policy" target="_blank" style="color:var(--color-primary); text-decoration:underline;">Privacy Policy</a>.</span>
+          </label>
+          <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; height:0;" aria-hidden="true">
           <button type="submit" class="btn btn-primary qside-submit-btn" id="qside-sep-submit">Submit Separate Quote ↗</button>
         </form>
         <div class="form-status" id="qside-sep-status"></div>
@@ -502,6 +507,11 @@ function ensureQuoteSidebarDOM() {
             <span id="qside-attach-cart-label">Also include my Separate Quote items</span>
           </label>
           <textarea name="customizationNotes" placeholder="Delivery destination, custom logo engraving, gift packaging needs... *" required rows="3"></textarea>
+          <label class="qside-attach-check" style="display:flex; align-items:flex-start; gap:7px; font-size:11.5px; color:#527175; line-height:1.4; cursor:pointer;">
+            <input type="checkbox" name="consentAccepted" id="qside-bulk-consent" required style="width:auto; margin-top:2px;">
+            <span>I consent to KTECH processing my contact details under the <a href="/privacy-policy" target="_blank" style="color:var(--color-primary); text-decoration:underline;">Privacy Policy</a>.</span>
+          </label>
+          <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; height:0;" aria-hidden="true">
           <div class="qside-action-pair">
             <button type="submit" class="btn btn-primary qside-submit-btn" id="qside-bulk-submit">Request Bulk Quote ↗</button>
             <a href="${SITE_CONFIG.whatsappLink}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link qside-wa-link">💬 WhatsApp Desk</a>
@@ -573,6 +583,7 @@ function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) 
     if (submitBtn) submitBtn.disabled = true;
 
     try {
+      const consentChecked = Boolean(form.querySelector('input[name="consentAccepted"]')?.checked);
       const payload = {
         customerName: fd.get('customerName')?.toString().trim(),
         phone: fd.get('phone')?.toString().trim(),
@@ -583,7 +594,10 @@ function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) 
         product: productSummary,
         items: structuredItems,
         quantity: quantityText,
-        customizationNotes: notes || `${mode === 'separate' ? 'Separate Product Quote' : 'Bulk Commercial Quote'} submitted via Right Sidebar`
+        customizationNotes: notes || `${mode === 'separate' ? 'Separate Product Quote' : 'Bulk Commercial Quote'} submitted via Right Sidebar`,
+        consentAccepted: consentChecked,
+        privacyVersion: '2026-12-v2',
+        _hp: fd.get('_hp')?.toString().trim() || ''
       };
 
       const res = await fetch('/api/quotes', {
@@ -596,9 +610,9 @@ function wireSidebarFormSubmit(formSelector, statusSelector, btnSelector, mode) 
       if (res.ok && data.success) {
         statusEl.className = 'form-status show success';
         statusEl.innerHTML = `
-          <div>✓ Request received! <span class="ref-badge">Ref: ${data.referenceId}</span></div>
+          <div>✓ Request received! <span class="ref-badge">Ref: ${escHtml(data.referenceId)}</span></div>
           <div style="margin-top:5px; font-size:12px;">Our commercial desk will share pricing shortly.</div>
-          <a href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link" style="margin-top:8px;">💬 Send Reference via WhatsApp ↗</a>
+          <a href="${escHtml(data.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link" style="margin-top:8px;">💬 Send Reference via WhatsApp ↗</a>
         `;
         form.reset();
         if (mode === 'separate') {
@@ -806,17 +820,19 @@ function renderCards(target, items) {
   el.innerHTML = items
     .map(
       ([name, img, slug]) => {
-        const imgSrc = window.normalizeImg(img, '/Images/categories/Cookware.png');
+        const imgSrc = escHtml(window.normalizeImg(img, '/Images/categories/Cookware.png'));
+        const safeName = escHtml(name);
+        const safeHref = slug ? `/categories/${encodeURIComponent(slug)}` : '/products';
         return `
-      <article class="category-card" data-category="${name}" style="overflow:hidden; min-width:0; display:flex; flex-direction:column;">
-        <a href="${slug ? '/categories/' + slug : '/products'}" style="display:block;">
-          <img loading="lazy" src="${imgSrc}" alt="${name}">
+      <article class="category-card" data-category="${safeName}" style="overflow:hidden; min-width:0; display:flex; flex-direction:column;">
+        <a href="${safeHref}" style="display:block;">
+          <img loading="lazy" src="${imgSrc}" alt="${safeName}">
         </a>
         <div class="card-bottom" style="display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; box-sizing:border-box; min-width:0; padding:12px 6px 4px;">
           <h3 style="margin:0; font-size:14px; line-height:1.35; white-space:normal; overflow-wrap:break-word; word-wrap:break-word; flex:1; min-width:0;">
-            <a href="${slug ? '/categories/' + slug : '/products'}" style="white-space:normal!important; overflow-wrap:break-word; word-wrap:break-word; word-break:normal; line-height:1.35; display:block; color:var(--color-heading); font-size:14px;">${name}</a>
+            <a href="${safeHref}" style="white-space:normal!important; overflow-wrap:break-word; word-wrap:break-word; word-break:normal; line-height:1.35; display:block; color:var(--color-heading); font-size:14px;">${safeName}</a>
           </h3>
-          <a href="#contact" class="enquire-card-link" data-item="${name}" style="white-space:nowrap!important; flex-shrink:0;" aria-label="Enquire about ${name}">Enquire ↗</a>
+          <a href="#contact" class="enquire-card-link" data-item="${safeName}" style="white-space:nowrap!important; flex-shrink:0;" aria-label="Enquire about ${safeName}">Enquire ↗</a>
         </div>
       </article>`;
       }
@@ -1590,6 +1606,7 @@ if (footer) {
                 <input type="email" name="email" placeholder="Enter your email address" aria-label="Email address" required>
                 <button type="submit">Subscribe</button>
               </form>
+              <div style="font-size:11px; color:rgba(255,255,255,0.78); margin-top:6px;">By subscribing you agree to our <a href="/privacy-policy" style="color:#fff; text-decoration:underline;">Privacy Policy</a>.</div>
               <div class="footer-newsletter-status" id="footer-newsletter-status" role="status"></div>
 
               <div class="footer-follow-block">
@@ -1663,6 +1680,8 @@ if (footer) {
             subject: 'Newsletter Subscription',
             message: 'Subscribed via website footer newsletter bar.',
             enquiryType: 'Newsletter',
+            consentAccepted: true,
+            privacyVersion: '2026-12-v2',
             sourceUrl: window.location.pathname
           })
         });
@@ -1715,7 +1734,9 @@ if (contactForm) {
       phone: formData.get('phone')?.toString().trim(),
       email: formData.get('email')?.toString().trim(),
       subject: formData.get('subject')?.toString().trim(),
-      message: formData.get('message')?.toString().trim()
+      message: formData.get('message')?.toString().trim(),
+      consentAccepted: form.querySelector('input[name="consentAccepted"]') ? Boolean(form.querySelector('input[name="consentAccepted"]').checked) : true,
+      privacyVersion: '2026-12-v2'
     };
 
     if (statusEl) {
@@ -1742,14 +1763,14 @@ if (contactForm) {
       if (response.ok && result.success) {
         if (statusEl) {
           statusEl.className = 'form-status show success';
-          const refBadge = result.referenceId ? `<span class="ref-badge">Ref: ${result.referenceId}</span>` : '';
+          const refBadge = result.referenceId ? `<span class="ref-badge">Ref: ${escHtml(result.referenceId)}</span>` : '';
           const waUrl = result.whatsappUrl || `${SITE_CONFIG.whatsappLink}?text=${encodeURIComponent(`Hi KTech, I submitted an enquiry regarding: ${payload.subject}`)}`;
 
           statusEl.innerHTML = `
-            <div>✓ Thank you, <strong>${payload.name}</strong>! Your enquiry has been received successfully. ${refBadge}</div>
+            <div>✓ Thank you, <strong>${escHtml(payload.name)}</strong>! Your enquiry has been received successfully. ${refBadge}</div>
             <div style="margin-top:6px; font-size:12px; color:#007a80;">Our team will get back to you via phone or email shortly.</div>
             <div>
-              <a href="${waUrl}" target="_blank" class="whatsapp-chat-link">
+              <a href="${escHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link">
                 💬 Continue enquiry on WhatsApp ↗
               </a>
             </div>
@@ -1770,8 +1791,8 @@ if (contactForm) {
         statusEl.innerHTML = `
           <div>Enquiry prepared! Click below to send directly via Email or WhatsApp:</div>
           <div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap;">
-            <a href="${mailUrl}" class="btn btn-outline btn-small" style="background:#fff;">Send via Email App ↗</a>
-            <a href="${waUrl}" target="_blank" class="whatsapp-chat-link" style="margin-top:0;">Send via WhatsApp ↗</a>
+            <a href="${escHtml(mailUrl)}" class="btn btn-outline btn-small" style="background:#fff;">Send via Email App ↗</a>
+            <a href="${escHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link" style="margin-top:0;">Send via WhatsApp ↗</a>
           </div>
         `;
       }

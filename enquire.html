@@ -98,6 +98,11 @@
               <label>Your Message or Requirement *</label>
               <textarea name="message" placeholder="Please provide details about what you need or questions you have." required></textarea>
             </div>
+            <div class="full-span" style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; color:var(--color-muted); line-height:1.5;">
+              <input type="checkbox" name="consentAccepted" id="enq-consent-cb" required style="width:auto; margin-top:3px;">
+              <label for="enq-consent-cb" style="margin:0; font-weight:500;">I agree to KTECH Home Appliances processing my contact details to respond to this enquiry in accordance with the <a href="/privacy-policy" target="_blank" style="color:var(--color-primary); text-decoration:underline;">Privacy Policy</a>.</label>
+            </div>
+            <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0; height:0;" aria-hidden="true">
             <div class="full-span" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:8px;">
               <button class="btn btn-primary" id="enquiry-submit-btn" type="submit">Submit Enquiry ↗</button>
               <a href="https://wa.me/917708878603" target="_blank" class="whatsapp-chat-link" style="margin-top:0;">💬 Quick WhatsApp Enquiry</a>
@@ -110,7 +115,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=46"></script>
+  <script src="/script.js?v=47"></script>
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     const prodParam = urlParams.get('product');
@@ -132,6 +137,7 @@
         submitBtn.disabled = true;
 
         try {
+          const escText = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const payload = {
             name: formData.get('name')?.toString().trim(),
             phone: formData.get('phone')?.toString().trim(),
@@ -140,6 +146,9 @@
             enquiryType: formData.get('enquiryType')?.toString().trim(),
             subject: formData.get('product')?.toString().trim() || 'General Product Enquiry',
             message: formData.get('message')?.toString().trim(),
+            consentAccepted: Boolean(document.getElementById('enq-consent-cb')?.checked),
+            privacyVersion: '2026-12-v2',
+            _hp: formData.get('_hp')?.toString().trim() || '',
             sourceUrl: window.location.href
           };
 
@@ -153,9 +162,9 @@
           if (res.ok && result.success) {
             statusEl.className = 'form-status show success';
             statusEl.innerHTML = `
-              <div>✓ Thank you, <strong>${payload.name}</strong>! Your enquiry has been received. <span class="ref-badge">Ref: ${result.referenceId}</span></div>
+              <div>✓ Thank you, <strong>${escText(payload.name)}</strong>! Your enquiry has been received. <span class="ref-badge">Ref: ${escText(result.referenceId)}</span></div>
               <div style="margin-top:6px; font-size:12px;">Our team will connect with you via phone or email.</div>
-              <div><a href="${result.whatsappUrl}" target="_blank" class="whatsapp-chat-link">💬 Forward reference to WhatsApp ↗</a></div>
+              <div><a href="${escText(result.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="whatsapp-chat-link">💬 Forward reference to WhatsApp ↗</a></div>
             `;
             form.reset();
           } else {
