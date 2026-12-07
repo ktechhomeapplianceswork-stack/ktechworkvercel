@@ -356,6 +356,13 @@ async function initSchemaInternal() {
       password_hash TEXT NOT NULL,
       role TEXT DEFAULT 'admin',
       created_at TEXT DEFAULT (datetime('now'))
+    )`,
+    `CREATE TABLE IF NOT EXISTS media_assets (
+      web_path TEXT PRIMARY KEY,
+      mime_type TEXT NOT NULL,
+      data_base64 TEXT NOT NULL,
+      size_bytes INTEGER DEFAULT 0,
+      updated_at TEXT DEFAULT (datetime('now'))
     )`
   ];
 

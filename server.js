@@ -15,22 +15,105 @@ const {
   saveCategoryUploadedImage,
   syncProductImages,
   deleteProductImages,
-  resolveWebToDisk
+  resolveWebToDisk,
+  detectImageFormat
 } = require('./image-helper');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const BASE_DIR = __dirname;
+const AVOID_STATIC_DIR = process.env.VERCEL ? BASE_DIR : null;
 const WRITABLE_IMG_BASE = (() => {
   try {
     if (!process.env.VERCEL) {
       fs.accessSync(BASE_DIR, fs.constants.W_OK);
       return BASE_DIR;
     }
-  } catch (_) {}
+  } catch (_) { }
   const tmpBase = '/tmp/ktech-storage';
   if (!fs.existsSync(tmpBase)) fs.mkdirSync(tmpBase, { recursive: true });
   return tmpBase;
 })();
+
+const isManagedProductImg = webP =>
+  Boolean(
+    webP &&
+    typeof webP === 'string' &&
+    webP.startsWith('/Images/') &&
+    !webP.startsWith('/Images/Home/') &&
+    !webP.startsWith('/Images/categories/')
+  );
+
+async function persistMediaAsset(webPath, buffer, mimeType) {
+  if (!webPath || !Buffer.isBuffer(buffer) || buffer.length === 0) return;
+  const cleanWeb = '/' + String(webPath).replace(/^\/+/, '');
+  const detected = detectImageFormat(buffer);
+  const mime = mimeType || detected?.mime || 'image/jpeg';
+  await db.run(
+    `INSERT INTO media_assets (web_path, mime_type, data_base64, size_bytes, updated_at)
+     VALUES (?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(web_path) DO UPDATE SET
+       mime_type = excluded.mime_type,
+       data_base64 = excluded.data_base64,
+       size_bytes = excluded.size_bytes,
+       updated_at = datetime('now')`,
+    [cleanWeb, mime, buffer.toString('base64'), buffer.length]
+  );
+}
+
+async function hydrateMediaToDisk(webPaths) {
+  const uniquePaths = Array.from(new Set((webPaths || []).filter(p => typeof p === 'string' && p.startsWith('/Images/'))));
+  for (const rel of uniquePaths) {
+    const tDisk = resolveWebToDisk(WRITABLE_IMG_BASE, rel);
+    if (!tDisk || fs.existsSync(tDisk)) continue;
+    const bDisk = resolveWebToDisk(BASE_DIR, rel);
+    if (WRITABLE_IMG_BASE !== BASE_DIR && bDisk && fs.existsSync(bDisk)) {
+      fs.mkdirSync(path.dirname(tDisk), { recursive: true });
+      fs.copyFileSync(bDisk, tDisk);
+      continue;
+    }
+    const row = await db.queryOne('SELECT data_base64 FROM media_assets WHERE web_path = ?', [rel]);
+    if (row && row.data_base64) {
+      fs.mkdirSync(path.dirname(tDisk), { recursive: true });
+      fs.writeFileSync(tDisk, Buffer.from(row.data_base64, 'base64'));
+    }
+  }
+}
+
+async function syncMovedMediaAssets(movedAssets) {
+  if (!Array.isArray(movedAssets) || !movedAssets.length) return;
+  for (const mv of movedAssets) {
+    if (!mv || !mv.from || !mv.to || mv.from === mv.to) continue;
+    const newDisk = resolveWebToDisk(WRITABLE_IMG_BASE, mv.to);
+    if (newDisk && fs.existsSync(newDisk)) {
+      const buf = fs.readFileSync(newDisk);
+      await persistMediaAsset(mv.to, buf);
+    } else {
+      const oldRow = await db.queryOne('SELECT mime_type, data_base64, size_bytes FROM media_assets WHERE web_path = ?', [mv.from]);
+      if (oldRow && oldRow.data_base64) {
+        await db.run(
+          `INSERT INTO media_assets (web_path, mime_type, data_base64, size_bytes, updated_at)
+           VALUES (?, ?, ?, ?, datetime('now'))
+           ON CONFLICT(web_path) DO UPDATE SET
+             mime_type = excluded.mime_type,
+             data_base64 = excluded.data_base64,
+             size_bytes = excluded.size_bytes,
+             updated_at = datetime('now')`,
+          [mv.to, oldRow.mime_type, oldRow.data_base64, oldRow.size_bytes || 0]
+        );
+      }
+    }
+    if (isManagedProductImg(mv.from)) {
+      try { await db.run('DELETE FROM media_assets WHERE web_path = ?', [mv.from]); } catch (_) { }
+    }
+  }
+}
+
+async function removeMediaAssets(webPaths) {
+  const unique = Array.from(new Set((webPaths || []).filter(isManagedProductImg)));
+  for (const p of unique) {
+    try { await db.run('DELETE FROM media_assets WHERE web_path = ?', [p]); } catch (_) { }
+  }
+}
 const AUTH_SECRET =
   process.env.KTECH_AUTH_SECRET ||
   crypto.createHash('sha256').update(BASE_DIR + '-ktech-admin-secret-v1').digest('hex');
@@ -773,6 +856,58 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // DEDICATED SINGLE-IMAGE UPLOAD ENDPOINT (Prevents 4.5MB Serverless Payload Limit & Persists to DB)
+    if (pathname === '/api/admin/upload-image' && req.method === 'POST') {
+      if (!requireAdmin(req, res)) return;
+      try {
+        const data = await parseRequestBody(req);
+        if (!data.imageData || typeof data.imageData !== 'string') {
+          return sendJson(res, 400, { success: false, error: 'Missing imageData payload.' });
+        }
+
+        const kind = data.kind === 'category' ? 'category' : 'product';
+        const catIdOrSlug = String(data.category_id || '').trim();
+        let catName = String(data.categoryName || '').trim() || 'Cookware';
+        if (catIdOrSlug) {
+          const catRow = await db.queryOne('SELECT name FROM categories WHERE id = ? OR slug = ?', [catIdOrSlug, catIdOrSlug]);
+          if (catRow && catRow.name) catName = catRow.name;
+        }
+
+        let saved;
+        if (kind === 'category') {
+          saved = saveCategoryUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            categoryName: catName,
+            dataUrlOrBase64: data.imageData,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+        } else {
+          const prodName = String(data.productName || 'KTECH Product').trim() || 'KTECH Product';
+          const index = Math.max(0, parseInt(data.index, 10) || 0);
+          saved = saveProductUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            categoryName: catName,
+            productName: prodName,
+            dataUrlOrBase64: data.imageData,
+            index,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+        }
+
+        await persistMediaAsset(saved.webPath, saved.buffer, saved.mime);
+        return sendJson(res, 200, {
+          success: true,
+          webPath: saved.webPath,
+          mimeType: saved.mime,
+          sizeBytes: saved.buffer.length
+        });
+      } catch (err) {
+        return sendJson(res, 400, { success: false, error: err.message });
+      }
+    }
+
     // ADMIN PRODUCTS CRUD (Strictly Listed Categories Only — Zero Subcategories & Zero SKU Exposure)
     if (pathname === '/api/admin/products' && req.method === 'GET') {
       if (!requireAdmin(req, res)) return;
@@ -823,22 +958,27 @@ const server = http.createServer(async (req, res) => {
           : parseJsonSafe(data.specifications, {});
 
         let mainImageWeb = '';
-        if (data.imageUpload && typeof data.imageUpload === 'string') {
-          mainImageWeb = saveProductUploadedImage({
+        const hasInlineMainUpload = Boolean(data.imageUpload && typeof data.imageUpload === 'string');
+        const hasPreUploadedMain = Boolean(data.imagePreUploaded && data.image && typeof data.image === 'string');
+
+        if (hasInlineMainUpload) {
+          const saved = saveProductUploadedImage({
             baseDir: WRITABLE_IMG_BASE,
             categoryName: category.name,
             productName: name,
             dataUrlOrBase64: data.imageUpload,
-            index: 0
+            index: 0,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
           });
+          await persistMediaAsset(saved.webPath, saved.buffer, saved.mime);
+          mainImageWeb = saved.webPath;
+        } else if (hasPreUploadedMain) {
+          mainImageWeb = String(data.image).trim();
+          await hydrateMediaToDisk([mainImageWeb]);
         } else {
           const seedSource = (data.image && String(data.image).trim()) || category.image || '/Images/categories/Cookware.png';
-          const sourceDisk = resolveWebToDisk(BASE_DIR, seedSource);
-          if (WRITABLE_IMG_BASE !== BASE_DIR && sourceDisk && fs.existsSync(sourceDisk)) {
-            const tmpCopy = resolveWebToDisk(WRITABLE_IMG_BASE, seedSource);
-            fs.mkdirSync(path.dirname(tmpCopy), { recursive: true });
-            fs.copyFileSync(sourceDisk, tmpCopy);
-          }
+          await hydrateMediaToDisk([seedSource]);
           const synced = syncProductImages({
             baseDir: WRITABLE_IMG_BASE,
             targetCategoryName: category.name,
@@ -847,22 +987,38 @@ const server = http.createServer(async (req, res) => {
             currentGallery: [],
             skipMainSync: false
           });
+          await syncMovedMediaAssets(synced.movedAssets);
           mainImageWeb = synced.image || category.image;
         }
 
         const galleryArr = [mainImageWeb];
+        if (Array.isArray(data.uploadedGalleryPaths)) {
+          await hydrateMediaToDisk(data.uploadedGalleryPaths);
+          data.uploadedGalleryPaths.forEach(gp => {
+            if (gp && typeof gp === 'string' && !galleryArr.includes(gp.trim())) {
+              galleryArr.push(gp.trim());
+            }
+          });
+        }
         if (Array.isArray(data.galleryUploads)) {
-          data.galleryUploads.forEach((b64, idx) => {
+          for (let idx = 0; idx < data.galleryUploads.length; idx++) {
+            const b64 = data.galleryUploads[idx];
             if (b64 && typeof b64 === 'string') {
-              galleryArr.push(saveProductUploadedImage({
+              const savedGal = saveProductUploadedImage({
                 baseDir: WRITABLE_IMG_BASE,
                 categoryName: category.name,
                 productName: name,
                 dataUrlOrBase64: b64,
-                index: idx + 1
-              }));
+                index: galleryArr.length,
+                avoidStaticDir: AVOID_STATIC_DIR,
+                returnMeta: true
+              });
+              await persistMediaAsset(savedGal.webPath, savedGal.buffer, savedGal.mime);
+              if (!galleryArr.includes(savedGal.webPath)) {
+                galleryArr.push(savedGal.webPath);
+              }
             }
-          });
+          }
         }
 
         const seoTitle = String(data.seo_title || `${name} | ${category.name} - KTECH Home Appliances`).trim();
@@ -941,64 +1097,90 @@ const server = http.createServer(async (req, res) => {
 
         let newMainImage = existing.image;
         const hasNewMainUpload = Boolean(data.imageUpload && typeof data.imageUpload === 'string');
+        const hasPreUploadedMain = Boolean(data.imagePreUploaded && data.image && typeof data.image === 'string');
 
-        if (hasNewMainUpload) {
+        if (hasNewMainUpload || hasPreUploadedMain) {
           const oldMainDisk = resolveWebToDisk(WRITABLE_IMG_BASE, existing.image);
-          newMainImage = saveProductUploadedImage({
-            baseDir: WRITABLE_IMG_BASE,
-            categoryName: category.name,
-            productName: finalName,
-            dataUrlOrBase64: data.imageUpload,
-            index: 0
-          });
+          if (hasNewMainUpload) {
+            const savedMain = saveProductUploadedImage({
+              baseDir: WRITABLE_IMG_BASE,
+              categoryName: category.name,
+              productName: finalName,
+              dataUrlOrBase64: data.imageUpload,
+              index: 0,
+              avoidStaticDir: AVOID_STATIC_DIR,
+              returnMeta: true
+            });
+            await persistMediaAsset(savedMain.webPath, savedMain.buffer, savedMain.mime);
+            newMainImage = savedMain.webPath;
+          } else {
+            newMainImage = String(data.image).trim();
+            await hydrateMediaToDisk([newMainImage]);
+          }
           const newMainDisk = resolveWebToDisk(WRITABLE_IMG_BASE, newMainImage);
           if (
             oldMainDisk && newMainDisk &&
             path.resolve(oldMainDisk) !== path.resolve(newMainDisk) &&
-            existing.image.startsWith('/Images/') &&
-            !existing.image.startsWith('/Images/Home/') &&
-            !existing.image.startsWith('/Images/categories/') &&
-            fs.existsSync(oldMainDisk)
+            isManagedProductImg(existing.image)
           ) {
-            try { fs.unlinkSync(oldMainDisk); } catch (_) {}
+            if (fs.existsSync(oldMainDisk)) {
+              try { fs.unlinkSync(oldMainDisk); } catch (_) { }
+            }
+            await removeMediaAssets([existing.image]);
           }
         }
 
-        if (WRITABLE_IMG_BASE !== BASE_DIR) {
-          [existing.image, ...keptGallery].filter(Boolean).forEach(rel => {
-            const bDisk = resolveWebToDisk(BASE_DIR, rel);
-            const tDisk = resolveWebToDisk(WRITABLE_IMG_BASE, rel);
-            if (bDisk && tDisk && fs.existsSync(bDisk) && !fs.existsSync(tDisk)) {
-              fs.mkdirSync(path.dirname(tDisk), { recursive: true });
-              fs.copyFileSync(bDisk, tDisk);
-            }
-          });
-        }
+        const preGalPaths = Array.isArray(data.uploadedGalleryPaths) ? data.uploadedGalleryPaths : [];
+        await hydrateMediaToDisk([existing.image, ...keptGallery, ...preGalPaths]);
 
         const synced = syncProductImages({
           baseDir: WRITABLE_IMG_BASE,
           targetCategoryName: category.name,
           targetProductName: finalName,
-          currentImage: hasNewMainUpload ? newMainImage : existing.image,
+          currentImage: (hasNewMainUpload || hasPreUploadedMain) ? newMainImage : existing.image,
           currentGallery: keptGallery,
-          skipMainSync: hasNewMainUpload
+          skipMainSync: hasNewMainUpload || hasPreUploadedMain
         });
+        await syncMovedMediaAssets(synced.movedAssets);
 
         const finalMainImage = synced.image || newMainImage;
-        const finalGallery = synced.gallery.length ? synced.gallery : [finalMainImage];
+        const finalGallery = synced.gallery.length ? [...synced.gallery] : [finalMainImage];
+
+        preGalPaths.forEach(gp => {
+          if (gp && typeof gp === 'string' && !finalGallery.includes(gp.trim())) {
+            finalGallery.push(gp.trim());
+          }
+        });
 
         if (Array.isArray(data.galleryUploads)) {
-          data.galleryUploads.forEach(b64 => {
+          for (const b64 of data.galleryUploads) {
             if (b64 && typeof b64 === 'string') {
-              finalGallery.push(saveProductUploadedImage({
+              const savedGal = saveProductUploadedImage({
                 baseDir: WRITABLE_IMG_BASE,
                 categoryName: category.name,
                 productName: finalName,
                 dataUrlOrBase64: b64,
-                index: finalGallery.length
-              }));
+                index: finalGallery.length,
+                avoidStaticDir: AVOID_STATIC_DIR,
+                returnMeta: true
+              });
+              await persistMediaAsset(savedGal.webPath, savedGal.buffer, savedGal.mime);
+              if (!finalGallery.includes(savedGal.webPath)) {
+                finalGallery.push(savedGal.webPath);
+              }
+            }
+          }
+        }
+
+        const droppedPaths = existingGallery.filter(p => p && !finalGallery.includes(p));
+        if (droppedPaths.length) {
+          droppedPaths.filter(isManagedProductImg).forEach(dp => {
+            const dDisk = resolveWebToDisk(WRITABLE_IMG_BASE, dp);
+            if (dDisk && fs.existsSync(dDisk)) {
+              try { fs.unlinkSync(dDisk); } catch (_) { }
             }
           });
+          await removeMediaAssets(droppedPaths);
         }
 
         const seoTitle = data.seo_title !== undefined ? String(data.seo_title).trim() : (existing.seo_title || `${finalName} | ${category.name}`);
@@ -1047,14 +1229,16 @@ const server = http.createServer(async (req, res) => {
         `, [productId]);
         if (!existing) return sendJson(res, 404, { success: false, error: 'Product not found.' });
 
+        const oldGallery = parseJsonSafe(existing.gallery, []);
         await db.run('DELETE FROM products WHERE id = ?', [productId]);
         deleteProductImages({
           baseDir: WRITABLE_IMG_BASE,
           categoryName: existing.category_name || 'Cookware',
           productName: existing.name,
           image: existing.image,
-          gallery: parseJsonSafe(existing.gallery, [])
+          gallery: oldGallery
         });
+        await removeMediaAssets([existing.image, ...oldGallery]);
 
         return sendJson(res, 200, { success: true, message: `Product "${existing.name}" deleted cleanly.` });
       } catch (err) {
@@ -1112,11 +1296,17 @@ const server = http.createServer(async (req, res) => {
         const data = await parseRequestBody(req);
         let newImage = cat.image;
         if (data.imageUpload && typeof data.imageUpload === 'string') {
-          newImage = saveCategoryUploadedImage({
+          const savedCat = saveCategoryUploadedImage({
             baseDir: WRITABLE_IMG_BASE,
             categoryName: cat.name,
-            dataUrlOrBase64: data.imageUpload
+            dataUrlOrBase64: data.imageUpload,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
           });
+          await persistMediaAsset(savedCat.webPath, savedCat.buffer, savedCat.mime);
+          newImage = savedCat.webPath;
+        } else if (data.imagePreUploaded && data.image && typeof data.image === 'string') {
+          newImage = String(data.image).trim();
         }
         await db.run(`
           UPDATE categories SET
@@ -1555,8 +1745,37 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  fs.stat(filePath, (err, stats) => {
+  fs.stat(filePath, async (err, stats) => {
     if (err || !stats.isFile()) {
+      if (pathname.startsWith('/Images/')) {
+        try {
+          const decodedWebPath = '/' + safePath.replace(/\\/g, '/').replace(/^\/+/, '');
+          const mediaRow = await db.queryOne(
+            'SELECT mime_type, data_base64 FROM media_assets WHERE web_path = ?',
+            [decodedWebPath]
+          );
+          if (mediaRow && mediaRow.data_base64) {
+            const buf = Buffer.from(mediaRow.data_base64, 'base64');
+            try {
+              const cacheDisk = resolveWebToDisk(WRITABLE_IMG_BASE, decodedWebPath);
+              if (cacheDisk) {
+                fs.mkdirSync(path.dirname(cacheDisk), { recursive: true });
+                fs.writeFileSync(cacheDisk, buf);
+              }
+            } catch (_) { }
+            res.writeHead(200, {
+              'Content-Type': mediaRow.mime_type || 'image/jpeg',
+              'Content-Length': buf.length,
+              'Cache-Control': 'public, max-age=86400'
+            });
+            res.end(buf);
+            return;
+          }
+        } catch (mediaErr) {
+          console.warn('Media lookup warning:', mediaErr.message);
+        }
+      }
+
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(`
         <!doctype html>

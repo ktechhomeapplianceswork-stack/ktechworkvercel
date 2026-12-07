@@ -114,9 +114,9 @@ function resolveWebToDisk(baseDir, webPath) {
 }
 
 /**
- * Save a base64 uploaded image to Images/<Category Name>/<Product Name>/<Product_name>[_N].<ext>
+ * Decode and validate a base64 / data-URL image upload payload.
  */
-function saveProductUploadedImage({ baseDir, categoryName, productName, dataUrlOrBase64, index = 0 }) {
+function decodeImageUpload(dataUrlOrBase64, maxBytes = 8 * 1024 * 1024) {
   if (!dataUrlOrBase64 || typeof dataUrlOrBase64 !== 'string') {
     throw new Error('Missing image upload payload');
   }
@@ -131,8 +131,8 @@ function saveProductUploadedImage({ baseDir, categoryName, productName, dataUrlO
   if (buffer.length === 0) {
     throw new Error('Uploaded image buffer is empty');
   }
-  if (buffer.length > 8 * 1024 * 1024) {
-    throw new Error('Uploaded image exceeds 8MB limit');
+  if (buffer.length > maxBytes) {
+    throw new Error(`Uploaded image exceeds ${Math.round(maxBytes / (1024 * 1024))}MB limit`);
   }
 
   const fmt = detectImageFormat(buffer);
@@ -140,35 +140,62 @@ function saveProductUploadedImage({ baseDir, categoryName, productName, dataUrlO
     throw new Error('Invalid image format. Only PNG, JPG/JPEG, WEBP, and GIF images are supported.');
   }
 
-  const webPath = buildProductImageWebPath(categoryName, productName, fmt.ext, index);
+  return { buffer, ext: fmt.ext, mime: fmt.mime };
+}
+
+/**
+ * Resolve a non-colliding webPath when deploying on read-only static hosts (e.g. Vercel)
+ * where files built into avoidStaticDir would otherwise shadow runtime updates.
+ */
+function avoidStaticCollision(webPath, avoidStaticDir) {
+  if (!avoidStaticDir) return webPath;
+  const staticCandidate = resolveWebToDisk(avoidStaticDir, webPath);
+  if (!staticCandidate || !fs.existsSync(staticCandidate)) return webPath;
+  const parsed = path.posix.parse(webPath);
+  const ts = Date.now().toString(36);
+  return `${parsed.dir}/${parsed.name}_${ts}${parsed.ext}`;
+}
+
+/**
+ * Save a base64 uploaded image to Images/<Category Name>/<Product Name>/<Product_name>[_N].<ext>
+ */
+function saveProductUploadedImage({
+  baseDir,
+  categoryName,
+  productName,
+  dataUrlOrBase64,
+  index = 0,
+  avoidStaticDir = null,
+  returnMeta = false
+}) {
+  const { buffer, ext, mime } = decodeImageUpload(dataUrlOrBase64);
+  let webPath = buildProductImageWebPath(categoryName, productName, ext, index);
+  webPath = avoidStaticCollision(webPath, avoidStaticDir);
   const diskPath = resolveWebToDisk(baseDir, webPath);
   fs.mkdirSync(path.dirname(diskPath), { recursive: true });
   fs.writeFileSync(diskPath, buffer);
 
-  return webPath;
+  return returnMeta ? { webPath, buffer, mime } : webPath;
 }
 
 /**
  * Save a base64 uploaded category image into Images/categories/<Category_name>.<ext>
  */
-function saveCategoryUploadedImage({ baseDir, categoryName, dataUrlOrBase64 }) {
-  let rawBase64 = String(dataUrlOrBase64 || '').trim();
-  const dataUrlMatch = rawBase64.match(/^data:([^;]+);base64,(.+)$/i);
-  if (dataUrlMatch) rawBase64 = dataUrlMatch[2];
-  const buffer = Buffer.from(rawBase64, 'base64');
-  if (!buffer.length || buffer.length > 8 * 1024 * 1024) {
-    throw new Error('Category image must be valid and under 8MB.');
-  }
-  const fmt = detectImageFormat(buffer);
-  if (!fmt) {
-    throw new Error('Unsupported category image format. Use PNG, JPG, or WEBP.');
-  }
-  const fileName = `${toProductFileBase(categoryName)}${fmt.ext}`;
-  const webPath = `/Images/categories/${fileName}`;
+function saveCategoryUploadedImage({
+  baseDir,
+  categoryName,
+  dataUrlOrBase64,
+  avoidStaticDir = null,
+  returnMeta = false
+}) {
+  const { buffer, ext, mime } = decodeImageUpload(dataUrlOrBase64);
+  const fileName = `${toProductFileBase(categoryName)}${ext}`;
+  let webPath = `/Images/categories/${fileName}`;
+  webPath = avoidStaticCollision(webPath, avoidStaticDir);
   const diskPath = resolveWebToDisk(baseDir, webPath);
   fs.mkdirSync(path.dirname(diskPath), { recursive: true });
   fs.writeFileSync(diskPath, buffer);
-  return webPath;
+  return returnMeta ? { webPath, buffer, mime } : webPath;
 }
 
 /**
@@ -209,6 +236,7 @@ function syncProductImages({
   fs.mkdirSync(targetDirDisk, { recursive: true });
 
   const dirsToCleanup = new Set();
+  const movedAssets = [];
   const isInsideProductTree = webP =>
     webP &&
     webP.startsWith('/Images/') &&
@@ -226,6 +254,7 @@ function syncProductImages({
 
       if (path.resolve(srcDisk) !== path.resolve(expectedDisk)) {
         fs.copyFileSync(srcDisk, expectedDisk);
+        movedAssets.push({ from: currentImage, to: expectedWeb });
         if (isInsideProductTree(currentImage)) {
           try {
             fs.unlinkSync(srcDisk);
@@ -256,6 +285,7 @@ function syncProductImages({
 
       if (path.resolve(srcDisk) !== path.resolve(expectedDisk)) {
         fs.copyFileSync(srcDisk, expectedDisk);
+        movedAssets.push({ from: gPath, to: expectedWeb });
         if (isInsideProductTree(gPath)) {
           try {
             fs.unlinkSync(srcDisk);
@@ -273,7 +303,8 @@ function syncProductImages({
 
   return {
     image: finalMainImage,
-    gallery: finalGallery.filter(Boolean)
+    gallery: finalGallery.filter(Boolean),
+    movedAssets
   };
 }
 
@@ -314,6 +345,7 @@ module.exports = {
   sanitizeFolderSegment,
   toProductFileBase,
   detectImageFormat,
+  decodeImageUpload,
   getVerifiedFileExt,
   buildProductImageWebPath,
   resolveWebToDisk,

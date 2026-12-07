@@ -862,6 +862,133 @@
     let pendingMainImageExt = '.jpg';
     let keptGalleryPaths = [];
     let pendingGalleryBase64s = [];
+    let pendingImageTasks = [];
+
+    async function parseApiResponse(res) {
+      const rawText = await res.text();
+      if (!rawText) return {};
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        const snippet = String(rawText).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+        const errorMsg = res.status === 413
+          ? 'Image upload exceeded server payload limit (4.5MB). Please choose a smaller image or upload fewer photos at once.'
+          : (snippet || `Unexpected non-JSON server response (HTTP ${res.status})`);
+        return { success: false, error: errorMsg, _raw: rawText };
+      }
+    }
+
+    async function optimizeImageFile(file, { maxDim = 1500, targetBytes = 650 * 1024 } = {}) {
+      const readAsDataUrl = f => new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Could not read file ' + f.name));
+        r.readAsDataURL(f);
+      });
+
+      if (!file) throw new Error('No image file selected.');
+      if (file.type === 'image/gif' || (file.size <= 320 * 1024 && /image\/(jpeg|png|webp)/.test(file.type))) {
+        const raw = await readAsDataUrl(file);
+        const m = (file.type || file.name.toLowerCase()).match(/(png|jpg|jpeg|webp|gif)/);
+        const ext = m ? (m[1] === 'jpeg' ? '.jpg' : '.' + m[1]) : '.jpg';
+        return { dataUrl: raw, ext };
+      }
+
+      const imgUrl = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = () => reject(new Error('Invalid or unsupported image file: ' + file.name));
+          i.src = imgUrl;
+        });
+
+        let w = img.naturalWidth || img.width || 1200;
+        let h = img.naturalHeight || img.height || 1200;
+        const ratio = Math.min(1, maxDim / Math.max(w, h));
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let hasAlpha = false;
+        if (file.type === 'image/png' || file.type === 'image/webp') {
+          try {
+            const px = ctx.getImageData(0, 0, w, h).data;
+            for (let i = 3; i < px.length; i += 16) {
+              if (px[i] < 250) { hasAlpha = true; break; }
+            }
+          } catch (_) {}
+        }
+
+        let outMime = hasAlpha ? 'image/webp' : 'image/jpeg';
+        let outExt = hasAlpha ? '.webp' : '.jpg';
+        if (outMime === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+        }
+
+        let quality = 0.88;
+        let dataUrl = canvas.toDataURL(outMime, quality);
+        if (hasAlpha && !dataUrl.startsWith('data:image/webp')) {
+          outMime = 'image/png';
+          outExt = '.png';
+          dataUrl = canvas.toDataURL('image/png');
+        }
+
+        const estBytes = u => Math.ceil((u.length - (u.indexOf(',') + 1)) * 0.75);
+        while (estBytes(dataUrl) > targetBytes && (quality > 0.54 || Math.max(canvas.width, canvas.height) > 850)) {
+          if (quality > 0.58) {
+            quality = Number((quality - 0.12).toFixed(2));
+            if (outMime === 'image/png') {
+              outMime = 'image/jpeg';
+              outExt = '.jpg';
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            }
+            dataUrl = canvas.toDataURL(outMime, quality);
+          } else {
+            const nw = Math.max(400, Math.round(canvas.width * 0.78));
+            const nh = Math.max(400, Math.round(canvas.height * 0.78));
+            canvas.width = nw;
+            canvas.height = nh;
+            if (outMime === 'image/jpeg') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, nw, nh);
+            }
+            ctx.drawImage(img, 0, 0, nw, nh);
+            dataUrl = canvas.toDataURL(outMime, quality);
+          }
+        }
+
+        return { dataUrl, ext: outExt };
+      } catch (_) {
+        const raw = await readAsDataUrl(file);
+        const m = file.name.toLowerCase().match(/\.(png|jpg|jpeg|webp|gif)$/);
+        return { dataUrl: raw, ext: m ? (m[1] === 'jpeg' ? '.jpg' : '.' + m[1]) : '.jpg' };
+      } finally {
+        URL.revokeObjectURL(imgUrl);
+      }
+    }
+
+    async function uploadSingleAdminImage({ imageData, category_id, productName, kind = 'product', index = 0 }) {
+      const res = await fetch('/api/admin/upload-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageData, category_id, productName, kind, index })
+      });
+      const data = await parseApiResponse(res);
+      if (!res.ok || !data.success || !data.webPath) {
+        throw new Error(data.error || `Image upload failed (HTTP ${res.status})`);
+      }
+      return data.webPath;
+    }
 
     function esc(str) {
       return String(str == null ? '' : str)
@@ -919,7 +1046,7 @@
     async function checkSession() {
       try {
         const res = await fetch('/api/admin/session');
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (data.authenticated) {
           enterAdminApp(data.user?.username || 'Admin');
         } else {
@@ -958,7 +1085,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password })
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (res.ok && data.success) {
           enterAdminApp(data.user.username);
         } else {
@@ -996,7 +1123,7 @@
       try {
         const res = await fetch('/api/admin/system-status');
         if (!res.ok) return;
-        const st = await res.json();
+        const st = await parseApiResponse(res);
         const dbBadge = st.isTurso
           ? `<span class="badge badge-new">✓ DB: Turso Cloud (Persistent)</span>`
           : `<span class="badge ${st.isVercel ? 'badge-warn' : 'badge-seo-mid'}">${st.isVercel ? '⚠ Vercel /tmp SQLite (Add TURSO_DATABASE_URL + TURSO_AUTH_TOKEN)' : 'Local SQLite (data/ktech.db)'}</span>`;
@@ -1013,7 +1140,7 @@
       btn.textContent = 'Syncing...';
       try {
         const res = await fetch('/api/admin/reseed', { method: 'POST' });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         showToast(data.message || 'Database synchronized!', !res.ok);
         await loadAllAdminData();
       } catch (err) {
@@ -1037,7 +1164,7 @@
 
     async function loadCategories() {
       const catRes = await fetch('/api/categories');
-      const catData = await catRes.json();
+      const catData = await parseApiResponse(catRes);
 
       if (catData.success) {
         allCategories = catData.categories || [];
@@ -1056,7 +1183,7 @@
     async function loadAdminProducts() {
       const res = await fetch('/api/admin/products');
       if (res.status === 401) { showLoginGate(); return; }
-      const data = await res.json();
+      const data = await parseApiResponse(res);
       if (data.success) {
         allProducts = data.products || [];
         document.getElementById('stat-products').textContent = allProducts.length;
@@ -1170,26 +1297,29 @@
     function handleMainImageSelect(input) {
       const file = input.files && input.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        pendingMainImageBase64 = ev.target.result;
-        const m = file.name.toLowerCase().match(/\.(png|jpg|jpeg|webp|gif)$/);
-        pendingMainImageExt = m ? (m[1] === 'jpeg' ? '.jpg' : '.' + m[1]) : '.png';
+      const task = (async () => {
+        const opt = await optimizeImageFile(file);
+        pendingMainImageBase64 = opt.dataUrl;
+        pendingMainImageExt = opt.ext || '.jpg';
         document.getElementById('pf-img-preview').src = pendingMainImageBase64;
         updateTargetPathPreview();
-      };
-      reader.readAsDataURL(file);
+      })().catch(err => {
+        showToast(err.message || 'Could not process selected image', true);
+      });
+      pendingImageTasks.push(task);
     }
 
     function handleGalleryFilesSelect(input) {
       const files = Array.from(input.files || []);
       files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          pendingGalleryBase64s.push(ev.target.result);
+        const task = (async () => {
+          const opt = await optimizeImageFile(file);
+          pendingGalleryBase64s.push(opt.dataUrl);
           renderGalleryPreview();
-        };
-        reader.readAsDataURL(file);
+        })().catch(err => {
+          showToast(err.message || 'Could not process gallery image', true);
+        });
+        pendingImageTasks.push(task);
       });
     }
 
@@ -1223,6 +1353,7 @@
       pendingMainImageExt = '.jpg';
       keptGalleryPaths = [];
       pendingGalleryBase64s = [];
+      pendingImageTasks = [];
       renderGalleryPreview();
       document.getElementById('product-form-status').className = 'form-status';
       updateTargetPathPreview();
@@ -1308,6 +1439,7 @@
         keptGalleryPaths = typeof p.gallery === 'string' ? JSON.parse(p.gallery || '[]') : (p.gallery || []);
       } catch (_) { keptGalleryPaths = []; }
       pendingGalleryBase64s = [];
+      pendingImageTasks = [];
       renderGalleryPreview();
 
       document.getElementById('product-form-status').className = 'form-status';
@@ -1430,37 +1562,80 @@
       const statusBox = document.getElementById('product-form-status');
       const submitBtn = document.getElementById('pf-submit-btn');
 
-      const payload = {
-        name: document.getElementById('pf-name').value.trim(),
-        category_id: document.getElementById('pf-category').value,
-        price: Number(document.getElementById('pf-price').value || 0),
-        status: document.getElementById('pf-status').value,
-        featured: Number(document.getElementById('pf-featured').value),
-        short_description: document.getElementById('pf-short-desc').value.trim(),
-        full_description: document.getElementById('pf-full-desc').value.trim(),
-        features: document.getElementById('pf-features').value.split('\n').map(s => s.trim()).filter(Boolean),
-        specifications: parseSpecsLines(document.getElementById('pf-specs').value),
-        variants: parseVariantsInput(document.getElementById('pf-variants').value),
-        slug: document.getElementById('pf-slug').value.trim(),
-        seo_title: document.getElementById('pf-seo-title').value.trim(),
-        seo_description: document.getElementById('pf-seo-desc').value.trim(),
-        seo_keywords: document.getElementById('pf-seo-keywords').value.trim(),
-        image_alt: document.getElementById('pf-image-alt').value.trim(),
-        og_title: document.getElementById('pf-og-title').value.trim(),
-        canonical_url: document.getElementById('pf-canonical').value.trim(),
-        robots_meta: document.getElementById('pf-robots').value,
-        existingGallery: keptGalleryPaths
-      };
-
-      if (pendingMainImageBase64) payload.imageUpload = pendingMainImageBase64;
-      if (pendingGalleryBase64s.length) payload.galleryUploads = pendingGalleryBase64s;
-
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Saving Product...';
+      submitBtn.textContent = 'Preparing Images...';
       statusBox.className = 'form-status show loading';
-      statusBox.textContent = 'Saving product, organizing Images/ folder & syncing SEO...';
+      statusBox.textContent = 'Preparing product details & optimizing images...';
 
       try {
+        if (pendingImageTasks.length) {
+          await Promise.allSettled(pendingImageTasks);
+          pendingImageTasks = [];
+        }
+
+        const prodName = document.getElementById('pf-name').value.trim();
+        const catId = document.getElementById('pf-category').value;
+        if (!prodName) throw new Error('Product Name is required.');
+        if (!catId) throw new Error('Please select one of the listed categories.');
+
+        const payload = {
+          name: prodName,
+          category_id: catId,
+          price: Number(document.getElementById('pf-price').value || 0),
+          status: document.getElementById('pf-status').value,
+          featured: Number(document.getElementById('pf-featured').value),
+          short_description: document.getElementById('pf-short-desc').value.trim(),
+          full_description: document.getElementById('pf-full-desc').value.trim(),
+          features: document.getElementById('pf-features').value.split('\n').map(s => s.trim()).filter(Boolean),
+          specifications: parseSpecsLines(document.getElementById('pf-specs').value),
+          variants: parseVariantsInput(document.getElementById('pf-variants').value),
+          slug: document.getElementById('pf-slug').value.trim(),
+          seo_title: document.getElementById('pf-seo-title').value.trim(),
+          seo_description: document.getElementById('pf-seo-desc').value.trim(),
+          seo_keywords: document.getElementById('pf-seo-keywords').value.trim(),
+          image_alt: document.getElementById('pf-image-alt').value.trim(),
+          og_title: document.getElementById('pf-og-title').value.trim(),
+          canonical_url: document.getElementById('pf-canonical').value.trim(),
+          robots_meta: document.getElementById('pf-robots').value,
+          existingGallery: keptGalleryPaths
+        };
+
+        // Upload each image individually first to stay safely under Vercel's 4.5MB payload limit
+        if (pendingMainImageBase64) {
+          submitBtn.textContent = 'Uploading Main Image...';
+          statusBox.textContent = 'Uploading main product image to cloud storage...';
+          const uploadedMain = await uploadSingleAdminImage({
+            imageData: pendingMainImageBase64,
+            category_id: catId,
+            productName: prodName,
+            kind: 'product',
+            index: 0
+          });
+          payload.image = uploadedMain;
+          payload.imagePreUploaded = true;
+        }
+
+        if (pendingGalleryBase64s.length) {
+          const uploadedGal = [];
+          const startIdx = Math.max(1, keptGalleryPaths.length);
+          for (let i = 0; i < pendingGalleryBase64s.length; i++) {
+            submitBtn.textContent = `Uploading Image ${i + 1}/${pendingGalleryBase64s.length}...`;
+            statusBox.textContent = `Uploading gallery image ${i + 1} of ${pendingGalleryBase64s.length}...`;
+            const galPath = await uploadSingleAdminImage({
+              imageData: pendingGalleryBase64s[i],
+              category_id: catId,
+              productName: prodName,
+              kind: 'product',
+              index: startIdx + i
+            });
+            uploadedGal.push(galPath);
+          }
+          payload.uploadedGalleryPaths = uploadedGal;
+        }
+
+        submitBtn.textContent = 'Saving Product...';
+        statusBox.textContent = 'Saving product details & syncing SEO to database...';
+
         const endpoint = id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products';
         const method = id ? 'PUT' : 'POST';
         const res = await fetch(endpoint, {
@@ -1468,7 +1643,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (res.ok && data.success) {
           closeProductModal();
           showToast(data.message || 'Product saved!');
@@ -1493,7 +1668,7 @@
       if (!confirm(`Delete "${p.name}" and clean up its folder inside /Images/? This cannot be undone.`)) return;
       try {
         const res = await fetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (res.ok && data.success) {
           showToast(data.message);
           await loadAdminProducts();
@@ -1512,7 +1687,7 @@
     async function loadAdminSeo() {
       const res = await fetch('/api/admin/seo');
       if (!res.ok) return;
-      const data = await res.json();
+      const data = await parseApiResponse(res);
       if (!data.success) return;
 
       allSeoPages = data.pages || [];
@@ -1592,8 +1767,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
-        showToast(data.message || 'Page SEO updated!', !res.ok);
+        const data = await parseApiResponse(res);
+        showToast(data.message || data.error || 'Page SEO updated!', !res.ok);
       } finally {
         btn.disabled = false;
       }
@@ -1607,24 +1782,28 @@
         seo_description: card.querySelector('.cat-seo-desc').value.trim(),
         seo_keywords: card.querySelector('.cat-seo-keywords').value.trim()
       };
-      if (fileInput.files && fileInput.files[0]) {
-        payload.imageUpload = await new Promise((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result);
-          r.onerror = reject;
-          r.readAsDataURL(fileInput.files[0]);
-        });
-      }
       btn.disabled = true;
       try {
+        if (fileInput.files && fileInput.files[0]) {
+          const opt = await optimizeImageFile(fileInput.files[0]);
+          const webPath = await uploadSingleAdminImage({
+            imageData: opt.dataUrl,
+            category_id: catId,
+            kind: 'category'
+          });
+          payload.image = webPath;
+          payload.imagePreUploaded = true;
+        }
         const res = await fetch(`/api/admin/seo/category/${encodeURIComponent(catId)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
-        showToast(data.message || 'Category SEO updated!', !res.ok);
+        const data = await parseApiResponse(res);
+        showToast(data.message || data.error || 'Category SEO updated!', !res.ok);
         if (res.ok) await loadAdminSeo();
+      } catch (err) {
+        showToast('Category SEO update error: ' + err.message, true);
       } finally {
         btn.disabled = false;
       }
@@ -1657,8 +1836,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status })
         });
-        const data = await res.json();
-        showToast(data.message || 'Status updated!', !res.ok);
+        const data = await parseApiResponse(res);
+        showToast(data.message || data.error || 'Status updated!', !res.ok);
       } catch (err) {
         showToast('Failed to update status: ' + err.message, true);
       }
@@ -1669,8 +1848,8 @@
       const endpoint = type === 'quote' ? `/api/admin/quotes/${id}` : `/api/admin/enquiries/${id}`;
       try {
         const res = await fetch(endpoint, { method: 'DELETE' });
-        const data = await res.json();
-        showToast(data.message || 'Record deleted.', !res.ok);
+        const data = await parseApiResponse(res);
+        showToast(data.message || data.error || 'Record deleted.', !res.ok);
         if (res.ok) {
           if (type === 'quote') await loadQuotes();
           else await loadEnquiries();
@@ -1683,7 +1862,7 @@
     async function loadEnquiries() {
       const res = await fetch('/api/enquiries');
       if (!res.ok) return;
-      const data = await res.json();
+      const data = await parseApiResponse(res);
       if (data.success) {
         document.getElementById('stat-enquiries').textContent = data.count || 0;
         document.getElementById('tab-count-enq').textContent = data.count || 0;
@@ -1728,7 +1907,7 @@
     async function loadQuotes() {
       const res = await fetch('/api/quotes');
       if (!res.ok) return;
-      const data = await res.json();
+      const data = await parseApiResponse(res);
       if (data.success) {
         document.getElementById('stat-quotes').textContent = data.count || 0;
         document.getElementById('tab-count-quo').textContent = data.count || 0;
