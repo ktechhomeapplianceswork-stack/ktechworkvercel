@@ -7926,6 +7926,17 @@ a.footer-contact-row:hover {
   justify-content: center;
 }
 
+.bulkx-btn-darkglass {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.48) !important;
+}
+
+.bulkx-btn-darkglass:hover {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: #ffffff !important;
+}
+
 .bulkx-gst-note {
   font-size: 11.5px;
   color: #9edde2;
@@ -8180,12 +8191,13 @@ a.footer-contact-row:hover {
 
 .box3d-side-stamp {
   writing-mode: vertical-rl;
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
-  padding: 12px 0;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 6px 0;
+  line-height: 1;
 }
 
 .box3d-top-emblem {
@@ -8400,7 +8412,7 @@ a.footer-contact-row:hover {
 
 .bulkx-iso-layer--2 {
   background: linear-gradient(135deg, #009ba2 0%, #074246 100%);
-  border: 2px solid rgba(255, 255, 255, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.45);
   color: #ffffff;
   transform: translateZ(10px);
 }
@@ -8410,6 +8422,18 @@ a.footer-contact-row:hover {
   border: 2px solid rgba(230, 177, 68, 0.55);
   color: #e4fafb;
   transform: translateZ(-50px);
+}
+
+.bulkx-iso-layer--2 h4,
+.bulkx-iso-layer--2 p,
+.bulkx-iso-layer--3 h4,
+.bulkx-iso-layer--3 p {
+  color: #ebfcfd;
+}
+
+.bulkx-iso-layer--1 h4,
+.bulkx-iso-layer--1 p {
+  color: var(--color-heading);
 }
 
 .bulkx-iso-stack.is-exploded .bulkx-iso-layer--1 { transform: translateZ(126px) translateY(-16px); }

@@ -7,7 +7,7 @@
   <title>Bulk Orders &amp; Corporate Gifting Solutions | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=47">
+  <link rel="stylesheet" href="/styles.css?v=48">
 </head>
 <body>
   <div class="announcement">Quality kitchen solutions for everyday living · Retail &amp; bulk orders welcome</div>
@@ -241,7 +241,7 @@
 
             <div class="bulkx-calc-actions">
               <button type="button" id="btn-lock-estimate" class="btn btn-primary">Lock Estimate into Bulk RFQ ↓</button>
-              <button type="button" id="btn-add-est-quote" class="btn btn-outline" style="color:#ffffff; border-color:rgba(255,255,255,0.45);">Add Qty to Quote Drawer +</button>
+              <button type="button" id="btn-add-est-quote" class="btn bulkx-btn-darkglass">Add Qty to Quote Drawer +</button>
             </div>
             <p class="bulkx-gst-note">
               * Indicative ex-factory estimate. Final written quotation includes exact GST HSN breakdown, volume freight slab, and confirmed sample timeline.
@@ -1215,8 +1215,11 @@
           window.fetchKtechCategoriesData ? window.fetchKtechCategoriesData() : fetch('/api/categories').then(r => r.json()),
           fetch('/api/products').then(r => r.json())
         ]);
-        if (Array.isArray(cRes) && cRes.length) liveCategories = cRes;
-        if (Array.isArray(pRes) && pRes.length) liveProducts = pRes;
+        const cList = Array.isArray(cRes) ? cRes : (cRes && Array.isArray(cRes.categories) ? cRes.categories : []);
+        const pList = Array.isArray(pRes) ? pRes : (pRes && Array.isArray(pRes.products) ? pRes.products : []);
+        if (cList.length) liveCategories = cList;
+        const cleanProds = pList.filter(p => p && p.name && p.name.toLowerCase() !== 'test' && p.status !== 'draft');
+        if (cleanProds.length) liveProducts = cleanProds;
       } catch (_) {}
 
       if (catSel) {
