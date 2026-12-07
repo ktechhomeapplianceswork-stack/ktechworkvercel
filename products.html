@@ -91,7 +91,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=45"></script>
+  <script src="/script.js?v=46"></script>
   <script>
     async function initProductsCatalogue() {
       const promoBox = document.getElementById('products-promo-banner');
@@ -107,12 +107,11 @@
       const initialSearch = params.get('search') || '';
 
       try {
-        const [prodRes, catRes] = await Promise.all([
+        const [prodRes, catData] = await Promise.all([
           fetch('/api/products'),
-          fetch('/api/categories')
+          window.fetchKtechCategoriesData ? window.fetchKtechCategoriesData() : fetch('/api/categories').then(r => r.json())
         ]);
         const prodData = await prodRes.json();
-        const catData = await catRes.json();
 
         const products = prodData.success && Array.isArray(prodData.products) ? prodData.products : [];
         const categories = catData.success && Array.isArray(catData.categories) ? catData.categories : [];

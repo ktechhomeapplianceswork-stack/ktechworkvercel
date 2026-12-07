@@ -178,6 +178,8 @@ async function execBatch(statements) {
 // SCHEMA INITIALIZATION & MIGRATIONS
 // ==========================================
 let schemaPromise = null;
+let initialCategoriesCount = null;
+const SCHEMA_VERSION = '2026-12-07-v2';
 
 async function rawQueryAll(sql, params = []) {
   if (IS_TURSO) {
@@ -190,15 +192,21 @@ async function rawQueryAll(sql, params = []) {
 async function rawExecStatements(sqlList) {
   const stmts = sqlList.map(item => (typeof item === 'string' ? { sql: item, params: [] } : item));
   if (IS_TURSO) {
-    // Execute chunks cleanly (ignore duplicate column alters if run independently)
-    await tursoPipeline(stmts);
-  } else {
-    const ldb = getLocalDb();
-    for (const s of stmts) {
-      if (s.params && s.params.length) ldb.prepare(s.sql).run(...s.params);
-      else ldb.exec(s.sql);
-    }
+    return tursoPipeline(stmts);
   }
+  const ldb = getLocalDb();
+  return stmts.map(s => {
+    const p = s.params || [];
+    if (s.expectRows || /^\s*(SELECT|PRAGMA)\b/i.test(s.sql)) {
+      return { rows: ldb.prepare(s.sql).all(...p) };
+    }
+    if (p.length) {
+      const info = ldb.prepare(s.sql).run(...p);
+      return { changes: info.changes, lastInsertRowid: info.lastInsertRowid };
+    }
+    ldb.exec(s.sql);
+    return { changes: 0, lastInsertRowid: null };
+  });
 }
 
 async function ensureColumn(table, column, definition) {
@@ -366,35 +374,77 @@ async function initSchemaInternal() {
     )`
   ];
 
-  await rawExecStatements(ddlStatements);
+  const batchResults = await rawExecStatements([
+    ...ddlStatements,
+    { sql: "SELECT value FROM settings WHERE key = ?", params: ['schema_version'], expectRows: true },
+    { sql: "SELECT id FROM users WHERE username = ?", params: ['Admin'], expectRows: true },
+    { sql: "SELECT COUNT(*) as count FROM categories", params: [], expectRows: true }
+  ]);
 
-  // Forward-compatible column migrations on existing databases
-  await ensureColumn('categories', 'seo_title', 'TEXT');
-  await ensureColumn('categories', 'seo_description', 'TEXT');
-  await ensureColumn('categories', 'seo_keywords', 'TEXT');
+  const schemaVerRow = batchResults[ddlStatements.length]?.rows?.[0];
+  const adminRow = batchResults[ddlStatements.length + 1]?.rows?.[0];
+  const catCountRow = batchResults[ddlStatements.length + 2]?.rows?.[0];
+  initialCategoriesCount = Number(catCountRow?.count || 0);
 
-  await ensureColumn('products', 'price', 'REAL DEFAULT 0');
-  await ensureColumn('products', 'seo_keywords', 'TEXT');
-  await ensureColumn('products', 'image_alt', 'TEXT');
-  await ensureColumn('products', 'canonical_url', 'TEXT');
-  await ensureColumn('products', 'og_title', 'TEXT');
-  await ensureColumn('products', 'og_description', 'TEXT');
-  await ensureColumn('products', 'robots_meta', "TEXT DEFAULT 'index, follow'");
+  if (schemaVerRow?.value === SCHEMA_VERSION && adminRow) {
+    return;
+  }
 
-  await ensureColumn('enquiries', 'admin_notes', 'TEXT');
-  await ensureColumn('enquiries', 'updated_at', 'TEXT');
+  // Run forward-compatible column checks in a single batch only when schema_version is absent/outdated
+  const pragmaResults = await rawExecStatements([
+    'PRAGMA table_info(categories)',
+    'PRAGMA table_info(products)',
+    'PRAGMA table_info(enquiries)',
+    'PRAGMA table_info(quotes)'
+  ]);
 
-  await ensureColumn('quotes', 'product_items_json', 'TEXT');
-  await ensureColumn('quotes', 'admin_notes', 'TEXT');
-  await ensureColumn('quotes', 'updated_at', 'TEXT');
+  const colsOf = idx => new Set((pragmaResults[idx]?.rows || []).map(c => c.name));
+  const catCols = colsOf(0);
+  const prodCols = colsOf(1);
+  const enqCols = colsOf(2);
+  const quoteCols = colsOf(3);
 
-  // Ensure default Admin user exists (Admin / Admin)
-  const adminRows = await rawQueryAll('SELECT id FROM users WHERE username = ?', ['Admin']);
-  if (!adminRows.length) {
-    await rawExecStatements([{
+  const migrationStmts = [];
+  const addMissingCol = (table, existingSet, col, def) => {
+    if (!existingSet.has(col)) {
+      migrationStmts.push(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  };
+
+  addMissingCol('categories', catCols, 'seo_title', 'TEXT');
+  addMissingCol('categories', catCols, 'seo_description', 'TEXT');
+  addMissingCol('categories', catCols, 'seo_keywords', 'TEXT');
+
+  addMissingCol('products', prodCols, 'price', 'REAL DEFAULT 0');
+  addMissingCol('products', prodCols, 'seo_keywords', 'TEXT');
+  addMissingCol('products', prodCols, 'image_alt', 'TEXT');
+  addMissingCol('products', prodCols, 'canonical_url', 'TEXT');
+  addMissingCol('products', prodCols, 'og_title', 'TEXT');
+  addMissingCol('products', prodCols, 'og_description', 'TEXT');
+  addMissingCol('products', prodCols, 'robots_meta', "TEXT DEFAULT 'index, follow'");
+
+  addMissingCol('enquiries', enqCols, 'admin_notes', 'TEXT');
+  addMissingCol('enquiries', enqCols, 'updated_at', 'TEXT');
+
+  addMissingCol('quotes', quoteCols, 'product_items_json', 'TEXT');
+  addMissingCol('quotes', quoteCols, 'admin_notes', 'TEXT');
+  addMissingCol('quotes', quoteCols, 'updated_at', 'TEXT');
+
+  if (!adminRow) {
+    migrationStmts.push({
       sql: `INSERT INTO users (id, username, password_hash, role) VALUES (?, ?, ?, 'admin')`,
       params: ['admin-default', 'Admin', hashPassword('Admin')]
-    }]);
+    });
+  }
+
+  migrationStmts.push({
+    sql: `INSERT INTO settings (key, value, updated_at) VALUES ('schema_version', ?, datetime('now'))
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+    params: [SCHEMA_VERSION]
+  });
+
+  if (migrationStmts.length) {
+    await rawExecStatements(migrationStmts);
   }
 }
 
@@ -440,6 +490,7 @@ module.exports = {
   isTurso: IS_TURSO,
   mode: IS_TURSO ? 'turso' : 'sqlite',
   ensureSchema,
+  getInitialCategoriesCount: () => initialCategoriesCount,
   ensureDefaultAdminUser,
   queryAll,
   queryOne,

@@ -981,12 +981,26 @@ function wireMegaMenuInteractions(dropdownEl, categoriesList) {
 
 let cachedSearchCatalogue = null;
 
+window.fetchKtechCategoriesData = function () {
+  if (!window.__ktechCategoriesFetchPromise) {
+    window.__ktechCategoriesFetchPromise = fetch('/api/categories')
+      .then(r => r.json())
+      .catch(err => {
+        window.__ktechCategoriesFetchPromise = null;
+        throw err;
+      });
+  }
+  return window.__ktechCategoriesFetchPromise;
+};
+
 async function fetchSearchCatalogue() {
   if (cachedSearchCatalogue) return cachedSearchCatalogue;
   try {
-    const [pRes, cRes] = await Promise.all([fetch('/api/products'), fetch('/api/categories')]);
+    const [pRes, cData] = await Promise.all([
+      fetch('/api/products'),
+      window.fetchKtechCategoriesData()
+    ]);
     const pData = await pRes.json();
-    const cData = await cRes.json();
     cachedSearchCatalogue = {
       products: (pData.success && Array.isArray(pData.products)) ? pData.products : [],
       categories: (cData.success && Array.isArray(cData.categories)) ? cData.categories : []
@@ -1180,9 +1194,8 @@ function enhanceHeader() {
 renderCards('home-categories', defaultCategories);
 renderCards('product-category-grid', defaultCategories);
 
-// Try loading live categories from SQLite /api/categories
-fetch('/api/categories')
-  .then(res => res.json())
+// Try loading live categories from Turso / SQLite /api/categories (deduplicated per page load)
+(window.fetchKtechCategoriesData ? window.fetchKtechCategoriesData() : fetch('/api/categories').then(res => res.json()))
   .then(data => {
     if (data.success && data.categories?.length > 0) {
       const liveItems = data.categories.map(c => [c.name, c.image, c.slug]);

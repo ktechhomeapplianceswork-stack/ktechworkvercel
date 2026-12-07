@@ -124,8 +124,13 @@ async function ensureReady() {
   if (!initPromise) {
     initPromise = (async () => {
       await db.ensureSchema();
-      const catRow = await db.queryOne('SELECT COUNT(*) as count FROM categories');
-      if (!catRow || Number(catRow.count) === 0) {
+      const initCount = typeof db.getInitialCategoriesCount === 'function' ? db.getInitialCategoriesCount() : null;
+      if (initCount === null) {
+        const catRow = await db.queryOne('SELECT COUNT(*) as count FROM categories');
+        if (!catRow || Number(catRow.count) === 0) {
+          await seedDatabase();
+        }
+      } else if (initCount === 0) {
         await seedDatabase();
       }
     })().catch(err => {
@@ -1400,18 +1405,24 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/api/categories/') && req.method === 'GET') {
       const catSlug = pathname.replace('/api/categories/', '').split('/').filter(Boolean)[0] || '';
       try {
-        const category = await db.queryOne('SELECT * FROM categories WHERE slug = ? OR id = ?', [catSlug, catSlug]);
+        const [catRes, prodsRes] = await db.execBatch([
+          { sql: 'SELECT * FROM categories WHERE slug = ? OR id = ?', params: [catSlug, catSlug], expectRows: true },
+          {
+            sql: `
+              SELECT p.*, c.name as category_name, c.slug as category_slug
+              FROM products p
+              JOIN categories c ON p.category_id = c.id
+              WHERE (c.slug = ? OR c.id = ?) AND p.status = 'published'
+              ORDER BY p.featured DESC, p.created_at DESC
+            `,
+            params: [catSlug, catSlug],
+            expectRows: true
+          }
+        ]);
+        const category = catRes?.rows?.[0];
         if (!category) return sendJson(res, 404, { success: false, error: 'Category not found' });
 
-        const rows = await db.queryAll(`
-          SELECT p.*, c.name as category_name, c.slug as category_slug
-          FROM products p
-          LEFT JOIN categories c ON p.category_id = c.id
-          WHERE p.category_id = ? AND p.status = 'published'
-          ORDER BY p.featured DESC, p.created_at DESC
-        `, [category.id]);
-
-        return sendJson(res, 200, { success: true, category, products: rows.map(stripPublicSkuFields) });
+        return sendJson(res, 200, { success: true, category, products: (prodsRes?.rows || []).map(stripPublicSkuFields) });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
       }
@@ -1452,30 +1463,41 @@ const server = http.createServer(async (req, res) => {
       const slug = rest.length >= 2 ? rest[1] : (rest[0] || '');
       const catFilter = rest.length >= 2 ? rest[0] : null;
       try {
-        const product = catFilter
-          ? await db.queryOne(`
-              SELECT p.*, c.name as category_name, c.slug as category_slug
-              FROM products p LEFT JOIN categories c ON p.category_id = c.id
-              WHERE (p.slug = ? OR p.id = ?) AND (c.slug = ? OR c.id = ?)
-            `, [slug, slug, catFilter, catFilter])
-          : await db.queryOne(`
-              SELECT p.*, c.name as category_name, c.slug as category_slug
-              FROM products p LEFT JOIN categories c ON p.category_id = c.id
-              WHERE p.slug = ? OR p.id = ?
-            `, [slug, slug]);
+        const productSql = catFilter
+          ? `SELECT p.*, c.name as category_name, c.slug as category_slug
+             FROM products p LEFT JOIN categories c ON p.category_id = c.id
+             WHERE (p.slug = ? OR p.id = ?) AND (c.slug = ? OR c.id = ?)`
+          : `SELECT p.*, c.name as category_name, c.slug as category_slug
+             FROM products p LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.slug = ? OR p.id = ?`;
+        const productParams = catFilter ? [slug, slug, catFilter, catFilter] : [slug, slug];
+
+        const relatedSql = catFilter
+          ? `SELECT p.id, p.name, p.slug, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
+                    c.name as category_name, c.slug as category_slug
+             FROM products p
+             JOIN categories c ON p.category_id = c.id
+             WHERE (c.slug = ? OR c.id = ?) AND p.slug != ? AND p.id != ? AND p.status = 'published'
+             LIMIT 4`
+          : `SELECT p.id, p.name, p.slug, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
+                    c.name as category_name, c.slug as category_slug
+             FROM products p
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.category_id = (SELECT category_id FROM products WHERE slug = ? OR id = ? LIMIT 1)
+               AND p.slug != ? AND p.id != ? AND p.status = 'published'
+             LIMIT 4`;
+        const relatedParams = catFilter ? [catFilter, catFilter, slug, slug] : [slug, slug, slug, slug];
+
+        const [prodRes, relRes] = await db.execBatch([
+          { sql: productSql, params: productParams, expectRows: true },
+          { sql: relatedSql, params: relatedParams, expectRows: true }
+        ]);
+        const product = prodRes?.rows?.[0];
 
         if (!product) {
           return sendJson(res, 404, { success: false, error: 'Product not found' });
         }
-
-        const relatedRows = await db.queryAll(`
-          SELECT p.id, p.name, p.slug, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
-                 c.name as category_name, c.slug as category_slug
-          FROM products p
-          LEFT JOIN categories c ON p.category_id = c.id
-          WHERE p.category_id = ? AND p.id != ? AND p.status = 'published'
-          LIMIT 4
-        `, [product.category_id, product.id]);
+        const relatedRows = relRes?.rows || [];
 
         const cleanProduct = stripPublicSkuFields({
           ...product,

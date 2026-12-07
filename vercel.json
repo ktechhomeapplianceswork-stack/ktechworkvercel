@@ -1,5 +1,6 @@
 {
   "cleanUrls": true,
+  "regions": ["bom1"],
   "functions": {
     "api/index.js": {
       "includeFiles": "{*.html,styles.css,script.js,image-helper.js,db.js,seed.js,server.js,favicon.ico,Images/**,data/**}"
