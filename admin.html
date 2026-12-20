@@ -558,6 +558,7 @@
       <!-- Tabs -->
       <div class="admin-tabs">
         <button class="admin-tab active" data-tab="products" onclick="switchTab('products', this)">Products &amp; Images (<span id="tab-count-prod">0</span>)</button>
+        <button class="admin-tab" data-tab="blogs" onclick="switchTab('blogs', this)">Blogs &amp; Banners (<span id="tab-count-blog">0</span>)</button>
         <button class="admin-tab" data-tab="seo" onclick="switchTab('seo', this)">SEO Optimizer Suite</button>
         <button class="admin-tab" data-tab="enquiries" onclick="switchTab('enquiries', this)">Customer Enquiries (<span id="tab-count-enq">0</span>)</button>
         <button class="admin-tab" data-tab="quotes" onclick="switchTab('quotes', this)">Quotation Requests (<span id="tab-count-quo">0</span>)</button>
@@ -681,6 +682,37 @@
             </thead>
             <tbody id="audit-tbody">
               <tr><td colspan="7" style="text-align:center; padding:30px;">Loading security audit logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. BLOGS & BANNER MANAGER VIEW -->
+      <section id="view-blogs" style="display:none;">
+        <div class="panel-toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="admin-blog-search" placeholder="Search blog titles or categories..." oninput="renderBlogsTable()">
+            <select id="admin-blog-cat-filter" onchange="renderBlogsTable()">
+              <option value="">All 6 Blog Categories</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="openAddBlogModal()">+ Add New Blog</button>
+        </div>
+
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Banner Image</th>
+                <th>Blog Title &amp; Slug URL</th>
+                <th>Blog Category</th>
+                <th>Author &amp; Read Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="blogs-tbody">
+              <tr><td colspan="6" style="text-align:center; padding:32px; color:#666;">Loading blogs from database...</td></tr>
             </tbody>
           </table>
         </div>
@@ -924,6 +956,151 @@
     </div>
   </div>
 
+  <!-- ADD / EDIT BLOG MODAL -->
+  <div id="blog-modal" class="admin-modal-backdrop" onclick="if(event.target===this) closeBlogModal()">
+    <div class="admin-modal">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;">
+        <div>
+          <span class="eyebrow" id="blog-modal-eyebrow">BLOG ARTICLE &amp; BANNER MANAGER</span>
+          <h2 id="blog-modal-heading" style="margin:6px 0 0; font-size:24px;">Add New Blog Article</h2>
+        </div>
+        <button type="button" class="modal-close-btn" style="position:static;" onclick="closeBlogModal()">✕</button>
+      </div>
+
+      <form id="blog-form">
+        <input type="hidden" id="bf-id">
+
+        <!-- Section 1: Article Details & Category -->
+        <div class="modal-section-card">
+          <div class="modal-section-title">
+            <span>1. Blog Identity &amp; Category (Final Ordered List)</span>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="bf-title">Blog Title *</label>
+              <input id="bf-title" type="text" required placeholder="e.g. Top Corporate Gift Ideas for Employees &amp; Clients" oninput="onBlogTitleInput()">
+            </div>
+            <div class="field-group">
+              <label for="bf-category">Blog Category * (Ordered 1–6)</label>
+              <select id="bf-category" required>
+                <option value="">-- Select Blog Category --</option>
+                <option value="Corporate Gifting">1. Corporate Gifting</option>
+                <option value="Wedding Gifts">2. Wedding Gifts</option>
+                <option value="Festive Gifting">3. Festive Gifting</option>
+                <option value="Bulk &amp; Wholesale">4. Bulk &amp; Wholesale</option>
+                <option value="Kitchen &amp; Appliances">5. Kitchen &amp; Appliances</option>
+                <option value="Guides &amp; Tips">6. Guides &amp; Tips</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="bf-slug">Blog URL Slug (/blogs/...)</label>
+              <input id="bf-slug" type="text" placeholder="top-corporate-gift-ideas">
+            </div>
+            <div class="field-group">
+              <label for="bf-status">Publish Status</label>
+              <select id="bf-status">
+                <option value="published">Published (Live on Website)</option>
+                <option value="draft">Draft (Hidden from Public)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="bf-author">Author Name</label>
+              <input id="bf-author" type="text" placeholder="KTECH Editorial Team">
+            </div>
+            <div class="field-group">
+              <label for="bf-read-time">Read Time &amp; Featured Flag</label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <input id="bf-read-time" type="text" placeholder="5 min read">
+                <select id="bf-featured" aria-label="Featured Article">
+                  <option value="0">Standard Listing</option>
+                  <option value="1">★ Featured Article</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Blog Banner Image & Card Cover Image -->
+        <div class="modal-section-card">
+          <div class="modal-section-title">
+            <span>2. Blog Banner Image &amp; Card Thumbnail</span>
+            <span style="font-size:11px; color:var(--color-muted); text-transform:none;">Wide Banner shown in article hero &amp; top header</span>
+          </div>
+
+          <div class="img-upload-box" style="margin-bottom:14px;">
+            <img id="bf-banner-preview" src="/Images/Home/blog-corporate-gifting.jpg" alt="Banner Preview" style="width:168px; height:84px; object-fit:cover; border-radius:10px; border:1px solid #c9e5e8; background:#fff; flex-shrink:0;">
+            <div style="flex:1; min-width:220px;">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Upload Blog Banner Image * (Wide Landscape PNG / JPG / WEBP)</label>
+              <input id="bf-banner-file" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleBlogBannerSelect(this)">
+              <div class="path-preview" id="bf-banner-path-note">Banner Image displays across the individual article header hero.</div>
+            </div>
+          </div>
+
+          <div class="img-upload-box">
+            <img id="bf-cover-preview" src="/Images/Home/blog-corporate-gifting.jpg" alt="Card Thumbnail Preview" class="img-preview-thumb">
+            <div style="flex:1; min-width:220px;">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Optional Card Thumbnail Override (Defaults to Banner Image)</label>
+              <input id="bf-cover-file" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleBlogCoverSelect(this)">
+              <small style="display:block; margin-top:4px; color:var(--color-muted);">Leave blank to automatically use your Banner Image on listing cards.</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Summary, Content & FAQs -->
+        <div class="modal-section-card">
+          <div class="modal-section-title"><span>3. Excerpt, Full Article Body &amp; FAQs</span></div>
+
+          <div class="field-group">
+            <label for="bf-excerpt">Short Excerpt *</label>
+            <textarea id="bf-excerpt" style="min-height:66px;" placeholder="Concise 1–2 sentence summary shown on blog cards and article intro..."></textarea>
+          </div>
+
+          <div class="field-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+              <label for="bf-content" style="margin:0;">Full Article Body (Supports Headings &lt;h2&gt;/&lt;h3&gt; for auto Table of Contents)</label>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button type="button" class="btn-xs" onclick="insertBlogSnippet('h2')">+ Heading</button>
+                <button type="button" class="btn-xs" onclick="insertBlogSnippet('ul')">+ Bullets</button>
+                <button type="button" class="btn-xs" onclick="insertBlogSnippet('table')">+ Table</button>
+              </div>
+            </div>
+            <textarea id="bf-content" style="min-height:175px; font-family:monospace; font-size:12.5px;" placeholder="<h2>Introduction</h2>&#10;<p>Write your article paragraphs here...</p>"></textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="bf-faqs">Article FAQs (Optional, one per line: Question | Answer)</label>
+            <textarea id="bf-faqs" style="min-height:76px;" placeholder="What is the minimum order quantity? | Standard bulk orders start at 25 units."></textarea>
+          </div>
+
+          <div class="modal-grid-2">
+            <div class="field-group">
+              <label for="bf-seo-title">Custom SEO Title (Optional)</label>
+              <input id="bf-seo-title" type="text" maxlength="160" placeholder="Defaults to Blog Title | KTECH">
+            </div>
+            <div class="field-group">
+              <label for="bf-seo-desc">Custom SEO Meta Description (Optional)</label>
+              <input id="bf-seo-desc" type="text" maxlength="320" placeholder="Defaults to Excerpt">
+            </div>
+          </div>
+        </div>
+
+        <div id="blog-form-status" class="form-status"></div>
+
+        <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:14px;">
+          <button type="button" class="btn btn-outline" onclick="closeBlogModal()">Cancel</button>
+          <button type="submit" id="bf-submit-btn" class="btn btn-primary">Save Blog Article ↗</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-bar" class="toast-bar"></div>
 
   <script>
@@ -932,6 +1109,18 @@
     // ==========================================
     let allCategories = [];
     let allProducts = [];
+    let allBlogs = [];
+    let blogCategoriesOrder = [
+      'Corporate Gifting',
+      'Wedding Gifts',
+      'Festive Gifting',
+      'Bulk & Wholesale',
+      'Kitchen & Appliances',
+      'Guides & Tips'
+    ];
+    let pendingBlogBannerBase64 = null;
+    let pendingBlogCoverBase64 = null;
+    let pendingBlogTasks = [];
     let allSeoPages = [];
     let allSeoCategories = [];
 
@@ -1188,7 +1377,7 @@
     function switchTab(tab, btnEl) {
       document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-      ['products', 'seo', 'enquiries', 'quotes', 'audit'].forEach(t => {
+      ['products', 'blogs', 'seo', 'enquiries', 'quotes', 'audit'].forEach(t => {
         const el = document.getElementById('view-' + t);
         if (el) el.style.display = t === tab ? 'block' : 'none';
       });
@@ -1338,6 +1527,7 @@
         loadSystemStatus(),
         loadCategories(),
         loadAdminProducts(),
+        loadAdminBlogs(),
         loadAdminSeo(),
         loadEnquiries(),
         loadQuotes(),
@@ -2151,6 +2341,317 @@
               </tr>
             `;
           }).join('');
+      }
+    }
+
+    // ==========================================
+    // BLOG ARTICLES & BANNER IMAGE MANAGER
+    // ==========================================
+    async function loadAdminBlogs() {
+      const res = await fetch('/api/admin/blogs');
+      if (!res.ok) return;
+      const data = await parseApiResponse(res);
+      if (!data.success) return;
+
+      allBlogs = data.blogs || [];
+      if (Array.isArray(data.categories) && data.categories.length) {
+        blogCategoriesOrder = data.categories.map(c => c.name);
+      }
+
+      document.getElementById('tab-count-blog').textContent = allBlogs.length;
+
+      const filterSel = document.getElementById('admin-blog-cat-filter');
+      if (filterSel) {
+        const prev = filterSel.value;
+        filterSel.innerHTML = '<option value="">All 6 Blog Categories</option>' +
+          blogCategoriesOrder.map((c, idx) => `<option value="${esc(c)}">${idx + 1}. ${esc(c)}</option>`).join('');
+        filterSel.value = prev;
+      }
+
+      const modalCatSel = document.getElementById('bf-category');
+      if (modalCatSel) {
+        modalCatSel.innerHTML = '<option value="">-- Select Blog Category --</option>' +
+          blogCategoriesOrder.map((c, idx) => `<option value="${esc(c)}">${idx + 1}. ${esc(c)}</option>`).join('');
+      }
+
+      renderBlogsTable();
+    }
+
+    function renderBlogsTable() {
+      const search = (document.getElementById('admin-blog-search')?.value || '').toLowerCase().trim();
+      const catFilter = document.getElementById('admin-blog-cat-filter')?.value || '';
+      const filtered = allBlogs.filter(b => {
+        const mSearch = !search ||
+          (b.title || '').toLowerCase().includes(search) ||
+          (b.category || '').toLowerCase().includes(search);
+        const mCat = !catFilter || (b.category || '').toLowerCase() === catFilter.toLowerCase();
+        return mSearch && mCat;
+      });
+
+      const tbody = document.getElementById('blogs-tbody');
+      if (!tbody) return;
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:32px; color:#666;">No matching blog articles found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => {
+        const bannerUrl = encodeWebPath(b.banner_image || b.image || '/Images/Home/blog-pressure-cooker.jpg');
+        const statusBadge = b.status === 'published'
+          ? '<span class="badge badge-new">Published</span>'
+          : '<span class="badge badge-quote">Draft</span>';
+        const featBadge = b.featured ? '<span class="badge badge-seo-good" style="margin-left:4px;">★ Featured</span>' : '';
+        const viewUrl = `/blogs/${encodeURIComponent(b.slug || b.id)}`;
+        return `
+          <tr>
+            <td>
+              <img src="${bannerUrl}" alt="${esc(b.title)}" style="width:92px; height:52px; object-fit:cover; border-radius:8px; border:1px solid #c9e5e8; background:#fff;">
+            </td>
+            <td style="max-width:300px;">
+              <strong style="display:block; color:var(--color-heading); font-size:13.5px;">${esc(b.title)}</strong>
+              <code style="font-size:11px; color:#2c666b; display:block; margin-top:2px; word-break:break-all;">/blogs/${esc(b.slug)}</code>
+            </td>
+            <td><span class="badge badge-new">${esc(b.category)}</span>${featBadge}</td>
+            <td style="font-size:12.5px; color:#445;">
+              <strong style="display:block;">${esc(b.author || 'KTECH Editorial Team')}</strong>
+              <span style="color:#667;">${esc(b.read_time || '4 min read')}</span>
+            </td>
+            <td>${statusBadge}</td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-xs" onclick="openEditBlogModal('${esc(b.id)}')">✎ Edit</button>
+                <a href="${viewUrl}" target="_blank" class="btn-xs">View ↗</a>
+                <button type="button" class="btn-xs danger" onclick="deleteBlog('${esc(b.id)}')">🗑 Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function onBlogTitleInput() {
+      const id = document.getElementById('bf-id').value;
+      const title = document.getElementById('bf-title').value;
+      if (!id) {
+        document.getElementById('bf-slug').value = slugifyText(title);
+      }
+    }
+
+    function insertBlogSnippet(kind) {
+      const ta = document.getElementById('bf-content');
+      if (!ta) return;
+      const snippets = {
+        h2: '\n<h2>New Section Heading</h2>\n<p>Write detailed insights here...</p>\n',
+        ul: '\n<ul>\n  <li><strong>Point 1:</strong> Key benefit details</li>\n  <li><strong>Point 2:</strong> Comparison note</li>\n</ul>\n',
+        table: '\n<table>\n  <thead>\n    <tr><th>Category</th><th>Suitable For</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Insulated Hot Boxes</td><td>Team appreciation</td></tr>\n    <tr><td>Combo Sets</td><td>Festive &amp; client gifts</td></tr>\n  </tbody>\n</table>\n'
+      };
+      ta.value = (ta.value || '') + (snippets[kind] || '');
+      ta.focus();
+    }
+
+    function handleBlogBannerSelect(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const task = (async () => {
+        const opt = await optimizeImageFile(file, { maxDim: 1600, targetBytes: 700 * 1024 });
+        pendingBlogBannerBase64 = opt.dataUrl;
+        document.getElementById('bf-banner-preview').src = pendingBlogBannerBase64;
+        if (!pendingBlogCoverBase64 && !document.getElementById('bf-id').value) {
+          document.getElementById('bf-cover-preview').src = pendingBlogBannerBase64;
+        }
+        document.getElementById('bf-banner-path-note').textContent = 'Banner ready to upload to /Images/Blogs/';
+      })().catch(err => showToast(err.message || 'Could not process banner image', true));
+      pendingBlogTasks.push(task);
+    }
+
+    function handleBlogCoverSelect(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const task = (async () => {
+        const opt = await optimizeImageFile(file, { maxDim: 1200, targetBytes: 500 * 1024 });
+        pendingBlogCoverBase64 = opt.dataUrl;
+        document.getElementById('bf-cover-preview').src = pendingBlogCoverBase64;
+      })().catch(err => showToast(err.message || 'Could not process card thumbnail', true));
+      pendingBlogTasks.push(task);
+    }
+
+    function openAddBlogModal() {
+      document.getElementById('blog-form').reset();
+      document.getElementById('bf-id').value = '';
+      document.getElementById('bf-author').value = 'KTECH Editorial Team';
+      document.getElementById('bf-read-time').value = '5 min read';
+      document.getElementById('bf-status').value = 'published';
+      document.getElementById('bf-featured').value = '0';
+      document.getElementById('blog-modal-eyebrow').textContent = 'PUBLISH NEW ARTICLE';
+      document.getElementById('blog-modal-heading').textContent = 'Add New Blog Article';
+      document.getElementById('bf-banner-preview').src = '/Images/Home/blog-corporate-gifting.jpg';
+      document.getElementById('bf-cover-preview').src = '/Images/Home/blog-corporate-gifting.jpg';
+      document.getElementById('bf-banner-path-note').textContent = 'Banner Image displays across the individual article header hero.';
+      pendingBlogBannerBase64 = null;
+      pendingBlogCoverBase64 = null;
+      pendingBlogTasks = [];
+      document.getElementById('blog-form-status').className = 'form-status';
+      document.getElementById('blog-modal').classList.add('open');
+    }
+
+    function openEditBlogModal(id) {
+      const b = allBlogs.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('blog-form').reset();
+      document.getElementById('bf-id').value = b.id;
+      document.getElementById('blog-modal-eyebrow').textContent = 'EDIT BLOG ARTICLE & BANNER';
+      document.getElementById('blog-modal-heading').textContent = 'Edit: ' + b.title;
+      document.getElementById('bf-title').value = b.title || '';
+      document.getElementById('bf-category').value = b.category || '';
+      document.getElementById('bf-slug').value = b.slug || '';
+      document.getElementById('bf-status').value = b.status || 'published';
+      document.getElementById('bf-author').value = b.author || 'KTECH Editorial Team';
+      document.getElementById('bf-read-time').value = b.read_time || '4 min read';
+      document.getElementById('bf-featured').value = String(b.featured ? 1 : 0);
+      document.getElementById('bf-excerpt').value = b.excerpt || '';
+      document.getElementById('bf-content').value = b.content || '';
+      document.getElementById('bf-seo-title').value = b.seo_title || '';
+      document.getElementById('bf-seo-desc').value = b.seo_description || '';
+
+      let faqLines = '';
+      try {
+        const parsedFaqs = typeof b.faqs === 'string' ? JSON.parse(b.faqs || '[]') : (b.faqs || []);
+        if (Array.isArray(parsedFaqs)) {
+          faqLines = parsedFaqs.map(f => `${f.q || ''} | ${f.a || ''}`).filter(s => s.trim() !== '|').join('\n');
+        }
+      } catch (_) {}
+      document.getElementById('bf-faqs').value = faqLines;
+
+      const bannerUrl = encodeWebPath(b.banner_image || b.image || '/Images/Home/blog-corporate-gifting.jpg');
+      const coverUrl = encodeWebPath(b.image || b.banner_image || '/Images/Home/blog-corporate-gifting.jpg');
+      document.getElementById('bf-banner-preview').src = bannerUrl;
+      document.getElementById('bf-cover-preview').src = coverUrl;
+      document.getElementById('bf-banner-path-note').textContent = b.banner_image || b.image || '';
+
+      pendingBlogBannerBase64 = null;
+      pendingBlogCoverBase64 = null;
+      pendingBlogTasks = [];
+      document.getElementById('blog-form-status').className = 'form-status';
+      document.getElementById('blog-modal').classList.add('open');
+    }
+
+    function closeBlogModal() {
+      document.getElementById('blog-modal').classList.remove('open');
+    }
+
+    document.getElementById('blog-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('bf-id').value.trim();
+      const statusBox = document.getElementById('blog-form-status');
+      const submitBtn = document.getElementById('bf-submit-btn');
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Preparing Images...';
+      statusBox.className = 'form-status show loading';
+      statusBox.textContent = 'Processing blog banner and saving article...';
+
+      try {
+        if (pendingBlogTasks.length) {
+          await Promise.allSettled(pendingBlogTasks);
+          pendingBlogTasks = [];
+        }
+
+        const title = document.getElementById('bf-title').value.trim();
+        const category = document.getElementById('bf-category').value.trim();
+        if (!title) throw new Error('Blog Title is required.');
+        if (!category) throw new Error('Please choose a Blog Category.');
+
+        const faqsArr = document.getElementById('bf-faqs').value
+          .split('\n')
+          .map(line => {
+            const idx = line.indexOf('|');
+            if (idx <= 0) return null;
+            const q = line.slice(0, idx).trim();
+            const a = line.slice(idx + 1).trim();
+            return q && a ? { q, a } : null;
+          })
+          .filter(Boolean);
+
+        const payload = {
+          title,
+          category,
+          slug: document.getElementById('bf-slug').value.trim(),
+          status: document.getElementById('bf-status').value,
+          featured: Number(document.getElementById('bf-featured').value),
+          author: document.getElementById('bf-author').value.trim() || 'KTECH Editorial Team',
+          read_time: document.getElementById('bf-read-time').value.trim() || '4 min read',
+          excerpt: document.getElementById('bf-excerpt').value.trim(),
+          content: document.getElementById('bf-content').value.trim(),
+          faqs: faqsArr,
+          seo_title: document.getElementById('bf-seo-title').value.trim(),
+          seo_description: document.getElementById('bf-seo-desc').value.trim()
+        };
+
+        if (pendingBlogBannerBase64) {
+          submitBtn.textContent = 'Uploading Banner Image...';
+          const resUp = await fetch('/api/admin/upload-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageData: pendingBlogBannerBase64, kind: 'blog', variant: 'banner', blogTitle: title })
+          });
+          const upData = await parseApiResponse(resUp);
+          if (!resUp.ok || !upData.success || !upData.webPath) throw new Error(upData.error || 'Banner image upload failed');
+          payload.banner_image = upData.webPath;
+        }
+
+        if (pendingBlogCoverBase64) {
+          submitBtn.textContent = 'Uploading Card Image...';
+          const resCov = await fetch('/api/admin/upload-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageData: pendingBlogCoverBase64, kind: 'blog', variant: 'cover', blogTitle: title })
+          });
+          const covData = await parseApiResponse(resCov);
+          if (!resCov.ok || !covData.success || !covData.webPath) throw new Error(covData.error || 'Cover image upload failed');
+          payload.image = covData.webPath;
+        }
+
+        submitBtn.textContent = 'Saving Article...';
+        const endpoint = id ? `/api/admin/blogs/${encodeURIComponent(id)}` : '/api/admin/blogs';
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await parseApiResponse(res);
+        if (res.ok && data.success) {
+          closeBlogModal();
+          showToast(data.message || 'Blog article saved!');
+          await loadAdminBlogs();
+        } else {
+          statusBox.className = 'form-status show error';
+          statusBox.textContent = data.error || 'Could not save blog article.';
+        }
+      } catch (err) {
+        statusBox.className = 'form-status show error';
+        statusBox.textContent = 'Error saving blog: ' + err.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Save Blog Article ↗';
+      }
+    });
+
+    async function deleteBlog(id) {
+      const b = allBlogs.find(x => x.id === id);
+      if (!b) return;
+      if (!confirm(`Delete "${b.title}" permanently? This cannot be undone.`)) return;
+      try {
+        const res = await fetch(`/api/admin/blogs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const data = await parseApiResponse(res);
+        if (res.ok && data.success) {
+          showToast(data.message || 'Blog deleted.');
+          await loadAdminBlogs();
+        } else {
+          showToast(data.error || 'Could not delete blog.', true);
+        }
+      } catch (err) {
+        showToast('Delete error: ' + err.message, true);
       }
     }
 

@@ -179,7 +179,7 @@ async function execBatch(statements) {
 // ==========================================
 let schemaPromise = null;
 let initialCategoriesCount = null;
-const SCHEMA_VERSION = '2026-12-20-v4';
+const SCHEMA_VERSION = '2026-12-20-v5';
 
 async function rawQueryAll(sql, params = []) {
   if (IS_TURSO) {
@@ -309,11 +309,17 @@ async function initSchemaInternal() {
       excerpt TEXT,
       content TEXT,
       image TEXT,
+      banner_image TEXT,
       author TEXT DEFAULT 'KTECH Editorial Team',
       read_time TEXT DEFAULT '4 min read',
+      featured INTEGER DEFAULT 0,
+      faqs TEXT,
+      seo_title TEXT,
+      seo_description TEXT,
       status TEXT DEFAULT 'published',
       published_at TEXT DEFAULT (datetime('now')),
-      created_at TEXT DEFAULT (datetime('now'))
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
     )`,
     `CREATE TABLE IF NOT EXISTS enquiries (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -418,7 +424,8 @@ async function initSchemaInternal() {
     'PRAGMA table_info(products)',
     'PRAGMA table_info(enquiries)',
     'PRAGMA table_info(quotes)',
-    'PRAGMA table_info(users)'
+    'PRAGMA table_info(users)',
+    'PRAGMA table_info(blogs)'
   ]);
 
   const colsOf = idx => new Set((pragmaResults[idx]?.rows || []).map(c => c.name));
@@ -427,6 +434,7 @@ async function initSchemaInternal() {
   const enqCols = colsOf(2);
   const quoteCols = colsOf(3);
   const userCols = colsOf(4);
+  const blogCols = colsOf(5);
 
   const migrationStmts = [];
   const addMissingCol = (table, existingSet, col, def) => {
@@ -466,6 +474,83 @@ async function initSchemaInternal() {
   addMissingCol('users', userCols, 'password_changed_at', 'TEXT');
   addMissingCol('users', userCols, 'failed_login_attempts', 'INTEGER DEFAULT 0');
   addMissingCol('users', userCols, 'locked_until', 'TEXT');
+
+  addMissingCol('blogs', blogCols, 'banner_image', 'TEXT');
+  addMissingCol('blogs', blogCols, 'featured', 'INTEGER DEFAULT 0');
+  addMissingCol('blogs', blogCols, 'faqs', 'TEXT');
+  addMissingCol('blogs', blogCols, 'seo_title', 'TEXT');
+  addMissingCol('blogs', blogCols, 'seo_description', 'TEXT');
+  addMissingCol('blogs', blogCols, 'updated_at', 'TEXT');
+
+  // Normalize legacy blog categories & ensure banner_image defaults safely
+  migrationStmts.push(`UPDATE blogs SET category = 'Corporate Gifting', featured = 1 WHERE UPPER(category) = 'GIFTING IDEAS'`);
+  migrationStmts.push(`UPDATE blogs SET category = 'Guides & Tips', featured = 1 WHERE UPPER(category) = 'BUYING GUIDE'`);
+  migrationStmts.push(`UPDATE blogs SET category = 'Kitchen & Appliances', featured = 1 WHERE UPPER(category) = 'PRODUCT GUIDE'`);
+  migrationStmts.push(`UPDATE blogs SET banner_image = image WHERE (banner_image IS NULL OR banner_image = '') AND image IS NOT NULL`);
+
+  // Seed baseline articles across all 6 ordered categories if absent (never overwriting user edits)
+  const initialExpandedBlogs = [
+    {
+      id: 'blog-04',
+      title: 'Thoughtful Wedding Return Gift Ideas Guests Will Use Every Day',
+      slug: 'thoughtful-wedding-return-gift-ideas-guests-use-every-day',
+      category: 'Wedding Gifts',
+      excerpt: 'Explore durable mirror-polish stainless steel dinnerware, hotpot casseroles, and boxed kitchen combos guests genuinely cherish.',
+      content: `<p>Modern families increasingly prefer high-utility stainless steel cookware, casserole sets, and mirror-finish thali packs over disposable wedding return favors.</p><h2>Why Kitchen Return Gifts Outlast Traditional Favors</h2><p>Durable SS 304 serving bowls, insulated hot boxes, and royal dinner sets become part of daily family meals for decades.</p><h3>Popular Budget Tiers for Reception &amp; Muhurtham</h3><ul><li><strong>Under ₹1,000:</strong> Compact stainless steel lunch carriers and thermal flasks.</li><li><strong>₹1,500 – ₹3,000:</strong> Insulated casserole hotpot sets and 5-piece combo presentation boxes.</li><li><strong>Executive Trousseau (₹3,000+):</strong> 32-piece royal stainless steel dinner sets.</li></ul><h2>Bulk Ordering &amp; Custom Wedding Sleeves</h2><p>KTECH provides festive protective sleeves, personalized event greeting cards, and batch delivery ahead of your ceremony.</p>`,
+      image: '/Images/Home/solution-combo-gift-set.jpg',
+      banner_image: '/Images/Dinner Sets/KTECH 32-Piece Stainless Steel Royal Family Dinner Set/KTECH_32_Piece_Stainless_Steel_Royal_Family_Dinner_Set.jpg',
+      author: 'KTECH Editorial Team',
+      read_time: '5 min read',
+      featured: 1,
+      faqs: JSON.stringify([
+        { q: 'What is the minimum order quantity for wedding return gifts?', a: 'MOQs start at 25 units or 15 boxed combo sets with tiered bulk pricing.' },
+        { q: 'Can KTECH include custom wedding greeting inserts?', a: 'Yes, custom printed ribbon cards and gift box sleeves are available on 50+ pack orders.' }
+      ])
+    },
+    {
+      id: 'blog-05',
+      title: 'Practical Festive Gifts for Diwali, Pongal & Corporate Celebrations',
+      slug: 'practical-festive-gifts-for-diwali-pongal-and-celebrations',
+      category: 'Festive Gifting',
+      excerpt: 'Discover high-utility pressure cookers, induction cooktops, and combo kitchen gift packs designed to delight employees and families.',
+      content: `<p>Festive bonuses and client hampers create lasting goodwill when they bring warmth and practicality directly into employees' kitchens.</p><h2>Top Festive Gifting Picks for 2026</h2><p>From sleek 750W copper-motor mixer grinders to compact induction + kettle combos, everyday appliances deliver unbeatable utility.</p><table><thead><tr><th>Gift Category</th><th>Ideal Occasion</th><th>Recommended Budget</th></tr></thead><tbody><tr><td>Vacuum Thermal Flasks</td><td>Team &amp; Field Staff Rewards</td><td>₹750 – ₹1,000</td></tr><tr><td>Insulated Hot Boxes</td><td>Diwali &amp; Pongal Family Sets</td><td>₹1,200 – ₹1,800</td></tr><tr><td>Executive Combo Boxes</td><td>Management &amp; Dealer Partners</td><td>₹2,200 – ₹4,200</td></tr></tbody></table><h2>Peak Season Planning Timeline</h2><p>Reserve stock 3–5 weeks ahead of Diwali or Pongal for custom laser branding and pan-India courier scheduling.</p>`,
+      image: '/Images/Home/solution-festival-gifting.jpg',
+      banner_image: '/Images/Festival Gift Packs/KTECH Festive Celebration Kitchen Gift Set with Mixer & Pan/KTECH_Festive_Celebration_Kitchen_Gift_Set_with_Mixer_Pan.jpg',
+      author: 'KTECH Corporate Gifting Division',
+      read_time: '5 min read',
+      featured: 0,
+      faqs: JSON.stringify([
+        { q: 'Do you support direct courier delivery to employee homes?', a: 'Yes, KTECH supports both centralized office pallets and multi-address doorstep fulfillment across India.' }
+      ])
+    },
+    {
+      id: 'blog-06',
+      title: 'Choosing the Right Factory-Direct Wholesale Kitchen Partner',
+      slug: 'choosing-the-right-factory-direct-wholesale-kitchen-partner',
+      category: 'Bulk & Wholesale',
+      excerpt: 'What retail buyers, supermarket chains, and institutional procurement heads should evaluate before locking in bulk cookware contracts.',
+      content: `<p>Reliable wholesale supply hinges on metallurgical consistency, GST documentation accuracy, protective master carton packaging, and responsive replenishment lead times.</p><h2>Why Factory-Direct Beats Multi-Tier Distributors</h2><p>Direct sourcing from our Coimbatore manufacturing and dispatch hub preserves up to 28% retail margin while guaranteeing genuine replacement warranties.</p><h3>Procurement Checklist for Retail &amp; B2B Buyers</h3><ul><li><strong>HSN &amp; GST ITC Compliance:</strong> Verified B2B tax invoices for clean input credit claims.</li><li><strong>Consistent Build Gauge:</strong> Uniform Tri-Ply wall thickness and SS 304 food-grade compliance.</li><li><strong>Volume Flexibility:</strong> Pilot orders starting at 25 units scaling seamlessly to full-truckload stock.</li></ul>`,
+      image: '/Images/Home/solution-wholesale-cookware.jpg',
+      banner_image: '/Images/Home/bulk-corporate-gifting.jpg',
+      author: 'KTECH B2B Commercial Desk',
+      read_time: '4 min read',
+      featured: 0,
+      faqs: JSON.stringify([
+        { q: 'Are GST tax invoices with HSN codes provided on every wholesale lot?', a: 'Yes, full GSTIN-compliant invoices are issued for every order so commercial buyers claim 100% ITC.' }
+      ])
+    }
+  ];
+
+  for (const b of initialExpandedBlogs) {
+    migrationStmts.push({
+      sql: `
+        INSERT INTO blogs (id, title, slug, category, excerpt, content, image, banner_image, author, read_time, featured, faqs, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
+        ON CONFLICT(id) DO NOTHING
+      `,
+      params: [b.id, b.title, b.slug, b.category, b.excerpt, b.content, b.image, b.banner_image, b.author, b.read_time, b.featured, b.faqs]
+    });
+  }
 
   const envBootstrapPass = (process.env.KTECH_ADMIN_PASSWORD || '').trim();
   if (!adminRow) {

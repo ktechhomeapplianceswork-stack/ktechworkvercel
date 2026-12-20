@@ -179,6 +179,28 @@ function saveProductUploadedImage({
 }
 
 /**
+ * Save a base64 uploaded blog image (banner or cover) into /Images/Blogs/<Blog_title>[_variant].<ext>
+ */
+function saveBlogUploadedImage({
+  baseDir,
+  blogTitle,
+  variant = 'banner',
+  dataUrlOrBase64,
+  avoidStaticDir = null,
+  returnMeta = false
+}) {
+  const { buffer, ext, mime } = decodeImageUpload(dataUrlOrBase64);
+  const fileBase = toProductFileBase(blogTitle || 'KTECH_Blog');
+  const tag = variant === 'cover' ? 'cover' : 'banner';
+  let webPath = `/Images/Blogs/${fileBase}_${tag}_${Date.now().toString(36)}${ext}`;
+  webPath = avoidStaticCollision(webPath, avoidStaticDir);
+  const diskPath = resolveWebToDisk(baseDir, webPath);
+  fs.mkdirSync(path.dirname(diskPath), { recursive: true });
+  fs.writeFileSync(diskPath, buffer);
+  return returnMeta ? { webPath, buffer, mime } : webPath;
+}
+
+/**
  * Save a base64 uploaded category image into Images/categories/<Category_name>.<ext>
  */
 function saveCategoryUploadedImage({
@@ -191,6 +213,28 @@ function saveCategoryUploadedImage({
   const { buffer, ext, mime } = decodeImageUpload(dataUrlOrBase64);
   const fileName = `${toProductFileBase(categoryName)}${ext}`;
   let webPath = `/Images/categories/${fileName}`;
+  webPath = avoidStaticCollision(webPath, avoidStaticDir);
+  const diskPath = resolveWebToDisk(baseDir, webPath);
+  fs.mkdirSync(path.dirname(diskPath), { recursive: true });
+  fs.writeFileSync(diskPath, buffer);
+  return returnMeta ? { webPath, buffer, mime } : webPath;
+}
+
+/**
+ * Save a base64 uploaded blog image (banner or cover) into /Images/Blogs/<Blog_title>[_variant].<ext>
+ */
+function saveBlogUploadedImage({
+  baseDir,
+  blogTitle,
+  variant = 'banner',
+  dataUrlOrBase64,
+  avoidStaticDir = null,
+  returnMeta = false
+}) {
+  const { buffer, ext, mime } = decodeImageUpload(dataUrlOrBase64);
+  const fileBase = toProductFileBase(blogTitle || 'KTECH_Blog');
+  const tag = variant === 'cover' ? 'cover' : 'banner';
+  let webPath = `/Images/Blogs/${fileBase}_${tag}_${Date.now().toString(36)}${ext}`;
   webPath = avoidStaticCollision(webPath, avoidStaticDir);
   const diskPath = resolveWebToDisk(baseDir, webPath);
   fs.mkdirSync(path.dirname(diskPath), { recursive: true });
@@ -351,6 +395,7 @@ module.exports = {
   resolveWebToDisk,
   saveProductUploadedImage,
   saveCategoryUploadedImage,
+  saveBlogUploadedImage,
   syncProductImages,
   deleteProductImages
 };

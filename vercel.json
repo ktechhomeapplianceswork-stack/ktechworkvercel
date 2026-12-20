@@ -25,7 +25,7 @@
     { "source": "/bulk-solutions", "destination": "/api" },
     { "source": "/our-stores", "destination": "/api" },
     { "source": "/blogs", "destination": "/api" },
-    { "source": "/blogs/:slug", "destination": "/api" },
+    { "source": "/blogs/(.*)", "destination": "/api" },
     { "source": "/contact", "destination": "/api" },
     { "source": "/request-quote", "destination": "/api" },
     { "source": "/enquire", "destination": "/api" },

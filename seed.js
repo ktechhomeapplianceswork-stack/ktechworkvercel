@@ -911,83 +911,112 @@ async function seedDatabase() {
     params: [s.id, s.name, s.slug, s.city, s.address, s.phone, s.email, s.timings, s.map_link, s.image, s.is_hub, s.order_num]
   })));
 
-  // 5. Blogs
+  // 5. Blogs (Strict 6 Ordered KTECH Blog Categories)
   const blogs = [
     {
       id: 'blog-01',
       title: 'How to Choose the Right Pressure Cooker for Your Home',
       slug: 'how-to-choose-the-right-pressure-cooker-for-your-home',
-      category: 'BUYING GUIDE',
+      category: 'Guides & Tips',
       excerpt: 'Everything you need to know about Tri-Ply vs Hard Anodized pressure cookers, inner vs outer lids, and safety features for daily family cooking.',
-      content: `<p>Pressure cookers are the daily workhorses of every Indian kitchen. Selecting the right size, lid construction, and metal metallurgy directly impacts cooking speed, nutrition retention, and long-term safety.</p>
-<h3>1. Tri-Ply Stainless Steel vs Conventional Bodies</h3>
-<p>KTECH Tri-Ply Stainless Steel cookware sandwiches a responsive pure aluminium heat core between a food-grade SS 304 cooking interior and a magnetic stainless steel induction base. Heat spreads evenly from the base halfway up the walls, preventing dals, curries, and biryanis from scorching at the center.</p>
-<h3>2. Choosing the Ideal Family Capacity</h3>
-<ul>
-  <li><strong>2 to 3 Litres:</strong> Compact daily batches for 1–3 family members, tadka bases, and quick rice prep.</li>
-  <li><strong>5 to 6 Litres (Most Popular):</strong> Ideal everyday choice for families of 4–6, one-pot pulao, sambar, and curries.</li>
-  <li><strong>7.5+ Litres:</strong> Built for joint families, weekend entertaining, and commercial kitchen batch prep.</li>
-</ul>
-<h3>3. Inner Lid vs Outer Lid Construction</h3>
-<p><strong>Inner lid cookers</strong> lock neatly inside the rim using steam pressure for an extra layer of mechanical security and work exceptionally well for direct separator-vessel steaming. <strong>Outer lid cookers</strong> maximize usable inner diameter, making sauteing spices and stirring thick gravies effortless before locking the lid.</p>`,
+      content: `<p>Pressure cookers are the daily workhorses of every Indian kitchen. Selecting the right size, lid construction, and metal metallurgy directly impacts cooking speed, nutrition retention, and long-term safety.</p><h2>1. Tri-Ply Stainless Steel vs Conventional Bodies</h2><p>KTECH Tri-Ply Stainless Steel cookware sandwiches a responsive pure aluminium heat core between a food-grade SS 304 cooking interior and a magnetic stainless steel induction base. Heat spreads evenly from the base halfway up the walls, preventing dals, curries, and biryanis from scorching at the center.</p><h2>2. Choosing the Ideal Family Capacity</h2><ul><li><strong>2 to 3 Litres:</strong> Compact daily batches for 1–3 family members, tadka bases, and quick rice prep.</li><li><strong>5 to 6 Litres (Most Popular):</strong> Ideal everyday choice for families of 4–6, one-pot pulao, sambar, and curries.</li><li><strong>7.5+ Litres:</strong> Built for joint families, weekend entertaining, and commercial kitchen batch prep.</li></ul><h2>3. Inner Lid vs Outer Lid Construction</h2><p><strong>Inner lid cookers</strong> lock neatly inside the rim using steam pressure for an extra layer of mechanical security and work exceptionally well for direct separator-vessel steaming. <strong>Outer lid cookers</strong> maximize usable inner diameter, making sauteing spices and stirring thick gravies effortless before locking the lid.</p>`,
       image: '/Images/Home/blog-pressure-cooker.jpg',
+      banner_image: '/Images/Tri-Ply Cookware/KTECH 5L Tri-Ply Stainless Steel Pressure Cooker (Inner Lid)/KTECH_5L_Tri_Ply_Stainless_Steel_Pressure_Cooker_Inner_Lid.jpg',
       author: 'KTECH Kitchen Specialists',
-      read_time: '4 min read'
+      read_time: '4 min read',
+      featured: 1,
+      faqs: JSON.stringify([
+        { q: 'Does Tri-Ply stainless steel work on induction cooktops?', a: 'Yes, KTECH Tri-Ply pressure cookers come with magnetic SS 430 exterior layers compatible with LPG gas and induction stovetops.' }
+      ])
     },
     {
       id: 'blog-02',
-      title: 'Best Kitchenware Gift Ideas for Corporate & Bulk Gifting',
+      title: 'Top Corporate Gift Ideas for Employees, Clients and Business Partners',
       slug: 'best-kitchenware-gift-ideas-for-corporate-and-bulk-gifting',
-      category: 'GIFTING IDEAS',
-      excerpt: 'Discover why high-utility kitchen appliances, Tri-ply pans, and insulated casseroles leave a permanent positive impression with employees and business partners.',
-      content: `<p>Corporate milestones, festive Diwali &amp; Pongal rewards, and dealer incentive programs call for gifts that recipients genuinely value rather than tucking away in a drawer. Durable stainless steel kitchenware delivers daily brand recall inside every home.</p>
-<h3>Why Families Prefer Kitchen &amp; Dining Gifts</h3>
-<p>Unlike perishable sweet boxes or generic stationery, heavy-gauge cookware, thermal flasks, and insulated hotpots stay in regular family use for years—turning every meal or celebration into a positive reminder of your organization.</p>
-<h3>Top-Performing Corporate Gift Tiers</h3>
-<ul>
-  <li><strong>Executive Budget (Under ₹1,500):</strong> Vacuum insulated SS thermal flasks, pastel insulated casseroles, or value-series cookers.</li>
-  <li><strong>Mid-Tier Team Rewards (₹1,500 – ₹3,000):</strong> 3-piece PFOA-free granite cookware ensembles and 5-piece curated kitchen combo gift boxes.</li>
-  <li><strong>Leadership &amp; Partner Hampers (₹3,000+):</strong> Heavy-duty 750W pure copper mixer grinders, induction + kettle bundles, or 32-piece royal stainless steel dinner sets.</li>
-</ul>
-<h3>Factory-Direct Customization &amp; Dispatch</h3>
-<p>KTECH's Coimbatore hub supports bulk custom branding, protective festive presentation cartons, GST invoicing, and pan-India hub delivery across retail and enterprise orders.</p>`,
+      category: 'Corporate Gifting',
+      excerpt: 'Discover useful kitchen and home appliances that make employee appreciation and client gifting far more meaningful.',
+      content: `<p>Corporate gifting is a meaningful way to appreciate employees, customers and business partners. Choosing useful products helps your gifts become part of recipients' everyday life while reflecting your organization's values.</p><h2>Why Corporate Gifting Matters</h2><p>Thoughtful gifts strengthen long-term relationships and express sincere appreciation during onboarding, milestones, and annual reviews.</p><h3>Best Corporate Gift Ideas</h3><ul><li><strong>Insulated Hot Boxes &amp; Lunch Carriers:</strong> Built for office commuters and hybrid teams.</li><li><strong>Vacuum Insulated Flasks:</strong> Sleek stainless steel tumblers &amp; bottles with laser logo etching.</li><li><strong>5-Piece Kitchen Combo Gift Boxes:</strong> Curated everyday cooking vessels packed in custom presentation boxes.</li></ul><table><thead><tr><th>Gift Category</th><th>Suitable For</th></tr></thead><tbody><tr><td>Insulated Hot Boxes &amp; Lunch Boxes</td><td>Employee appreciation &amp; onboarding</td></tr><tr><td>Stainless Steel Combo Sets</td><td>Client &amp; leadership gifts</td></tr><tr><td>Dinner Sets &amp; Drinkware</td><td>Festive &amp; annual rewards</td></tr><tr><td>Electrical Appliances</td><td>Partner recognition milestones</td></tr></tbody></table><h2>How to Choose the Right Gifts</h2><p>Set a clear per-person budget, confirm required quantities, and shortlist SKUs with GST ITC invoicing and multi-city fulfillment support.</p>`,
       image: '/Images/Home/blog-corporate-gifting.jpg',
-      author: 'KTECH Corporate Gifting Division',
-      read_time: '5 min read'
+      banner_image: '/Images/Home/blog-corporate-gifting.jpg',
+      author: 'KTECH Editorial Team',
+      read_time: '5 min read',
+      featured: 1,
+      faqs: JSON.stringify([
+        { q: 'What products are suitable for corporate gifts?', a: 'Choose high-utility cookware, insulated flasks/casseroles, or custom presentation combo sets based on your budget and headcount.' },
+        { q: 'Can I request a formal quotation for bulk gifts?', a: 'Yes, KTECH provides written HSN & GST-compliant quotations within 24–48 hours through our Bulk Solutions desk.' }
+      ])
     },
     {
       id: 'blog-03',
       title: 'Easy Care Tips to Keep Your LPG Gas Stove Long Lasting',
       slug: 'easy-care-tips-to-keep-your-lpg-gas-stove-long-lasting',
-      category: 'PRODUCT GUIDE',
+      category: 'Kitchen & Appliances',
       excerpt: 'Simple maintenance steps, burner cleaning methods, and glass care habits to maintain peak thermal efficiency and ensure kitchen safety.',
-      content: `<p>Your toughened glass LPG cooktop runs multiple cycles every single day. With a few simple weekly habits, you can keep heavy forged brass burners delivering crisp blue flames while keeping glass surfaces spotless for years.</p>
-<h3>1. Protect Toughened Glass From Thermal Shock</h3>
-<p>Never wipe or splash cold water onto hot toughened glass immediately after simmering or frying. Allow the top panel to cool naturally for 10–15 minutes first, then wipe effortlessly with a damp microfiber cloth and mild dish soap.</p>
-<h3>2. Keep Brass Burner Ports Unclogged</h3>
-<ul>
-  <li>Soak removable forged brass burners once a month in warm soapy water with a spoon of vinegar or baking soda.</li>
-  <li>Gently brush off carbon buildup using a soft brass/nylon brush—avoid metal pins that widen precision gas jets.</li>
-  <li>Dry burners completely before seating them back to guarantee a clean blue flame that saves up to 15% LPG fuel.</li>
-</ul>
-<h3>3. Inspect Hobs, Knobs &amp; Spill Trays</h3>
-<p>Empty stainless steel spill trays daily so boil-overs don't bake onto burner gaskets, and wipe ergonomically sealed control knobs with a dry cloth so rotation remains smooth and firm.</p>`,
+      content: `<p>Your toughened glass LPG cooktop runs multiple cycles every single day. With a few simple weekly habits, you can keep heavy forged brass burners delivering crisp blue flames while keeping glass surfaces spotless for years.</p><h2>1. Protect Toughened Glass From Thermal Shock</h2><p>Never wipe or splash cold water onto hot toughened glass immediately after simmering or frying. Allow the top panel to cool naturally for 10–15 minutes first, then wipe effortlessly with a damp microfiber cloth and mild dish soap.</p><h2>2. Keep Brass Burner Ports Unclogged</h2><ul><li>Soak removable forged brass burners once a month in warm soapy water with a spoon of vinegar or baking soda.</li><li>Gently brush off carbon buildup using a soft brass/nylon brush—avoid metal pins that widen precision gas jets.</li><li>Dry burners completely before seating them back to guarantee a clean blue flame that saves up to 15% LPG fuel.</li></ul><h2>3. Inspect Hobs, Knobs &amp; Spill Trays</h2><p>Empty stainless steel spill trays daily so boil-overs don't bake onto burner gaskets, and wipe ergonomically sealed control knobs with a dry cloth so rotation remains smooth and firm.</p>`,
       image: '/Images/Home/blog-lpg-gas-stove.jpg',
+      banner_image: '/Images/LPG Gas Stoves/KTECH 3-Burner Toughened Glass Top LPG Gas Stove/KTECH_3_Burner_Toughened_Glass_Top_LPG_Gas_Stove.jpg',
       author: 'KTECH Technical Service Team',
-      read_time: '3 min read'
+      read_time: '3 min read',
+      featured: 1,
+      faqs: JSON.stringify([])
+    },
+    {
+      id: 'blog-04',
+      title: 'Thoughtful Wedding Return Gift Ideas Guests Will Use Every Day',
+      slug: 'thoughtful-wedding-return-gift-ideas-guests-use-every-day',
+      category: 'Wedding Gifts',
+      excerpt: 'Explore durable mirror-polish stainless steel dinnerware, hotpot casseroles, and boxed kitchen combos guests genuinely cherish.',
+      content: `<p>Modern families increasingly prefer high-utility stainless steel cookware, casserole sets, and mirror-finish thali packs over disposable wedding return favors.</p><h2>Why Kitchen Return Gifts Outlast Traditional Favors</h2><p>Durable SS 304 serving bowls, insulated hot boxes, and royal dinner sets become part of daily family meals for decades.</p><h3>Popular Budget Tiers for Reception &amp; Muhurtham</h3><ul><li><strong>Under ₹1,000:</strong> Compact stainless steel lunch carriers and thermal flasks.</li><li><strong>₹1,500 – ₹3,000:</strong> Insulated casserole hotpot sets and 5-piece combo presentation boxes.</li><li><strong>Executive Trousseau (₹3,000+):</strong> 32-piece royal stainless steel dinner sets.</li></ul><h2>Bulk Ordering &amp; Custom Wedding Sleeves</h2><p>KTECH provides festive protective sleeves, personalized event greeting cards, and batch delivery ahead of your ceremony.</p>`,
+      image: '/Images/Home/solution-combo-gift-set.jpg',
+      banner_image: '/Images/Dinner Sets/KTECH 32-Piece Stainless Steel Royal Family Dinner Set/KTECH_32_Piece_Stainless_Steel_Royal_Family_Dinner_Set.jpg',
+      author: 'KTECH Editorial Team',
+      read_time: '5 min read',
+      featured: 0,
+      faqs: JSON.stringify([
+        { q: 'What is the minimum order quantity for wedding return gifts?', a: 'MOQs start at 25 units or 15 boxed combo sets with tiered bulk pricing.' }
+      ])
+    },
+    {
+      id: 'blog-05',
+      title: 'Practical Festive Gifts for Diwali, Pongal & Corporate Celebrations',
+      slug: 'practical-festive-gifts-for-diwali-pongal-and-celebrations',
+      category: 'Festive Gifting',
+      excerpt: 'Discover high-utility pressure cookers, induction cooktops, and combo kitchen gift packs designed to delight employees and families.',
+      content: `<p>Festive bonuses and client hampers create lasting goodwill when they bring warmth and practicality directly into employees' kitchens.</p><h2>Top Festive Gifting Picks for 2026</h2><p>From sleek 750W copper-motor mixer grinders to compact induction + kettle combos, everyday appliances deliver unbeatable utility.</p><table><thead><tr><th>Gift Category</th><th>Ideal Occasion</th><th>Recommended Budget</th></tr></thead><tbody><tr><td>Vacuum Thermal Flasks</td><td>Team &amp; Field Staff Rewards</td><td>₹750 – ₹1,000</td></tr><tr><td>Insulated Hot Boxes</td><td>Diwali &amp; Pongal Family Sets</td><td>₹1,200 – ₹1,800</td></tr><tr><td>Executive Combo Boxes</td><td>Management &amp; Dealer Partners</td><td>₹2,200 – ₹4,200</td></tr></tbody></table><h2>Peak Season Planning Timeline</h2><p>Reserve stock 3–5 weeks ahead of Diwali or Pongal for custom laser branding and pan-India courier scheduling.</p>`,
+      image: '/Images/Home/solution-festival-gifting.jpg',
+      banner_image: '/Images/Festival Gift Packs/KTECH Festive Celebration Kitchen Gift Set with Mixer & Pan/KTECH_Festive_Celebration_Kitchen_Gift_Set_with_Mixer_Pan.jpg',
+      author: 'KTECH Corporate Gifting Division',
+      read_time: '5 min read',
+      featured: 0,
+      faqs: JSON.stringify([])
+    },
+    {
+      id: 'blog-06',
+      title: 'Choosing the Right Factory-Direct Wholesale Kitchen Partner',
+      slug: 'choosing-the-right-factory-direct-wholesale-kitchen-partner',
+      category: 'Bulk & Wholesale',
+      excerpt: 'What retail buyers, supermarket chains, and institutional procurement heads should evaluate before locking in bulk cookware contracts.',
+      content: `<p>Reliable wholesale supply hinges on metallurgical consistency, GST documentation accuracy, protective master carton packaging, and responsive replenishment lead times.</p><h2>Why Factory-Direct Beats Multi-Tier Distributors</h2><p>Direct sourcing from our Coimbatore manufacturing and dispatch hub preserves up to 28% retail margin while guaranteeing genuine replacement warranties.</p><h3>Procurement Checklist for Retail &amp; B2B Buyers</h3><ul><li><strong>HSN &amp; GST ITC Compliance:</strong> Verified B2B tax invoices for clean input credit claims.</li><li><strong>Consistent Build Gauge:</strong> Uniform Tri-Ply wall thickness and SS 304 food-grade compliance.</li><li><strong>Volume Flexibility:</strong> Pilot orders starting at 25 units scaling seamlessly to full-truckload stock.</li></ul>`,
+      image: '/Images/Home/solution-wholesale-cookware.jpg',
+      banner_image: '/Images/Home/bulk-corporate-gifting.jpg',
+      author: 'KTECH B2B Commercial Desk',
+      read_time: '4 min read',
+      featured: 0,
+      faqs: JSON.stringify([])
     }
   ];
 
   await db.execBatch(blogs.map(b => ({
     sql: `
-      INSERT INTO blogs (id, title, slug, category, excerpt, content, image, author, read_time, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
+      INSERT INTO blogs (id, title, slug, category, excerpt, content, image, banner_image, author, read_time, featured, faqs, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title, slug = excluded.slug, category = excluded.category,
         excerpt = excluded.excerpt, content = excluded.content, image = excluded.image,
-        author = excluded.author, read_time = excluded.read_time
+        banner_image = excluded.banner_image, author = excluded.author, read_time = excluded.read_time,
+        featured = excluded.featured, faqs = excluded.faqs
     `,
-    params: [b.id, b.title, b.slug, b.category, b.excerpt, b.content, b.image, b.author, b.read_time]
+    params: [b.id, b.title, b.slug, b.category, b.excerpt, b.content, b.image, b.banner_image, b.author, b.read_time, b.featured, b.faqs]
   })));
 
   // 6. Default Site Pages SEO Metadata

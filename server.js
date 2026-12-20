@@ -13,6 +13,7 @@ const seedDatabase = require('./seed');
 const {
   saveProductUploadedImage,
   saveCategoryUploadedImage,
+  saveBlogUploadedImage,
   syncProductImages,
   deleteProductImages,
   resolveWebToDisk,
@@ -375,6 +376,70 @@ function slugify(str) {
     .replace(/^-+|-+$/g, '') || 'ktech-product';
 }
 
+const BLOG_CATEGORIES = [
+  {
+    name: 'Corporate Gifting',
+    slug: 'corporate-gifting',
+    description: 'Discover thoughtful corporate gifting ideas, practical kitchen essentials, and guidance for selecting gifts for employees, clients, and business partners.',
+    image: '/Images/Home/blog-corporate-gifting.jpg',
+    relatedCategoryIds: ['stainless-steel-combo-sets', 'drinkware', 'insulated-lunch-boxes', 'insulated-hot-boxes']
+  },
+  {
+    name: 'Wedding Gifts',
+    slug: 'wedding-gifts',
+    description: 'Explore enduring stainless steel dinner sets, casserole hotpots, and boxed return gift sets cherished by families.',
+    image: '/Images/Home/solution-combo-gift-set.jpg',
+    relatedCategoryIds: ['dinner-sets', 'stainless-steel-combo-sets', 'insulated-hot-boxes', 'cookware']
+  },
+  {
+    name: 'Festive Gifting',
+    slug: 'festive-gifting',
+    description: 'Celebrate Diwali, Pongal, and milestone occasions with high-utility cookware sets and small kitchen appliance hampers.',
+    image: '/Images/Home/solution-festival-gifting.jpg',
+    relatedCategoryIds: ['stainless-steel-combo-sets', 'electrical-appliances', 'cookware', 'triply-cookware']
+  },
+  {
+    name: 'Bulk & Wholesale',
+    slug: 'bulk-wholesale',
+    description: 'Factory-direct wholesale supply insights, MOQ planning, custom branding options, and GST compliance for retail & institutional buyers.',
+    image: '/Images/Home/solution-wholesale-cookware.jpg',
+    relatedCategoryIds: ['cookware', 'triply-cookware', 'gas-stoves', 'electrical-appliances']
+  },
+  {
+    name: 'Kitchen & Appliances',
+    slug: 'kitchen-appliances',
+    description: 'Compare Tri-Ply cookware, forged brass LPG stoves, and pure copper-motor kitchen appliances for daily Indian cooking.',
+    image: '/Images/Home/blog-lpg-gas-stove.jpg',
+    relatedCategoryIds: ['electrical-appliances', 'gas-stoves', 'triply-cookware', 'cookware']
+  },
+  {
+    name: 'Guides & Tips',
+    slug: 'guides-tips',
+    description: 'Practical buying checklists, cookware sizing guides, and easy care instructions for lasting appliance performance.',
+    image: '/Images/Home/blog-pressure-cooker.jpg',
+    relatedCategoryIds: ['triply-cookware', 'cookware', 'storage-containers', 'insulated-hot-boxes']
+  }
+];
+
+function findBlogCategoryMeta(nameOrSlug) {
+  const q = String(nameOrSlug || '').trim().toLowerCase();
+  if (!q) return null;
+  return BLOG_CATEGORIES.find(c => c.slug === q || c.name.toLowerCase() === q) || null;
+}
+
+async function makeUniqueBlogSlug(baseSlug, excludeId = null) {
+  let candidate = slugify(baseSlug || 'ktech-guide');
+  let counter = 2;
+  while (true) {
+    const existing = excludeId
+      ? await db.queryOne('SELECT id FROM blogs WHERE slug = ? AND id != ?', [candidate, excludeId])
+      : await db.queryOne('SELECT id FROM blogs WHERE slug = ?', [candidate]);
+    if (!existing) return candidate;
+    candidate = `${slugify(baseSlug || 'ktech-guide')}-${counter}`;
+    counter++;
+  }
+}
+
 async function makeUniqueSlug(baseSlug, excludeProductId = null) {
   let candidate = slugify(baseSlug);
   let counter = 2;
@@ -725,19 +790,35 @@ async function getSeoMetadataForRequest(reqPath, baseUrl) {
       }
     }
 
-    // 2b. Dynamic Blog Article Page (/blogs/:slug)
+    // 2b. Dynamic Blog Category Page (/blogs/category/:slug) & Blog Article Page (/blogs/:slug)
+    if (cleanPath.startsWith('/blogs/category/') && !path.extname(cleanPath)) {
+      const catSlug = decodeURIComponent(cleanPath.replace('/blogs/category/', '').split('/')[0] || '');
+      const catMeta = findBlogCategoryMeta(catSlug);
+      if (catMeta) {
+        seo.title = `${catMeta.name} Articles & Guides | KTECH Blog`;
+        seo.description = catMeta.description;
+        seo.keywords = `${catMeta.name}, ktech blog, kitchenware guides, ${catMeta.slug}`;
+        seo.ogTitle = seo.title;
+        seo.ogDescription = seo.description;
+        seo.ogImage = `${baseUrl}${encodeWebPath(catMeta.image)}`;
+        seo.canonical = `${baseUrl}/blogs/category/${catMeta.slug}`;
+        return seo;
+      }
+    }
+
     if (cleanPath.startsWith('/blogs/') && !path.extname(cleanPath)) {
       const blogSlug = decodeURIComponent(cleanPath.replace('/blogs/', '').split('/')[0]);
       const b = await db.queryOne("SELECT * FROM blogs WHERE (slug = ? OR id = ?) AND status = 'published'", [blogSlug, blogSlug]);
       if (b) {
         const canonical = `${baseUrl}/blogs/${b.slug}`;
-        seo.title = `${b.title} | KTECH Home Appliances`;
-        seo.description = b.excerpt || seo.description;
+        const heroMedia = b.banner_image || b.image;
+        seo.title = b.seo_title || `${b.title} | KTECH Home Appliances`;
+        seo.description = b.seo_description || b.excerpt || seo.description;
         seo.keywords = `${b.category}, ${b.title}, ktech home appliances, kitchen guide`;
         seo.ogTitle = seo.title;
         seo.ogDescription = seo.description;
         seo.ogType = 'article';
-        seo.ogImage = b.image ? `${baseUrl}${encodeWebPath(b.image)}` : seo.ogImage;
+        seo.ogImage = heroMedia ? `${baseUrl}${encodeWebPath(heroMedia)}` : seo.ogImage;
         seo.canonical = canonical;
         seo.jsonLd = {
           '@context': 'https://schema.org',
@@ -934,6 +1015,14 @@ const server = http.createServer(async (req, res) => {
           loc: `${base}/${p.category_slug}/${p.slug}`,
           lastmod: (p.updated_at || new Date().toISOString()).slice(0, 10),
           priority: '0.9'
+        });
+      });
+
+      BLOG_CATEGORIES.forEach(bc => {
+        urls.push({
+          loc: `${base}/blogs/category/${bc.slug}`,
+          lastmod: new Date().toISOString().slice(0, 10),
+          priority: '0.6'
         });
       });
 
@@ -1200,10 +1289,10 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 400, { success: false, error: 'Missing imageData payload.' });
         }
 
-        const kind = data.kind === 'category' ? 'category' : 'product';
+        const kind = data.kind === 'category' ? 'category' : (data.kind === 'blog' ? 'blog' : 'product');
         const catIdOrSlug = String(data.category_id || '').trim();
         let catName = String(data.categoryName || '').trim() || 'Cookware';
-        if (catIdOrSlug) {
+        if (catIdOrSlug && kind !== 'blog') {
           const catRow = await db.queryOne('SELECT name FROM categories WHERE id = ? OR slug = ?', [catIdOrSlug, catIdOrSlug]);
           if (catRow && catRow.name) catName = catRow.name;
         }
@@ -1213,6 +1302,17 @@ const server = http.createServer(async (req, res) => {
           saved = saveCategoryUploadedImage({
             baseDir: WRITABLE_IMG_BASE,
             categoryName: catName,
+            dataUrlOrBase64: data.imageData,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+        } else if (kind === 'blog') {
+          const blogTitle = String(data.blogTitle || data.productName || 'KTECH Blog').trim() || 'KTECH Blog';
+          const variant = data.variant === 'cover' ? 'cover' : 'banner';
+          saved = saveBlogUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            blogTitle,
+            variant,
             dataUrlOrBase64: data.imageData,
             avoidStaticDir: AVOID_STATIC_DIR,
             returnMeta: true
@@ -1240,6 +1340,220 @@ const server = http.createServer(async (req, res) => {
         });
       } catch (err) {
         return sendJson(res, 400, { success: false, error: err.message });
+      }
+    }
+
+    // ADMIN BLOGS CRUD
+    if (pathname === '/api/admin/blogs' && isGetOrHead) {
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      try {
+        const blogs = await db.queryAll('SELECT * FROM blogs ORDER BY featured DESC, published_at DESC, created_at DESC');
+        return sendJson(res, 200, { success: true, count: blogs.length, blogs, categories: BLOG_CATEGORIES });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
+      }
+    }
+
+    if (pathname === '/api/admin/blogs' && req.method === 'POST') {
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      try {
+        const data = await parseRequestBody(req);
+        const title = String(data.title || '').trim().slice(0, 220);
+        const rawCat = String(data.category || '').trim();
+        const matchedCat = findBlogCategoryMeta(rawCat);
+        const category = matchedCat ? matchedCat.name : rawCat;
+        if (!title) return sendJson(res, 400, { success: false, error: 'Blog Title is required.' });
+        if (!category) return sendJson(res, 400, { success: false, error: 'Blog Category is required.' });
+
+        const id = 'blog-' + Date.now().toString(36) + '-' + Math.floor(100 + Math.random() * 900);
+        const slug = await makeUniqueBlogSlug(data.slug || title);
+        const excerpt = String(data.excerpt || '').trim().slice(0, 600);
+        const content = String(data.content || '').trim();
+        const author = String(data.author || 'KTECH Editorial Team').trim().slice(0, 120) || 'KTECH Editorial Team';
+        const readTime = String(data.read_time || '4 min read').trim().slice(0, 40) || '4 min read';
+        const featured = data.featured === 1 || data.featured === true || data.featured === '1' ? 1 : 0;
+        const status = data.status === 'draft' ? 'draft' : 'published';
+        const seoTitle = String(data.seo_title || '').trim().slice(0, 160);
+        const seoDescription = String(data.seo_description || '').trim().slice(0, 320);
+
+        const faqsArr = Array.isArray(data.faqs) ? data.faqs : parseJsonSafe(data.faqs, []);
+        const faqsJson = JSON.stringify(Array.isArray(faqsArr) ? faqsArr.filter(x => x && x.q && x.a) : []);
+
+        let bannerPath = String(data.banner_image || '').trim();
+        if (data.bannerUpload && typeof data.bannerUpload === 'string') {
+          const savedBanner = saveBlogUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            blogTitle: title,
+            variant: 'banner',
+            dataUrlOrBase64: data.bannerUpload,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+          await persistMediaAsset(savedBanner.webPath, savedBanner.buffer, savedBanner.mime);
+          bannerPath = savedBanner.webPath;
+        }
+        if (bannerPath) await hydrateMediaToDisk([bannerPath]);
+
+        let coverPath = String(data.image || '').trim();
+        if (data.imageUpload && typeof data.imageUpload === 'string') {
+          const savedCover = saveBlogUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            blogTitle: title,
+            variant: 'cover',
+            dataUrlOrBase64: data.imageUpload,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+          await persistMediaAsset(savedCover.webPath, savedCover.buffer, savedCover.mime);
+          coverPath = savedCover.webPath;
+        }
+        if (!bannerPath && !coverPath) {
+          bannerPath = matchedCat?.image || '/Images/Home/blog-pressure-cooker.jpg';
+          coverPath = bannerPath;
+        } else if (!bannerPath) {
+          bannerPath = coverPath;
+        } else if (!coverPath) {
+          coverPath = bannerPath;
+        }
+        await hydrateMediaToDisk([bannerPath, coverPath]);
+
+        await db.run(`
+          INSERT INTO blogs (
+            id, title, slug, category, excerpt, content, image, banner_image,
+            author, read_time, featured, faqs, seo_title, seo_description, status,
+            published_at, updated_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+        `, [
+          id, title, slug, category, excerpt, content, coverPath, bannerPath,
+          author, readTime, featured, faqsJson, seoTitle, seoDescription, status
+        ]);
+
+        const created = await db.queryOne('SELECT * FROM blogs WHERE id = ?', [id]);
+        await recordAuditLog({ actor: admin.username, action: 'admin_blog_created', target: id, details: `${title} [${category}]`, req });
+        return sendJson(res, 201, { success: true, message: 'Blog article published cleanly!', blog: created });
+      } catch (err) {
+        return sendJson(res, 400, { success: false, error: err.message });
+      }
+    }
+
+    if (pathname.startsWith('/api/admin/blogs/') && (req.method === 'PUT' || req.method === 'POST')) {
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      const blogId = decodeURIComponent(pathname.replace('/api/admin/blogs/', '').trim());
+      try {
+        const existing = await db.queryOne('SELECT * FROM blogs WHERE id = ?', [blogId]);
+        if (!existing) return sendJson(res, 404, { success: false, error: 'Blog post not found.' });
+
+        const data = await parseRequestBody(req);
+        const title = data.title !== undefined ? String(data.title).trim().slice(0, 220) : existing.title;
+        if (!title) return sendJson(res, 400, { success: false, error: 'Blog Title cannot be empty.' });
+
+        const rawCat = data.category !== undefined ? String(data.category).trim() : existing.category;
+        const matchedCat = findBlogCategoryMeta(rawCat);
+        const category = matchedCat ? matchedCat.name : rawCat;
+        const slug = data.slug !== undefined ? await makeUniqueBlogSlug(data.slug || title, blogId) : existing.slug;
+        const excerpt = data.excerpt !== undefined ? String(data.excerpt).trim().slice(0, 600) : existing.excerpt;
+        const content = data.content !== undefined ? String(data.content).trim() : existing.content;
+        const author = data.author !== undefined ? (String(data.author).trim().slice(0, 120) || 'KTECH Editorial Team') : existing.author;
+        const readTime = data.read_time !== undefined ? (String(data.read_time).trim().slice(0, 40) || '4 min read') : existing.read_time;
+        const featured = data.featured !== undefined ? (data.featured === 1 || data.featured === true || data.featured === '1' ? 1 : 0) : (existing.featured || 0);
+        const status = data.status === 'draft' ? 'draft' : (data.status === 'published' ? 'published' : existing.status);
+        const seoTitle = data.seo_title !== undefined ? String(data.seo_title).trim().slice(0, 160) : (existing.seo_title || '');
+        const seoDescription = data.seo_description !== undefined ? String(data.seo_description).trim().slice(0, 320) : (existing.seo_description || '');
+
+        const faqsArr = data.faqs !== undefined
+          ? (Array.isArray(data.faqs) ? data.faqs : parseJsonSafe(data.faqs, []))
+          : parseJsonSafe(existing.faqs, []);
+        const faqsJson = JSON.stringify(Array.isArray(faqsArr) ? faqsArr.filter(x => x && x.q && x.a) : []);
+
+        let bannerPath = data.banner_image !== undefined ? String(data.banner_image).trim() : (existing.banner_image || existing.image);
+        if (data.bannerUpload && typeof data.bannerUpload === 'string') {
+          const savedBanner = saveBlogUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            blogTitle: title,
+            variant: 'banner',
+            dataUrlOrBase64: data.bannerUpload,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+          await persistMediaAsset(savedBanner.webPath, savedBanner.buffer, savedBanner.mime);
+          bannerPath = savedBanner.webPath;
+        }
+
+        let coverPath = data.image !== undefined ? String(data.image).trim() : (existing.image || bannerPath);
+        if (data.imageUpload && typeof data.imageUpload === 'string') {
+          const savedCover = saveBlogUploadedImage({
+            baseDir: WRITABLE_IMG_BASE,
+            blogTitle: title,
+            variant: 'cover',
+            dataUrlOrBase64: data.imageUpload,
+            avoidStaticDir: AVOID_STATIC_DIR,
+            returnMeta: true
+          });
+          await persistMediaAsset(savedCover.webPath, savedCover.buffer, savedCover.mime);
+          coverPath = savedCover.webPath;
+        }
+        if (!bannerPath) bannerPath = coverPath || matchedCat?.image || '/Images/Home/blog-pressure-cooker.jpg';
+        if (!coverPath) coverPath = bannerPath;
+        await hydrateMediaToDisk([bannerPath, coverPath]);
+
+        const removedImgs = [existing.banner_image, existing.image].filter(oldP =>
+          oldP && oldP !== bannerPath && oldP !== coverPath && oldP.startsWith('/Images/Blogs/')
+        );
+        if (removedImgs.length) {
+          removedImgs.forEach(rp => {
+            const disk = resolveWebToDisk(WRITABLE_IMG_BASE, rp);
+            if (disk && fs.existsSync(disk)) try { fs.unlinkSync(disk); } catch (_) {}
+          });
+          await removeMediaAssets(removedImgs);
+        }
+
+        await db.run(`
+          UPDATE blogs SET
+            title = ?, slug = ?, category = ?, excerpt = ?, content = ?,
+            image = ?, banner_image = ?, author = ?, read_time = ?, featured = ?,
+            faqs = ?, seo_title = ?, seo_description = ?, status = ?, updated_at = datetime('now')
+          WHERE id = ?
+        `, [
+          title, slug, category, excerpt, content,
+          coverPath, bannerPath, author, readTime, featured,
+          faqsJson, seoTitle, seoDescription, status, blogId
+        ]);
+
+        const updated = await db.queryOne('SELECT * FROM blogs WHERE id = ?', [blogId]);
+        await recordAuditLog({ actor: admin.username, action: 'admin_blog_updated', target: blogId, details: `${title} [${category}]`, req });
+        return sendJson(res, 200, { success: true, message: 'Blog article updated cleanly.', blog: updated });
+      } catch (err) {
+        return sendJson(res, 400, { success: false, error: err.message });
+      }
+    }
+
+    if (pathname.startsWith('/api/admin/blogs/') && req.method === 'DELETE') {
+      if (!enforceSameOriginAndJson(req, res)) return;
+      const admin = await requireAdmin(req, res);
+      if (!admin) return;
+      const blogId = decodeURIComponent(pathname.replace('/api/admin/blogs/', '').trim());
+      try {
+        const existing = await db.queryOne('SELECT * FROM blogs WHERE id = ?', [blogId]);
+        if (!existing) return sendJson(res, 404, { success: false, error: 'Blog article not found.' });
+
+        await db.run('DELETE FROM blogs WHERE id = ?', [blogId]);
+        const mediaToClean = [existing.banner_image, existing.image].filter(p => p && p.startsWith('/Images/Blogs/'));
+        mediaToClean.forEach(rp => {
+          const disk = resolveWebToDisk(WRITABLE_IMG_BASE, rp);
+          if (disk && fs.existsSync(disk)) try { fs.unlinkSync(disk); } catch (_) {}
+        });
+        await removeMediaAssets(mediaToClean);
+
+        await recordAuditLog({ actor: admin.username, action: 'admin_blog_deleted', target: blogId, details: existing.title, req });
+        return sendJson(res, 200, { success: true, message: 'Blog article deleted.' });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, error: err.message });
       }
     }
 
@@ -1889,8 +2203,21 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/blogs' && isGetOrHead) {
       try {
-        const blogs = await db.queryAll("SELECT * FROM blogs WHERE status = 'published' ORDER BY created_at DESC");
-        return sendJson(res, 200, { success: true, count: blogs.length, blogs });
+        let sql = "SELECT * FROM blogs WHERE status = 'published'";
+        const params = [];
+        if (query.category) {
+          const meta = findBlogCategoryMeta(query.category);
+          sql += ' AND LOWER(category) = ?';
+          params.push((meta ? meta.name : String(query.category)).toLowerCase());
+        }
+        if (query.search) {
+          const term = `%${String(query.search).trim()}%`;
+          sql += ' AND (title LIKE ? OR excerpt LIKE ? OR category LIKE ?)';
+          params.push(term, term, term);
+        }
+        sql += ' ORDER BY featured DESC, published_at DESC, created_at DESC';
+        const blogs = await db.queryAll(sql, params);
+        return sendJson(res, 200, { success: true, count: blogs.length, blogs, categories: BLOG_CATEGORIES });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
       }
@@ -1901,8 +2228,34 @@ const server = http.createServer(async (req, res) => {
       try {
         const blog = await db.queryOne("SELECT * FROM blogs WHERE (slug = ? OR id = ?) AND status = 'published'", [slug, slug]);
         if (!blog) return sendJson(res, 404, { success: false, error: 'Blog article not found' });
-        const related = await db.queryAll("SELECT * FROM blogs WHERE id != ? AND status = 'published' ORDER BY created_at DESC LIMIT 2", [blog.id]);
-        return sendJson(res, 200, { success: true, blog, related });
+
+        const catMeta = findBlogCategoryMeta(blog.category);
+        const relCatIds = catMeta?.relatedCategoryIds || ['triply-cookware', 'cookware', 'stainless-steel-combo-sets', 'electrical-appliances'];
+        const placeholders = relCatIds.map(() => '?').join(',');
+
+        const [relatedBlogs, relatedProdsRaw] = await Promise.all([
+          db.queryAll(
+            "SELECT * FROM blogs WHERE id != ? AND status = 'published' ORDER BY CASE WHEN LOWER(category) = LOWER(?) THEN 0 ELSE 1 END, featured DESC, published_at DESC, created_at DESC LIMIT 3",
+            [blog.id, blog.category]
+          ),
+          db.queryAll(
+            `SELECT p.*, c.name as category_name, c.slug as category_slug
+             FROM products p
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE p.status = 'published' AND LOWER(p.name) != 'test'
+             ORDER BY CASE WHEN p.category_id IN (${placeholders}) THEN 0 ELSE 1 END, p.featured DESC, p.created_at DESC
+             LIMIT 4`,
+            relCatIds
+          )
+        ]);
+
+        return sendJson(res, 200, {
+          success: true,
+          blog,
+          categories: BLOG_CATEGORIES,
+          related: relatedBlogs,
+          relatedProducts: relatedProdsRaw.map(stripPublicSkuFields)
+        });
       } catch (err) {
         return sendJson(res, 500, { success: false, error: err.message });
       }

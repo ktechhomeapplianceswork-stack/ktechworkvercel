@@ -3,33 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Explore expert kitchenware buying guides, pressure cooker advice, and gas stove care tips from KTECH Home Appliances.">
-  <title>Blogs & Product Guides | KTECH Home Appliances</title>
+  <meta name="description" content="Blogs &amp; Insights from KTECH Home Appliances — Corporate gifting guides, wedding return gift curation, festive hampers, bulk wholesale tips, and kitchenware care.">
+  <title>Blogs &amp; Insights | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=50">
-  <style>
-    .blog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
-    .blog-card { background: #fff; border-radius: 20px; border: 1px solid var(--color-border); overflow: hidden; box-shadow: var(--shadow-card); display: flex; flex-direction: column; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
-    .blog-card:hover { transform: translateY(-4px); box-shadow: 0 18px 36px rgba(7, 66, 70, 0.11); border-color: #96dce0; }
-    .blog-card-img-link { display: block; overflow: hidden; border-bottom: 1px solid #edf7f8; }
-    .blog-card-img { width: 100%; height: 220px; object-fit: cover; transition: transform .32s ease; }
-    .blog-card:hover .blog-card-img { transform: scale(1.03); }
-    .blog-card-body { padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; flex: 1; }
-    .blog-badge { display: inline-block; font-size: 11px; font-weight: 800; color: #008d93; background: #e2f9fb; padding: 4px 11px; border-radius: 20px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
-    .blog-card-title-link { color: var(--color-heading); text-decoration: none; transition: color .18s ease; }
-    .blog-card-title-link:hover { color: #00b3ba; }
-    .blog-read-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #009298; text-decoration: none; }
-    .blog-read-btn:hover { color: #0d2e32; }
-    @media(max-width: 600px) {
-      .blog-grid { grid-template-columns: 1fr; gap: 14px; }
-      .blog-card-img { height: 170px; }
-      .blog-card-body { padding: 16px; }
-    }
-  </style>
+  <link rel="stylesheet" href="/styles.css?v=51">
 </head>
 <body>
-  <div class="announcement">Quality kitchen solutions for everyday living · Retail & bulk orders welcome</div>
+  <div class="announcement">Quality kitchen solutions for everyday living · Retail &amp; bulk orders welcome</div>
 
   <header class="site-header">
     <div class="container nav">
@@ -54,21 +35,30 @@
   </header>
 
   <main id="blogs-main">
-    <!-- Dynamic Listing OR Individual Article View rendered cleanly here -->
     <div style="text-align:center; padding:90px 20px; color:var(--color-muted);">
-      Loading KTECH kitchen guides...
+      Loading KTECH editorial guides...
     </div>
   </main>
 
   <div id="site-footer"></div>
   <script src="/script.js?v=48"></script>
   <script>
-    const blogPathParts = window.location.pathname.replace(/^\/blogs\/?/, '').split('/').filter(Boolean);
-    const activeBlogSlug = (blogPathParts[0] && blogPathParts[0] !== 'blogs.html') ? decodeURIComponent(blogPathParts[0]) : '';
+  (function () {
+    'use strict';
+
+    const FALLBACK_BLOG_CATEGORIES = [
+      { name: 'Corporate Gifting', slug: 'corporate-gifting', description: 'Discover thoughtful corporate gifting ideas, practical kitchen essentials, and guidance for rewarding employees, clients, and business partners.', image: '/Images/Home/blog-corporate-gifting.jpg' },
+      { name: 'Wedding Gifts', slug: 'wedding-gifts', description: 'Explore enduring stainless steel dinner sets, casserole hotpots, and boxed return gift sets cherished by families.', image: '/Images/Home/solution-combo-gift-set.jpg' },
+      { name: 'Festive Gifting', slug: 'festive-gifting', description: 'Celebrate Diwali, Pongal, and milestone occasions with high-utility cookware sets and small kitchen appliance hampers.', image: '/Images/Home/solution-festival-gifting.jpg' },
+      { name: 'Bulk & Wholesale', slug: 'bulk-wholesale', description: 'Factory-direct wholesale supply insights, MOQ planning, custom branding options, and GST compliance for retail & institutional buyers.', image: '/Images/Home/solution-wholesale-cookware.jpg' },
+      { name: 'Kitchen & Appliances', slug: 'kitchen-appliances', description: 'Compare Tri-Ply cookware, forged brass LPG stoves, and pure copper-motor kitchen appliances for daily Indian cooking.', image: '/Images/Home/blog-lpg-gas-stove.jpg' },
+      { name: 'Guides & Tips', slug: 'guides-tips', description: 'Practical buying checklists, cookware sizing guides, and easy care instructions for lasting appliance performance.', image: '/Images/Home/blog-pressure-cooker.jpg' }
+    ];
+
     const normImg = window.normalizeImg || (u => (!u ? '/Images/Home/blog-pressure-cooker.jpg' : (u.startsWith('/') ? u : '/' + u)));
 
-    function escHtmlSafe(str) {
-      return String(str ?? '')
+    function escSafe(str) {
+      return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -76,472 +66,689 @@
         .replace(/'/g, '&#39;');
     }
 
-    function renderBlogCardHtml(b) {
-      const slugUrl = `/blogs/${encodeURIComponent(b.slug || b.id)}`;
-      const titleSafe = escHtmlSafe(b.title);
-      const excerptSafe = escHtmlSafe(b.excerpt);
-      const catSafe = escHtmlSafe(b.category);
-      const readTimeSafe = escHtmlSafe(b.read_time || '4 min read');
-      const imgUrl = normImg(b.image);
+    function formatDate(raw) {
+      if (!raw) return 'Dec 2026';
+      const d = new Date(String(raw).replace(' ', 'T'));
+      if (isNaN(d.getTime())) return 'Dec 2026';
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    // Strict XSS-safe sanitizer for Admin-authored article body HTML
+    function sanitizeBlogHtml(htmlRaw) {
+      const str = String(htmlRaw || '').trim();
+      if (!str) return '<p>Full article content coming soon.</p>';
+      if (!str.includes('<')) {
+        return str.split(/\n{2,}/).map(p => `<p>${escSafe(p).replace(/\n/g, '<br>')}</p>`).join('');
+      }
+      const allowedTags = new Set([
+        'P', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'U',
+        'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'BLOCKQUOTE', 'FIGURE', 'FIGCAPTION', 'IMG', 'A', 'BR', 'SPAN', 'DIV'
+      ]);
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(`<div>${str}</div>`, 'text/html');
+      const root = doc.body.firstElementChild;
+
+      function cleanNode(node) {
+        for (const child of Array.from(node.childNodes)) {
+          if (child.nodeType === 1) {
+            if (!allowedTags.has(child.tagName)) {
+              child.remove();
+              continue;
+            }
+            for (const attr of Array.from(child.attributes)) {
+              const name = attr.name.toLowerCase();
+              const val = attr.value || '';
+              if (name.startsWith('on') || name === 'style' || name === 'srcdoc') {
+                child.removeAttribute(attr.name);
+                continue;
+              }
+              if (child.tagName === 'A' && name === 'href') {
+                if (!/^(https?:|\/|#)/i.test(val.trim())) child.removeAttribute(attr.name);
+              } else if (child.tagName === 'IMG' && (name === 'src' || name === 'alt')) {
+                if (name === 'src' && !/^(https?:|\/|data:image\/(png|jpeg|webp))/i.test(val.trim())) {
+                  child.removeAttribute(attr.name);
+                }
+              } else if (!['href', 'target', 'rel', 'src', 'alt'].includes(name)) {
+                child.removeAttribute(attr.name);
+              }
+            }
+            if (child.tagName === 'A') {
+              const href = child.getAttribute('href') || '';
+              if (href.startsWith('http')) {
+                child.setAttribute('target', '_blank');
+                child.setAttribute('rel', 'noopener noreferrer');
+              }
+            }
+            cleanNode(child);
+          }
+        }
+      }
+      cleanNode(root);
+      return root.innerHTML;
+    }
+
+    function parseBlogRoute() {
+      const p = window.location.pathname.replace(/\/+$/, '');
+      if (p.startsWith('/blogs/category/')) {
+        return { mode: 'category', catSlug: decodeURIComponent(p.replace('/blogs/category/', '').split('/')[0] || '') };
+      }
+      if (p.startsWith('/blogs/') && p !== '/blogs.html') {
+        const seg = decodeURIComponent(p.replace('/blogs/', '').split('/')[0] || '');
+        if (seg && seg !== 'blogs.html') return { mode: 'article', slug: seg };
+      }
+      const qpCat = new URLSearchParams(window.location.search).get('category');
+      if (qpCat) return { mode: 'category', catSlug: qpCat };
+      return { mode: 'home' };
+    }
+
+    function navigateBlogUrl(nextUrl) {
+      if (window.location.pathname + window.location.search === nextUrl) return;
+      history.pushState({}, '', nextUrl);
+      bootRoute();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let cachedCatalog = null;
+    async function loadBlogsPayload() {
+      if (cachedCatalog) return cachedCatalog;
+      const res = await fetch('/api/blogs');
+      const data = await res.json();
+      cachedCatalog = {
+        blogs: (data.success && Array.isArray(data.blogs)) ? data.blogs : [],
+        categories: (Array.isArray(data.categories) && data.categories.length) ? data.categories : FALLBACK_BLOG_CATEGORIES
+      };
+      return cachedCatalog;
+    }
+
+    function renderExploreCard(b) {
+      const url = `/blogs/${encodeURIComponent(b.slug || b.id)}`;
+      const cover = normImg(b.image || b.banner_image);
       return `
-        <article class="blog-card" data-category="${catSafe}">
-          <a href="${slugUrl}" class="blog-card-img-link" aria-label="Read ${titleSafe}">
-            <img loading="lazy" src="${imgUrl}" alt="${titleSafe}" class="blog-card-img">
+        <article class="blgx-article-card">
+          <a href="${url}" data-blog-nav="${url}" class="blgx-article-card-media" aria-label="Read ${escSafe(b.title)}">
+            <img loading="lazy" src="${escSafe(cover)}" alt="${escSafe(b.title)}">
           </a>
-          <div class="blog-card-body">
-            <div>
-              <span class="blog-badge">${catSafe}</span>
-              <h3 style="font-size:18px; line-height:1.38; margin:0 0 10px;">
-                <a href="${slugUrl}" class="blog-card-title-link">${titleSafe}</a>
-              </h3>
-              <p style="font-size:13.5px; color:var(--color-muted); line-height:1.62; margin:0 0 16px;">${excerptSafe}</p>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #ecf7f9; padding-top:14px; font-size:12.5px; color:var(--color-muted);">
-              <span>⏱ ${readTimeSafe}</span>
-              <a href="${slugUrl}" class="blog-read-btn">Read Article →</a>
-            </div>
+          <div class="blgx-article-card-body">
+            <span class="blgx-cat-tag">${escSafe(b.category)}</span>
+            <h3 class="blgx-card-title" style="font-size:18.5px;">
+              <a href="${url}" data-blog-nav="${url}">${escSafe(b.title)}</a>
+            </h3>
+            <div class="blgx-card-meta">${escSafe(formatDate(b.published_at || b.created_at))} · ${escSafe(b.read_time || '4 min read')}</div>
+            <p class="blgx-card-excerpt">${escSafe(b.excerpt || '')}</p>
+            <a href="${url}" data-blog-nav="${url}" class="blgx-read-link">Read Article →</a>
           </div>
         </article>
       `;
     }
 
-    function initBlogs3DHero() {
-      const stage = document.getElementById('blogs-3d-stage');
-      const canvas = document.getElementById('blogs-3d-canvas');
-      if (!stage || !canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+    function renderGridWithControls({ allBlogs, categories, activeCatMeta, containerPrefix = '' }) {
+      const state = { search: '', sort: 'latest', page: 1, perPage: 6 };
+      const countEl = document.getElementById('blgx-grid-count');
+      const gridEl = document.getElementById('blgx-explore-grid');
+      const pagEl = document.getElementById('blgx-pagination');
+      const searchEl = document.getElementById('blgx-search-box');
+      const sortEl = document.getElementById('blgx-sort-select');
 
-      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let width = 460;
-      let height = 420;
-      let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      function resize() {
-        const rect = stage.getBoundingClientRect();
-        width = Math.max(240, rect.width || 460);
-        height = Math.max(220, rect.height || 420);
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-      }
-      resize();
-      window.addEventListener('resize', resize);
-
-      function rotPt(x, y, z, rx, ry, rz = 0) {
-        if (rz) {
-          const cz = Math.cos(rz), sz = Math.sin(rz);
-          const tx = x * cz - y * sz, ty = x * sz + y * cz;
-          x = tx; y = ty;
-        }
-        const cy = Math.cos(ry), sy = Math.sin(ry);
-        const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-        const cx = Math.cos(rx), sx = Math.sin(rx);
-        const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
-        return [x1, y2, z2];
-      }
-
-      function clampByte(n) { return Math.max(0, Math.min(255, Math.round(n))); }
-
-      function shadeColor(nx, ny, nz, baseRgb, shiny = 22) {
-        const lx = -0.48, ly = 0.72, lz = 0.86;
-        const lLen = Math.hypot(lx, ly, lz);
-        const dx = lx / lLen, dy = ly / lLen, dz = lz / lLen;
-        const diff = Math.max(0, nx * dx + ny * dy + nz * dz);
-        const hx = dx, hy = dy, hz = dz + 1;
-        const hLen = Math.hypot(hx, hy, hz);
-        const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen), shiny);
-        const light = 0.66 + diff * 0.34;
-        const r = baseRgb[0] * light + spec * 115;
-        const g = baseRgb[1] * light + spec * 130 + (1 - diff) * 10;
-        const b = baseRgb[2] * light + spec * 135 + (1 - diff) * 12;
-        return `rgb(${clampByte(r)},${clampByte(g)},${clampByte(b)})`;
-      }
-
-      function addBox(queue, cx0, cy0, cz0, w, h, d, baseRgb, rx, ry, scalePx, scx, scy, fov, camDist, shiny = 22) {
-        const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
-        const verts = [
-          [-hw, -hh, -hd], [hw, -hh, -hd], [hw, hh, -hd], [-hw, hh, -hd],
-          [-hw, -hh, hd],  [hw, -hh, hd],  [hw, hh, hd],  [-hw, hh, hd]
-        ].map(([x, y, z]) => {
-          const [rxp, ryp, rzp] = rotPt(x + cx0, y + cy0, z + cz0, rx, ry);
-          const persp = fov / Math.max(120, camDist - rzp * scalePx);
-          return { sx: scx + rxp * scalePx * persp, sy: scy - ryp * scalePx * persp, rz: rzp };
+      function apply() {
+        const q = state.search.trim().toLowerCase();
+        let list = allBlogs.filter(b => {
+          const mCat = !activeCatMeta || (String(b.category || '').toLowerCase() === activeCatMeta.name.toLowerCase());
+          const mSearch = !q ||
+            (b.title || '').toLowerCase().includes(q) ||
+            (b.excerpt || '').toLowerCase().includes(q) ||
+            (b.category || '').toLowerCase().includes(q);
+          return mCat && mSearch;
         });
 
-        const faces = [
-          { idx: [4, 5, 6, 7], n: [0, 0, 1] },
-          { idx: [1, 0, 3, 2], n: [0, 0, -1] },
-          { idx: [0, 4, 7, 3], n: [-1, 0, 0] },
-          { idx: [5, 1, 2, 6], n: [1, 0, 0] },
-          { idx: [3, 7, 6, 2], n: [0, 1, 0] },
-          { idx: [0, 1, 5, 4], n: [0, -1, 0] }
-        ];
-
-        for (const f of faces) {
-          const [wnx, wny, wnz] = rotPt(f.n[0], f.n[1], f.n[2], rx, ry);
-          if (wnz < -0.1) continue;
-          const pts = f.idx.map(k => verts[k]);
-          const avgZ = (pts[0].rz + pts[1].rz + pts[2].rz + pts[3].rz) * 0.25;
-          const fill = shadeColor(wnx, wny, wnz, baseRgb, shiny);
-          queue.push({ type: 'quad', z: avgZ, pts, fill, stroke: fill });
+        if (state.sort === 'oldest') {
+          list = list.slice().sort((a, b) => new Date(a.published_at || a.created_at) - new Date(b.published_at || b.created_at));
+        } else if (state.sort === 'title') {
+          list = list.slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
         }
-      }
 
-      const orbits = [
-        { rad: 1.56, tiltX: 0.96, tiltZ: 0.34, speed: 0.85, rgb: '0, 179, 186', alpha: 0.65, dot: '#00b3ba', beads: 2 },
-        { rad: 1.72, tiltX: -0.85, tiltZ: -0.45, speed: -0.62, rgb: '7, 66, 70', alpha: 0.34, dot: '#36dde4', beads: 2 }
-      ];
+        const totalPages = Math.max(1, Math.ceil(list.length / state.perPage));
+        if (state.page > totalPages) state.page = 1;
+        const start = (state.page - 1) * state.perPage;
+        const slice = list.slice(start, start + state.perPage);
 
-      let baseYaw = -0.52;
-      let targetTiltX = 0, targetTiltY = 0, curTiltX = 0, curTiltY = 0;
-      let dragging = false, lastX = 0, isVisible = true;
-      const startTime = performance.now();
-      let lastTime = startTime;
-
-      stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; });
-      window.addEventListener('pointerup', () => { dragging = false; });
-      window.addEventListener('pointermove', e => {
-        const rect = stage.getBoundingClientRect();
-        if (dragging) {
-          baseYaw += (e.clientX - lastX) * 0.012;
-          lastX = e.clientX;
+        if (countEl) countEl.textContent = `Showing ${list.length} article${list.length === 1 ? '' : 's'}`;
+        if (!slice.length) {
+          gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:44px 20px; background:#fff; border:1px solid var(--color-border); border-radius:18px; color:var(--color-muted);">No articles match your current filter. <a href="/blogs" style="color:var(--color-primary); font-weight:700;">View all articles →</a></div>`;
+        } else {
+          gridEl.innerHTML = slice.map(renderExploreCard).join('');
         }
-        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-          targetTiltY = ((e.clientX - rect.left) / rect.width - 0.5) * 0.48;
-          targetTiltX = ((e.clientY - rect.top) / rect.height - 0.5) * 0.32;
-        } else if (!dragging) {
-          targetTiltX = 0;
-          targetTiltY = 0;
-        }
-      });
 
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(entries => { isVisible = entries[0]?.isIntersecting ?? true; }, { threshold: 0.05 }).observe(stage);
-      }
-
-      function frame(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-        const t = (now - startTime) / 1000;
-
-        if (isVisible) {
-          if (!prefersReduced && !dragging) baseYaw += dt * 0.45;
-          curTiltX += (targetTiltX - curTiltX) * 0.08;
-          curTiltY += (targetTiltY - curTiltY) * 0.08;
-
-          const rx = 0.28 + curTiltX + (prefersReduced ? 0 : Math.sin(t * 0.8) * 0.05);
-          const ry = baseYaw + curTiltY;
-          const floatY = prefersReduced ? 0 : Math.sin(t * 1.6) * 0.06;
-
-          ctx.save();
-          ctx.scale(dpr, dpr);
-          ctx.clearRect(0, 0, width, height);
-
-          const scalePx = Math.min(width, height) * 0.235;
-          const fov = 560, camDist = 560;
-          const cx = width * 0.5, cy = height * 0.51;
-
-          // Floor glow shadow
-          const shW = scalePx * (1.28 - floatY * 0.45);
-          const shH = scalePx * 0.26;
-          const shGrad = ctx.createRadialGradient(cx, cy + scalePx * 1.24, 4, cx, cy + scalePx * 1.24, shW);
-          shGrad.addColorStop(0, 'rgba(7, 66, 70, 0.22)');
-          shGrad.addColorStop(0.55, 'rgba(0, 179, 186, 0.11)');
-          shGrad.addColorStop(1, 'rgba(0, 179, 186, 0)');
-          ctx.fillStyle = shGrad;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy + scalePx * 1.24, shW, shH, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          const queue = [];
-
-          // 3D Hardcover Culinary Playbook + Crisp White Paper Block + Metallic Cyan Spine & Bookmark
-          addBox(queue, 0, -0.02 + floatY, 0, 1.34, 1.72, 0.28, [242, 250, 251], rx, ry, scalePx, cx, cy, fov, camDist, 14);
-          addBox(queue, 0.02, -0.02 + floatY, 0.165, 1.40, 1.80, 0.07, [14, 72, 78], rx, ry, scalePx, cx, cy, fov, camDist, 30);
-          addBox(queue, 0.02, -0.02 + floatY, -0.165, 1.40, 1.80, 0.07, [14, 72, 78], rx, ry, scalePx, cx, cy, fov, camDist, 30);
-          // Spine wrapper in bright KTECH Cyan
-          addBox(queue, -0.68, -0.02 + floatY, 0, 0.11, 1.80, 0.40, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 36);
-          // Raised front emblem plaque + floating info cards around guide
-          addBox(queue, 0.05, 0.26 + floatY, 0.225, 0.84, 0.46, 0.04, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 38);
-          addBox(queue, 0.05, -0.22 + floatY, 0.22, 0.72, 0.12, 0.03, [202, 241, 244], rx, ry, scalePx, cx, cy, fov, camDist, 18);
-          addBox(queue, 0.05, -0.44 + floatY, 0.22, 0.56, 0.10, 0.03, [154, 224, 228], rx, ry, scalePx, cx, cy, fov, camDist, 18);
-          // Floating bookmark ribbon tab at bottom
-          addBox(queue, 0.34, -0.96 + floatY, 0.06, 0.18, 0.32, 0.03, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 28);
-          // Floating 3D Knowledge Cards hovering gracefully beside the folio
-          const cardBob = prefersReduced ? 0 : Math.cos(t * 2.0) * 0.06;
-          addBox(queue, 0.86, 0.52 + cardBob, 0.44, 0.46, 0.32, 0.05, [255, 255, 255], rx, ry, scalePx, cx, cy, fov, camDist, 24);
-          addBox(queue, 0.86, 0.56 + cardBob, 0.475, 0.28, 0.07, 0.02, [0, 179, 186], rx, ry, scalePx, cx, cy, fov, camDist, 28);
-          addBox(queue, -0.84, -0.42 - cardBob, 0.42, 0.44, 0.28, 0.05, [242, 253, 254], rx, ry, scalePx, cx, cy, fov, camDist, 24);
-
-          // 3D Orbital Innovation Rings & Glowing Nodes
-          const ringSteps = 60;
-          orbits.forEach((orb, idx) => {
-            const pts = [];
-            for (let i = 0; i < ringSteps; i++) {
-              const a = (i / ringSteps) * Math.PI * 2;
-              const [lx, ly, lz] = rotPt(Math.cos(a) * orb.rad, 0, Math.sin(a) * orb.rad, orb.tiltX, 0, orb.tiltZ);
-              const [rxp, ryp, rzp] = rotPt(lx, ly + floatY * 0.5, lz, rx, ry);
-              const persp = fov / Math.max(120, camDist - rzp * scalePx);
-              pts.push({ sx: cx + rxp * scalePx * persp, sy: cy - ryp * scalePx * persp, rz: rzp });
+        if (pagEl) {
+          if (totalPages <= 1) {
+            pagEl.innerHTML = '';
+          } else {
+            let btns = `<button type="button" class="blgx-page-btn" ${state.page <= 1 ? 'disabled' : ''} data-pg="${state.page - 1}">‹</button>`;
+            for (let p = 1; p <= totalPages; p++) {
+              btns += `<button type="button" class="blgx-page-btn ${p === state.page ? 'active' : ''}" data-pg="${p}">${p}</button>`;
             }
-            for (let i = 0; i < ringSteps; i++) {
-              const p0 = pts[i], p1 = pts[(i + 1) % ringSteps];
-              const mz = (p0.rz + p1.rz) * 0.5;
-              const df = Math.max(0.24, Math.min(1, (mz + orb.rad) / (orb.rad * 1.8)));
-              queue.push({ type: 'line', z: mz, p0, p1, color: `rgba(${orb.rgb}, ${(orb.alpha * df).toFixed(2)})`, lw: 0.9 + df * 1.4 });
-            }
-            for (let b = 0; b < orb.beads; b++) {
-              const ang = (prefersReduced ? 0.9 : t * orb.speed) + b * Math.PI + idx;
-              const [lx, ly, lz] = rotPt(Math.cos(ang) * orb.rad, 0, Math.sin(ang) * orb.rad, orb.tiltX, 0, orb.tiltZ);
-              const [rxp, ryp, rzp] = rotPt(lx, ly + floatY * 0.5, lz, rx, ry);
-              const persp = fov / Math.max(120, camDist - rzp * scalePx);
-              queue.push({ type: 'dot', z: rzp, sx: cx + rxp * scalePx * persp, sy: cy - ryp * scalePx * persp, r: (4.8 + rzp * 0.8) * persp, color: orb.dot });
-            }
-          });
-
-          queue.sort((a, b) => a.z - b.z);
-          for (const item of queue) {
-            if (item.type === 'quad') {
-              ctx.beginPath();
-              ctx.moveTo(item.pts[0].sx, item.pts[0].sy);
-              ctx.lineTo(item.pts[1].sx, item.pts[1].sy);
-              ctx.lineTo(item.pts[2].sx, item.pts[2].sy);
-              ctx.lineTo(item.pts[3].sx, item.pts[3].sy);
-              ctx.closePath();
-              ctx.fillStyle = item.fill;
-              ctx.fill();
-              ctx.strokeStyle = item.stroke;
-              ctx.lineWidth = 0.65;
-              ctx.stroke();
-            } else if (item.type === 'line') {
-              ctx.beginPath();
-              ctx.moveTo(item.p0.sx, item.p0.sy);
-              ctx.lineTo(item.p1.sx, item.p1.sy);
-              ctx.strokeStyle = item.color;
-              ctx.lineWidth = item.lw;
-              ctx.stroke();
-            } else if (item.type === 'dot') {
-              const g = ctx.createRadialGradient(item.sx - item.r * 0.25, item.sy - item.r * 0.25, 0.5, item.sx, item.sy, item.r * 2.2);
-              g.addColorStop(0, '#ffffff');
-              g.addColorStop(0.35, item.color);
-              g.addColorStop(1, 'rgba(0, 179, 186, 0)');
-              ctx.fillStyle = g;
-              ctx.beginPath();
-              ctx.arc(item.sx, item.sy, item.r * 2.2, 0, Math.PI * 2);
-              ctx.fill();
-            }
+            btns += `<button type="button" class="blgx-page-btn" ${state.page >= totalPages ? 'disabled' : ''} data-pg="${state.page + 1}">›</button>`;
+            pagEl.innerHTML = btns;
+            pagEl.querySelectorAll('[data-pg]').forEach(b => {
+              b.addEventListener('click', () => {
+                state.page = Number(b.getAttribute('data-pg'));
+                apply();
+              });
+            });
           }
-          ctx.restore();
         }
-        requestAnimationFrame(frame);
       }
-      requestAnimationFrame(frame);
+
+      searchEl?.addEventListener('input', () => { state.search = searchEl.value; state.page = 1; apply(); });
+      sortEl?.addEventListener('change', () => { state.sort = sortEl.value; state.page = 1; apply(); });
+      apply();
     }
 
-    async function renderBlogsListView(main) {
-      document.title = 'Blogs & Product Guides | KTECH Home Appliances';
-      main.innerHTML = `
-        <section class="page-hero blog-hero-split section-waves">
-          <div class="container split" style="align-items:center;">
+    function renderCategoryPillsHtml(categories, allBlogs, activeCatMeta) {
+      const counts = {};
+      allBlogs.forEach(b => {
+        const k = String(b.category || '').toLowerCase();
+        counts[k] = (counts[k] || 0) + 1;
+      });
+      return `
+        <div class="blgx-cat-pills" role="navigation" aria-label="Blog Categories">
+          <a href="/blogs" class="blgx-cat-pill ${!activeCatMeta ? 'active' : ''}" data-blog-nav="/blogs">All Articles (${allBlogs.length})</a>
+          ${categories.map(c => {
+            const cnt = counts[c.name.toLowerCase()] || 0;
+            const isAct = activeCatMeta && activeCatMeta.slug === c.slug;
+            const href = `/blogs/category/${encodeURIComponent(c.slug)}`;
+            return `<a href="${href}" class="blgx-cat-pill ${isAct ? 'active' : ''}" data-blog-nav="${href}">${escSafe(c.name)}${cnt ? ` (${cnt})` : ''}</a>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function bindBlogNavLinks(container) {
+      if (!container || container.dataset.blogNavDelegated) return;
+      container.dataset.blogNavDelegated = '1';
+      container.addEventListener('click', e => {
+        const el = e.target.closest('[data-blog-nav]');
+        if (!el || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        navigateBlogUrl(el.getAttribute('data-blog-nav'));
+      });
+    }
+
+    async function renderHomeView(main) {
+      const { blogs, categories } = await loadBlogsPayload();
+      document.title = 'Blogs & Insights | KTECH Home Appliances';
+
+      const featuredPool = blogs.filter(b => Number(b.featured) === 1);
+      const featList = (featuredPool.length >= 3 ? featuredPool : blogs).slice(0, 3);
+      const lead = featList[0];
+      const side1 = featList[1];
+      const side2 = featList[2];
+
+      const sideCardHtml = item => item ? `
+        <article class="blgx-feat-side">
+          <a href="/blogs/${encodeURIComponent(item.slug || item.id)}" class="blgx-feat-side-img" data-blog-nav="/blogs/${encodeURIComponent(item.slug || item.id)}">
+            <img src="${escSafe(normImg(item.image || item.banner_image))}" alt="${escSafe(item.title)}">
+          </a>
+          <div class="blgx-feat-side-body">
             <div>
-              <div class="breadcrumbs">
+              <span class="blgx-cat-tag">${escSafe(item.category)}</span>
+              <h3 class="blgx-card-title" style="font-size:17.5px;">
+                <a href="/blogs/${encodeURIComponent(item.slug || item.id)}" data-blog-nav="/blogs/${encodeURIComponent(item.slug || item.id)}">${escSafe(item.title)}</a>
+              </h3>
+              <div class="blgx-card-meta">${escSafe(formatDate(item.published_at || item.created_at))} · ${escSafe(item.read_time || '4 min read')}</div>
+            </div>
+            <a href="/blogs/${encodeURIComponent(item.slug || item.id)}" class="blgx-read-link" data-blog-nav="/blogs/${encodeURIComponent(item.slug || item.id)}">Read Article →</a>
+          </div>
+        </article>
+      ` : '';
+
+      main.innerHTML = `
+        <!-- Sec1: Hero with Circular Orbital Collage -->
+        <section class="blgx-hero">
+          <div class="container blgx-hero-inner">
+            <div>
+              <div class="blgx-breadcrumbs">
                 <a href="/">Home</a>
-                <span class="separator">›</span>
-                <span class="current">Blogs & Guides</span>
+                <span>›</span>
+                <span class="current">Blog</span>
               </div>
-              <span class="eyebrow">✦ KITCHEN INSIGHTS &amp; EXPERT TIPS</span>
-              <h1>Blogs &amp; <em>Product Guides</em></h1>
-              <p style="margin:0 0 22px; max-width:560px;">Helpful advice, kitchen appliance maintenance tips, and practical gifting inspiration to make everyday living easier.</p>
-              <div class="button-row">
-                <a class="btn btn-primary" href="#blogs-section">Explore All Guides ↓</a>
-                <a class="btn btn-outline" href="/products">Browse Catalogue ↗</a>
-              </div>
+              <h1>Blogs &amp; <em>Insights</em></h1>
+              <p class="blgx-hero-lead">Inspiration for your kitchen, thoughtful corporate gifting and practical product decisions.</p>
+              <a href="#explore-articles" class="blgx-hero-cta-link">Explore Articles →</a>
             </div>
-            <div class="blogs-3d-art">
-              <div class="about-3d-stage" id="blogs-3d-stage" aria-label="Interactive 3D KTECH Kitchen Guides Showcase">
-                <div class="about-3d-glow" aria-hidden="true"></div>
-                <canvas id="blogs-3d-canvas" class="about-3d-canvas" role="img" aria-label="3D floating KTECH Culinary Handbook and Guide Cards"></canvas>
-                <div class="about-3d-chip chip-top-left" aria-hidden="true">
-                  <span class="chip-dot"></span>
-                  <span>Expert Buying Guides</span>
-                </div>
-                <div class="about-3d-chip chip-bottom-right" aria-hidden="true">
-                  <span class="chip-dot"></span>
-                  <span>Care &amp; Gifting Tips</span>
-                </div>
-                <div class="about-3d-hint" aria-hidden="true">Drag to rotate · Hover to tilt</div>
+            <div class="blgx-orbital-collage" aria-hidden="true">
+              <div class="blgx-orbit-ring blgx-orbit-ring--outer"></div>
+              <div class="blgx-orbit-ring blgx-orbit-ring--dashed"></div>
+              <div class="blgx-circle-main">
+                <img src="/Images/Home/hero-banner.jpg" alt="KTECH Kitchenware Collection">
+              </div>
+              <div class="blgx-circle-sub blgx-circle-sub--top">
+                <img src="/Images/Home/blog-corporate-gifting.jpg" alt="Corporate Gifting Showcase">
+              </div>
+              <div class="blgx-circle-sub blgx-circle-sub--bottom">
+                <img src="/Images/Home/solution-festival-gifting.jpg" alt="Kitchen Appliances Showcase">
               </div>
             </div>
           </div>
         </section>
 
-        <section class="section" id="blogs-section">
+        <!-- Sec2: Featured Articles Bento -->
+        ${lead ? `
+        <section class="blgx-section" style="padding-bottom:26px;">
           <div class="container">
-            <div class="blog-filter-bar">
-              <div class="blog-filter-pills" id="blog-filter-pills">
-                <button type="button" class="blog-filter-pill active" data-cat="">All Guides</button>
-              </div>
-              <span id="blogs-count-label" style="font-size:13px; font-weight:700; color:#007f86;">Loading...</span>
+            <div class="blgx-section-head">
+              <h2>Featured <em>Articles</em></h2>
+              <p>Curated insights for your home, business and special occasions.</p>
             </div>
-
-            <div class="blog-grid" id="blogs-container">
-              <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--color-muted);">
-                Loading articles from database...
+            <div class="blgx-featured-bento">
+              <article class="blgx-feat-main">
+                <a href="/blogs/${encodeURIComponent(lead.slug || lead.id)}" class="blgx-feat-main-img" data-blog-nav="/blogs/${encodeURIComponent(lead.slug || lead.id)}">
+                  <img src="${escSafe(normImg(lead.banner_image || lead.image))}" alt="${escSafe(lead.title)}">
+                </a>
+                <div class="blgx-feat-main-body">
+                  <span class="blgx-cat-tag">${escSafe(lead.category)}</span>
+                  <h3 class="blgx-card-title" style="font-size:22px;">
+                    <a href="/blogs/${encodeURIComponent(lead.slug || lead.id)}" data-blog-nav="/blogs/${encodeURIComponent(lead.slug || lead.id)}">${escSafe(lead.title)}</a>
+                  </h3>
+                  <div class="blgx-card-meta">${escSafe(formatDate(lead.published_at || lead.created_at))} · ${escSafe(lead.read_time || '5 min read')}</div>
+                  <p class="blgx-card-excerpt">${escSafe(lead.excerpt || '')}</p>
+                  <a href="/blogs/${encodeURIComponent(lead.slug || lead.id)}" class="blgx-read-link" data-blog-nav="/blogs/${encodeURIComponent(lead.slug || lead.id)}">Read Article →</a>
+                </div>
+              </article>
+              <div class="blgx-feat-stack">
+                ${sideCardHtml(side1)}
+                ${sideCardHtml(side2)}
               </div>
             </div>
           </div>
         </section>
+        ` : ''}
 
-        <section class="section section-waves" style="background:#effcfc; border-top:1px solid var(--color-border); padding:65px 0;">
-          <div class="container centered">
-            <span class="eyebrow">HAVE QUESTIONS ABOUT OUR PRODUCTS?</span>
-            <h2 style="font-size:34px; margin:14px 0;">Speak with Our <em>Culinary Specialists</em></h2>
-            <p style="max-width:580px; margin:0 auto 24px;">Need guidance selecting the right mixer wattage, gas stove burner setup, or pressure cooker capacity? Our team is happy to help.</p>
-            <div class="button-row" style="justify-content:center;">
-              <a href="/contact" class="btn btn-primary">Contact Kitchen Specialists ↗</a>
-              <a href="/products" class="btn btn-outline">Explore Products ↗</a>
+        <!-- Sec3: Explore Articles with Strictly Ordered 6 Categories -->
+        <section id="explore-articles" class="blgx-section" style="padding-top:34px;">
+          <div class="container">
+            <div class="blgx-explore-header">
+              <div class="blgx-section-head" style="margin:0;">
+                <h2>Explore <em>Articles</em></h2>
+              </div>
+              <div class="blgx-search-input-wrap">
+                <span class="blgx-search-icon" aria-hidden="true">🔍</span>
+                <input id="blgx-search-box" type="search" placeholder="Search articles..." aria-label="Search blog articles">
+              </div>
+            </div>
+
+            ${renderCategoryPillsHtml(categories, blogs, null)}
+
+            <div class="blgx-subbar">
+              <div>
+                <h3>Latest Articles</h3>
+                <span id="blgx-grid-count" style="font-size:12.5px; color:var(--color-muted);"></span>
+              </div>
+              <select id="blgx-sort-select" class="blgx-sort-select" aria-label="Sort articles">
+                <option value="latest">Sort by: Latest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="title">Title: A – Z</option>
+              </select>
+            </div>
+
+            <div id="blgx-explore-grid" class="blgx-grid-3"></div>
+            <div id="blgx-pagination" class="blgx-pagination"></div>
+          </div>
+        </section>
+
+        <!-- Sec4: Looking for the Perfect Bulk Gift CTA -->
+        <section class="blgx-section" style="padding-top:10px;">
+          <div class="container">
+            <div class="blgx-cta-box">
+              <div>
+                <h2>Looking for the Perfect Bulk Gift?</h2>
+                <p>Find quality kitchen and home appliances for corporate gifting, wedding return gifts and wholesale requirements.</p>
+              </div>
+              <div class="button-row" style="margin:0;">
+                <a href="/bulk-solutions" class="btn btn-primary">Explore Bulk Solutions →</a>
+                <a href="/request-quote" class="btn btn-outline">Request a Quote</a>
+              </div>
             </div>
           </div>
         </section>
       `;
 
-      initBlogs3DHero();
-
-      try {
-        const res = await fetch('/api/blogs');
-        const data = await res.json();
-        const container = document.getElementById('blogs-container');
-        const countLbl = document.getElementById('blogs-count-label');
-        const pillsWrap = document.getElementById('blog-filter-pills');
-        const allBlogs = (data.success && Array.isArray(data.blogs)) ? data.blogs : [];
-
-        const cats = [...new Set(allBlogs.map(b => b.category).filter(Boolean))];
-        if (pillsWrap) {
-          pillsWrap.innerHTML = `<button type="button" class="blog-filter-pill active" data-cat="">All Guides (${allBlogs.length})</button>` +
-            cats.map(c => `<button type="button" class="blog-filter-pill" data-cat="${escHtmlSafe(c)}">${escHtmlSafe(c)}</button>`).join('');
-        }
-
-        function draw(catFilter = '') {
-          const list = catFilter ? allBlogs.filter(b => b.category === catFilter) : allBlogs;
-          if (countLbl) countLbl.textContent = `${list.length} Article${list.length === 1 ? '' : 's'}`;
-          if (!list.length) {
-            container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--color-muted);">No articles found in this category.</div>`;
-            return;
-          }
-          container.innerHTML = list.map(renderBlogCardHtml).join('');
-        }
-
-        draw('');
-        pillsWrap?.querySelectorAll('.blog-filter-pill').forEach(btn => {
-          btn.addEventListener('click', () => {
-            pillsWrap.querySelectorAll('.blog-filter-pill').forEach(p => p.classList.remove('active'));
-            btn.classList.add('active');
-            draw(btn.getAttribute('data-cat') || '');
-          });
-        });
-      } catch (err) {
-        console.warn('Blogs API error:', err);
-      }
+      bindBlogNavLinks(main);
+      renderGridWithControls({ allBlogs: blogs, categories, activeCatMeta: null });
     }
 
-    async function renderSingleBlogView(main, slug) {
-      try {
-        const res = await fetch(`/api/blogs/${encodeURIComponent(slug)}`);
-        const data = await res.json();
-        if (!res.ok || !data.success || !data.blog) {
-          main.innerHTML = `
-            <section class="section" style="padding:80px 0;">
-              <div class="container centered">
-                <span class="eyebrow">404 · ARTICLE NOT FOUND</span>
-                <h1 style="margin:12px 0;">Guide Not Found</h1>
-                <p style="max-width:520px; margin:0 auto 24px; color:var(--color-muted);">The blog post you requested may have moved or been updated.</p>
-                <a href="/blogs" class="btn btn-primary">← Back to All Blogs</a>
-              </div>
-            </section>
-          `;
-          return;
-        }
+    async function renderCategoryView(main, catSlug) {
+      const { blogs, categories } = await loadBlogsPayload();
+      const q = String(catSlug || '').toLowerCase();
+      const catMeta = categories.find(c => c.slug === q || c.name.toLowerCase() === q) || categories[0];
 
-        const b = data.blog;
-        const related = Array.isArray(data.related) ? data.related : [];
-        const titleSafe = escHtmlSafe(b.title);
-        const catSafe = escHtmlSafe(b.category);
-        const authorSafe = escHtmlSafe(b.author || 'KTECH Kitchen Specialists');
-        const readSafe = escHtmlSafe(b.read_time || '4 min read');
-        const excerptSafe = escHtmlSafe(b.excerpt || '');
-        const imgUrl = normImg(b.image);
-        const dateStr = b.published_at ? new Date(b.published_at.replace(' ', 'T')).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Nov 2026';
+      document.title = `${catMeta.name} | KTECH Blog`;
 
-        document.title = `${b.title} | KTECH Home Appliances`;
-        const metaDesc = document.querySelector('meta[name="description"]');
-        if (metaDesc && b.excerpt) metaDesc.setAttribute('content', b.excerpt);
-
-        main.innerHTML = `
-          <section class="page-hero section-waves" style="padding:36px 0 42px; text-align:left;">
-            <div class="container blog-article-wrap">
-              <div class="breadcrumbs" style="justify-content:flex-start;">
+      main.innerHTML = `
+        <section class="blgx-cat-hero">
+          <div class="container blgx-cat-hero-grid">
+            <div>
+              <div class="blgx-breadcrumbs">
                 <a href="/">Home</a>
-                <span class="separator">›</span>
-                <a href="/blogs">Blogs &amp; Guides</a>
-                <span class="separator">›</span>
-                <span class="current">${titleSafe}</span>
+                <span>›</span>
+                <a href="/blogs" data-blog-nav="/blogs">Blog</a>
+                <span>›</span>
+                <span class="current">${escSafe(catMeta.name)}</span>
               </div>
-              <span class="blog-badge" style="margin-bottom:12px;">${catSafe}</span>
-              <h1 style="font-size:clamp(26px,3.6vw,42px); line-height:1.18; margin:0 0 14px;">${titleSafe}</h1>
-              <p style="font-size:16px; color:var(--color-body); margin:0 0 16px; max-width:780px;">${excerptSafe}</p>
-              <div style="display:flex; flex-wrap:wrap; gap:14px 22px; font-size:13px; color:var(--color-muted); font-weight:600;">
-                <span>✍ ${authorSafe}</span>
-                <span>📅 ${escHtmlSafe(dateStr)}</span>
-                <span>⏱ ${readSafe}</span>
-                <a href="/blogs" style="color:#008d93; font-weight:700; margin-left:auto;">← Back to All Blogs</a>
+              <h1>${escSafe(catMeta.name)}</h1>
+              <p class="blgx-hero-lead" style="margin-bottom:0;">${escSafe(catMeta.description)}</p>
+            </div>
+            <div class="blgx-cat-hero-media">
+              <img src="${escSafe(normImg(catMeta.image))}" alt="${escSafe(catMeta.name)}">
+            </div>
+          </div>
+        </section>
+
+        <section class="blgx-section">
+          <div class="container">
+            ${renderCategoryPillsHtml(categories, blogs, catMeta)}
+
+            <div class="blgx-subbar">
+              <div>
+                <h3>Latest Articles</h3>
+                <span id="blgx-grid-count" style="font-size:12.5px; color:var(--color-muted);"></span>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <div class="blgx-search-input-wrap">
+                  <span class="blgx-search-icon" aria-hidden="true">🔍</span>
+                  <input id="blgx-search-box" type="search" placeholder="Search articles..." aria-label="Search category articles">
+                </div>
+                <select id="blgx-sort-select" class="blgx-sort-select" aria-label="Sort category articles">
+                  <option value="latest">Latest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="title">Title: A – Z</option>
+                </select>
               </div>
             </div>
-          </section>
 
-          <section class="section" style="padding-top:34px;">
-            <div class="container blog-article-wrap">
-              <img src="${imgUrl}" alt="${titleSafe}" class="blog-article-cover">
+            <div id="blgx-explore-grid" class="blgx-grid-3"></div>
+            <div id="blgx-pagination" class="blgx-pagination"></div>
+          </div>
+        </section>
 
-              <article class="blog-article-body">
-                ${b.content && b.content.includes('<') ? b.content : `<p>${escHtmlSafe(b.content)}</p>`}
+        <section class="blgx-section" style="padding-top:10px;">
+          <div class="container">
+            <div class="blgx-cta-box">
+              <div>
+                <h2>Planning a ${escSafe(catMeta.name)} Order?</h2>
+                <p>Explore our kitchen and home essentials for your team, clients, events and business requirements.</p>
+              </div>
+              <div class="button-row" style="margin:0;">
+                <a href="/bulk-solutions" class="btn btn-primary">Explore Bulk Solutions →</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
 
-                <div style="margin-top:28px; padding:20px 22px; background:#effcfc; border:1px solid #bce8eb; border-radius:16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
-                  <div>
-                    <strong style="display:block; color:var(--color-heading); font-size:15.5px;">Need Expert Product Recommendations?</strong>
-                    <span style="font-size:13px; color:var(--color-muted);">Explore KTECH cookware &amp; appliances or request factory-direct pricing.</span>
-                  </div>
-                  <div class="button-row" style="margin:0;">
-                    <a href="/products" class="btn btn-primary btn-small">Browse Products ↗</a>
-                    <a href="/contact" class="btn btn-outline btn-small" onclick="event.preventDefault(); if(window.selectProductForEnquiry) selectProductForEnquiry('Blog Inquiry: ${escHtmlSafe(b.title).replace(/'/g, "\\'")}');">Enquire Now ↗</a>
-                  </div>
-                </div>
-              </article>
+      bindBlogNavLinks(main);
+      renderGridWithControls({ allBlogs: blogs, categories, activeCatMeta: catMeta });
+    }
 
-              ${related.length ? `
-                <div style="margin-top:56px;">
-                  <span class="eyebrow">CONTINUE READING</span>
-                  <h2 style="font-size:26px; margin:10px 0 22px;">More Kitchen <em>Guides</em></h2>
-                  <div class="blog-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));">
-                    ${related.map(renderBlogCardHtml).join('')}
-                  </div>
-                </div>
-              ` : ''}
+    async function renderArticleView(main, slug) {
+      const res = await fetch(`/api/blogs/${encodeURIComponent(slug)}`);
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.blog) {
+        main.innerHTML = `
+          <section class="blgx-section">
+            <div class="container centered">
+              <span class="eyebrow">404 · ARTICLE NOT FOUND</span>
+              <h1 style="margin:12px 0;">Guide Not Found</h1>
+              <p style="max-width:520px; margin:0 auto 24px; color:var(--color-muted);">This article could not be found or has been moved.</p>
+              <a href="/blogs" class="btn btn-primary" data-blog-nav="/blogs">← Back to All Blogs</a>
             </div>
           </section>
         `;
+        bindBlogNavLinks(main);
+        return;
+      }
+
+      const b = data.blog;
+      const categories = (Array.isArray(data.categories) && data.categories.length) ? data.categories : FALLBACK_BLOG_CATEGORIES;
+      const relatedBlogs = Array.isArray(data.related) ? data.related : [];
+      const relatedProds = Array.isArray(data.relatedProducts) ? data.relatedProducts : [];
+      const catMeta = categories.find(c => c.name.toLowerCase() === String(b.category || '').toLowerCase());
+      const catHref = catMeta ? `/blogs/category/${encodeURIComponent(catMeta.slug)}` : '/blogs';
+      const bannerUrl = normImg(b.banner_image || b.image);
+      const authorName = b.author || 'KTECH Editorial Team';
+      const authorInitial = authorName.trim().charAt(0).toUpperCase() || 'K';
+      const dateStr = formatDate(b.published_at || b.created_at);
+
+      let faqsArr = [];
+      try {
+        faqsArr = typeof b.faqs === 'string' ? JSON.parse(b.faqs || '[]') : (b.faqs || []);
+        if (!Array.isArray(faqsArr)) faqsArr = [];
+      } catch (_) { faqsArr = []; }
+
+      document.title = b.seo_title || `${b.title} | KTECH Home Appliances`;
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc && (b.seo_description || b.excerpt)) metaDesc.setAttribute('content', b.seo_description || b.excerpt);
+
+      main.innerHTML = `
+        <!-- Full-Width Banner Hero with Overlaid Title Card -->
+        <section class="blgx-article-hero">
+          <img src="${escSafe(bannerUrl)}" alt="${escSafe(b.title)}" class="blgx-article-banner-img">
+          <div class="blgx-article-banner-scrim" aria-hidden="true"></div>
+          <div class="container">
+            <div class="blgx-article-float-card">
+              <div class="blgx-breadcrumbs" style="margin-bottom:10px;">
+                <a href="/">Home</a>
+                <span>›</span>
+                <a href="/blogs" data-blog-nav="/blogs">Blog</a>
+                <span>›</span>
+                <a href="${escSafe(catHref)}" data-blog-nav="${escSafe(catHref)}">${escSafe(b.category)}</a>
+                <span>›</span>
+                <span class="current">${escSafe(b.title)}</span>
+              </div>
+              <span class="eyebrow">${escSafe(b.category)}</span>
+              <h1>${escSafe(b.title)}</h1>
+              <p style="margin:0; font-size:14.5px; color:var(--color-muted); line-height:1.55;">${escSafe(b.excerpt || '')}</p>
+              <div class="blgx-author-bar">
+                <div class="blgx-author-left">
+                  <span class="blgx-author-avatar">${escSafe(authorInitial)}</span>
+                  <div style="font-size:12.5px;">
+                    <strong style="display:block; color:var(--color-heading);">${escSafe(authorName)}</strong>
+                    <span style="color:var(--color-muted);">${escSafe(dateStr)} · ${escSafe(b.read_time || '5 min read')}</span>
+                  </div>
+                </div>
+                <button type="button" id="blgx-top-share-btn" class="blgx-share-link">Share article ↗</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2-Column Reading Layout: Sticky Sidebar (TOC + Categories) & Editorial Body -->
+        <section class="blgx-section">
+          <div class="container blgx-reader-grid">
+            <aside class="blgx-sidebar" aria-label="Article Navigation">
+              <div class="blgx-side-card" id="blgx-toc-card">
+                <h3>Table of Contents</h3>
+                <nav class="blgx-toc-list" id="blgx-toc-list"></nav>
+              </div>
+
+              <div class="blgx-side-card">
+                <h3>Blog Categories</h3>
+                <nav class="blgx-side-cats">
+                  <a href="/blogs" class="blgx-side-cat-link" data-blog-nav="/blogs"><span>All Articles</span><span>›</span></a>
+                  ${categories.map(c => {
+                    const isAct = catMeta && catMeta.slug === c.slug;
+                    const href = `/blogs/category/${encodeURIComponent(c.slug)}`;
+                    return `<a href="${href}" class="blgx-side-cat-link ${isAct ? 'active' : ''}" data-blog-nav="${href}"><span>${escSafe(c.name)}</span><span>›</span></a>`;
+                  }).join('')}
+                </nav>
+              </div>
+            </aside>
+
+            <div>
+              <article id="blgx-prose-body" class="blgx-prose">
+                ${sanitizeBlogHtml(b.content)}
+              </article>
+
+              <div class="blgx-mid-callout">
+                <strong>Planning a ${escSafe(b.category)} order?</strong>
+                <span>Explore our catalogue or <a href="/bulk-solutions" style="color:var(--color-primary-dark); font-weight:700; text-decoration:underline;">contact our Bulk Solutions team</a> to discuss your requirements.</span>
+              </div>
+
+              ${faqsArr.length ? `
+                <div class="blgx-faq-block">
+                  <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:24px; margin:0 0 14px; color:var(--color-heading);">Frequently Asked Questions</h2>
+                  ${faqsArr.map((f, idx) => `
+                    <div class="blgx-faq-item ${idx === 0 ? 'open' : ''}">
+                      <button type="button" class="blgx-faq-trigger" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+                        <span>${escSafe(f.q)}</span>
+                        <span>${idx === 0 ? '−' : '+'}</span>
+                      </button>
+                      <div class="blgx-faq-panel">${escSafe(f.a)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <div class="blgx-share-bar">
+                <span>Share this article:</span>
+                <a class="blgx-share-link" id="blgx-share-li" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <span>·</span>
+                <a class="blgx-share-link" id="blgx-share-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <span>·</span>
+                <button type="button" class="blgx-share-link" id="blgx-share-copy">Copy link</button>
+                <span id="blgx-copy-msg" style="color:#008c92; font-weight:700;"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Conversion CTA -->
+        <section class="blgx-section" style="padding-top:0;">
+          <div class="container">
+            <div class="blgx-cta-box">
+              <div>
+                <h2>Planning a ${escSafe(b.category)} Order?</h2>
+                <p>Explore our kitchen and home essentials for your team, clients, events and business requirements.</p>
+              </div>
+              <div class="button-row" style="margin:0;">
+                <a href="/bulk-solutions" class="btn btn-primary">Explore Bulk Solutions →</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Related Products -->
+        ${relatedProds.length ? `
+        <section class="blgx-section" style="background:#f5fdfe; border-top:1px solid var(--color-border);">
+          <div class="container">
+            <div class="blgx-explore-header" style="margin-bottom:20px;">
+              <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:28px; margin:0; color:var(--color-heading);">Related Products</h2>
+              <a href="/products" style="font-size:13.5px; font-weight:700; color:var(--color-primary-dark);">View all products →</a>
+            </div>
+            <div class="blgx-rel-products-grid">
+              ${relatedProds.map(p => {
+                const pUrl = window.getProductUrl ? window.getProductUrl(p) : '/products';
+                const pImg = normImg(p.image);
+                return `
+                  <article class="blgx-rel-prod-card">
+                    <a href="${escSafe(pUrl)}"><img loading="lazy" src="${escSafe(pImg)}" alt="${escSafe(p.name)}"></a>
+                    <h4><a href="${escSafe(pUrl)}">${escSafe(p.name)}</a></h4>
+                    <a href="${escSafe(pUrl)}" class="blgx-read-link" style="font-size:12.5px;">View product →</a>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+        ` : ''}
+
+        <!-- Related Articles -->
+        ${relatedBlogs.length ? `
+        <section class="blgx-section" style="border-top:1px solid var(--color-border);">
+          <div class="container">
+            <div class="blgx-explore-header" style="margin-bottom:20px;">
+              <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:28px; margin:0; color:var(--color-heading);">Related Articles</h2>
+              <a href="/blogs" data-blog-nav="/blogs" style="font-size:13.5px; font-weight:700; color:var(--color-primary-dark);">View all blogs →</a>
+            </div>
+            <div class="blgx-grid-3">
+              ${relatedBlogs.map(renderExploreCard).join('')}
+            </div>
+          </div>
+        </section>
+        ` : ''}
+      `;
+
+      bindBlogNavLinks(main);
+
+      // Dynamically build Table of Contents from h2/h3 headings
+      const prose = document.getElementById('blgx-prose-body');
+      const tocList = document.getElementById('blgx-toc-list');
+      const tocCard = document.getElementById('blgx-toc-card');
+      if (prose && tocList) {
+        const headings = Array.from(prose.querySelectorAll('h2, h3'));
+        if (!headings.length) {
+          if (tocCard) tocCard.style.display = 'none';
+        } else {
+          tocList.innerHTML = headings.map((h, idx) => {
+            const hid = `toc-sec-${idx + 1}`;
+            h.id = hid;
+            return `<a href="#${hid}" class="blgx-toc-link ${idx === 0 ? 'active' : ''}">${idx + 1}. ${escSafe(h.textContent.trim())}</a>`;
+          }).join('');
+          tocList.querySelectorAll('a').forEach(a => {
+            a.addEventListener('click', e => {
+              e.preventDefault();
+              tocList.querySelectorAll('a').forEach(x => x.classList.remove('active'));
+              a.classList.add('active');
+              document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+            });
+          });
+        }
+      }
+
+      // Bind FAQs accordion
+      main.querySelectorAll('.blgx-faq-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = btn.closest('.blgx-faq-item');
+          const open = item.classList.toggle('open');
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.lastElementChild.textContent = open ? '−' : '+';
+        });
+      });
+
+      // Bind social share & copy link
+      const pageUrl = window.location.href;
+      const li = document.getElementById('blgx-share-li');
+      const wa = document.getElementById('blgx-share-wa');
+      if (li) li.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`;
+      if (wa) wa.href = `https://wa.me/?text=${encodeURIComponent(b.title + ' — ' + pageUrl)}`;
+      const copyAction = async () => {
+        try { await navigator.clipboard.writeText(pageUrl); } catch (_) {}
+        const msg = document.getElementById('blgx-copy-msg');
+        if (msg) {
+          msg.textContent = 'Link copied!';
+          setTimeout(() => { msg.textContent = ''; }, 2400);
+        }
+      };
+      document.getElementById('blgx-share-copy')?.addEventListener('click', copyAction);
+      document.getElementById('blgx-top-share-btn')?.addEventListener('click', copyAction);
+    }
+
+    async function bootRoute() {
+      const main = document.getElementById('blogs-main');
+      if (!main) return;
+      const route = parseBlogRoute();
+      try {
+        if (route.mode === 'article') await renderArticleView(main, route.slug);
+        else if (route.mode === 'category') await renderCategoryView(main, route.catSlug);
+        else await renderHomeView(main);
       } catch (err) {
-        console.error('Blog detail load error:', err);
+        console.error('Blog render error:', err);
+        main.innerHTML = `<section class="blgx-section"><div class="container centered"><h2>Unable to load articles</h2><p style="color:var(--color-muted);">Please refresh the page in a moment.</p></div></section>`;
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const main = document.getElementById('blogs-main');
-      if (!main) return;
-      if (activeBlogSlug) renderSingleBlogView(main, activeBlogSlug);
-      else renderBlogsListView(main);
-    });
+    window.addEventListener('popstate', bootRoute);
+    document.addEventListener('DOMContentLoaded', bootRoute);
+  })();
   </script>
 </body>
 </html>
-
