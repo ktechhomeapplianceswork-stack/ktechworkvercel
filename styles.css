@@ -3915,13 +3915,15 @@ a.footer-contact-row:hover {
   transition: transform .2s
 }
 
-.nav-links .nav-dropdown:hover .nav-dropdown-toggle {
+.nav-links .nav-dropdown:hover .nav-dropdown-toggle,
+.nav-links .nav-dropdown.is-open .nav-dropdown-toggle {
   background: #e9fafb !important;
   border-color: #a9dfd1;
   color: var(--color-primary);
 }
 
-.nav-dropdown:hover .nav-dropdown-toggle:after {
+.nav-dropdown:hover .nav-dropdown-toggle:after,
+.nav-dropdown.is-open .nav-dropdown-toggle:after {
   transform: rotate(180deg)
 }
 
@@ -3965,6 +3967,7 @@ a.footer-contact-row:hover {
   }
 
   .nav-dropdown:hover .nav-dropdown-menu.ktech-mega-menu,
+  .nav-dropdown.is-open .nav-dropdown-menu.ktech-mega-menu,
   .nav-dropdown:focus-within .nav-dropdown-menu.ktech-mega-menu {
     display: block;
   }

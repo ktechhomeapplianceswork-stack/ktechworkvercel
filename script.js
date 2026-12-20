@@ -38,9 +38,9 @@ const defaultCategories = [
   ['Electrical Appliances', '/Images/categories/Electronic_Appliances.jpg', 'electrical-appliances'],
   ['Dinner Sets', '/Images/categories/Dinner_Sets.png', 'dinner-sets'],
   ['Drinkware', '/Images/categories/Drinkware.jpg', 'drinkware'],
-  ['Storage Containers', '/Images/categories/Storage_Containers.jpg', 'storage-containers'],
   ['Insulated Hot Boxes', '/Images/categories/Dining_Serving.jpg', 'insulated-hot-boxes'],
   ['Insulated Lunch Boxes', '/Images/categories/Insulated_Lunch_Boxes.jpg', 'insulated-lunch-boxes'],
+  ['Storage Containers', '/Images/categories/Storage_Containers.jpg', 'storage-containers'],
   ['Stainless Steel Combo Sets', '/Images/categories/Combo_Gift_Sets.jpg', 'stainless-steel-combo-sets']
 ];
 
@@ -875,11 +875,6 @@ const megaCategoryDetails = {
     badge: '24H HOT & COLD',
     sub: 'Copper Vacuum Insulated · SS 304 Interior'
   },
-  'storage-containers': {
-    desc: 'Airtight food-grade stainless steel canisters, see-through pantry jars, masala boxes, and dry-food storage sets.',
-    badge: 'AIRTIGHT FRESHNESS',
-    sub: 'Silicone Gasket Seal · SS 304 Pantry Jars'
-  },
   'insulated-hot-boxes': {
     desc: 'Double-wall PUF insulated hotpot casseroles and SS 304 food warmers engineered to keep meals steaming hot for hours.',
     badge: 'THERMAL RETENTION',
@@ -889,6 +884,11 @@ const megaCategoryDetails = {
     desc: 'Spill-proof multi-tier insulated stainless steel office tiffins, school lunch carriers, and insulated meal boxes.',
     badge: 'LEAKPROOF TIFFINS',
     sub: '2 to 4 Tier Carriers · Keeps Meals Warm'
+  },
+  'storage-containers': {
+    desc: 'Airtight food-grade stainless steel canisters, see-through pantry jars, masala boxes, and dry-food storage sets.',
+    badge: 'AIRTIGHT FRESHNESS',
+    sub: 'Silicone Gasket Seal · SS 304 Pantry Jars'
   },
   'stainless-steel-combo-sets': {
     desc: 'Curated multi-piece stainless steel cookware combo sets, wedding return gifts, and factory-direct festive hampers.',
@@ -1207,6 +1207,58 @@ function enhanceHeader() {
     dropdown.innerHTML = buildMegaMenuMarkup(cachedMegaCategories);
     wrapper.appendChild(dropdown);
     wireMegaMenuInteractions(dropdown, cachedMegaCategories);
+
+    // Keep desktop Categories mega-menu open for 1 extra second after pointer leaves
+    let hoverCloseTimer = null;
+    const openMegaMenu = () => {
+      if (hoverCloseTimer) {
+        clearTimeout(hoverCloseTimer);
+        hoverCloseTimer = null;
+      }
+      wrapper.classList.add('is-open');
+    };
+    const scheduleCloseMegaMenu = () => {
+      if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = setTimeout(() => {
+        wrapper.classList.remove('is-open');
+        hoverCloseTimer = null;
+      }, 1000);
+    };
+    const closeMegaMenuNow = () => {
+      if (hoverCloseTimer) {
+        clearTimeout(hoverCloseTimer);
+        hoverCloseTimer = null;
+      }
+      wrapper.classList.remove('is-open');
+    };
+
+    wrapper.addEventListener('mouseenter', openMegaMenu);
+    wrapper.addEventListener('mouseleave', scheduleCloseMegaMenu);
+    dropdown.addEventListener('mouseenter', openMegaMenu);
+
+    if (!window.__ktechMegaMenuDocBound) {
+      window.__ktechMegaMenuDocBound = true;
+      document.addEventListener('pointerdown', ev => {
+        const openDrop = document.querySelector('.nav-dropdown.is-open');
+        if (openDrop && !openDrop.contains(ev.target)) {
+          if (typeof openDrop.__closeMegaMenuNow === 'function') openDrop.__closeMegaMenuNow();
+          else openDrop.classList.remove('is-open');
+        }
+      });
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape') {
+          const openDrop = document.querySelector('.nav-dropdown.is-open');
+          if (openDrop) {
+            if (typeof openDrop.__closeMegaMenuNow === 'function') openDrop.__closeMegaMenuNow();
+            else openDrop.classList.remove('is-open');
+            if (openDrop.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+              document.activeElement.blur();
+            }
+          }
+        }
+      });
+    }
+    wrapper.__closeMegaMenuNow = closeMegaMenuNow;
   }
 }
 
@@ -1381,9 +1433,9 @@ function initMobileDrawer() {
             <a href="/categories/electrical-appliances"><img src="/Images/categories/Electronic_Appliances.jpg" alt="Electrical Appliances"> Electrical Appliances</a>
             <a href="/categories/dinner-sets"><img src="/Images/categories/Dinner_Sets.png" alt="Dinner Sets"> Dinner Sets</a>
             <a href="/categories/drinkware"><img src="/Images/categories/Drinkware.jpg" alt="Drinkware"> Drinkware</a>
-            <a href="/categories/storage-containers"><img src="/Images/categories/Storage_Containers.jpg" alt="Storage Containers"> Storage Containers</a>
             <a href="/categories/insulated-hot-boxes"><img src="/Images/categories/Dining_Serving.jpg" alt="Insulated Hot Boxes"> Insulated Hot Boxes</a>
             <a href="/categories/insulated-lunch-boxes"><img src="/Images/categories/Insulated_Lunch_Boxes.jpg" alt="Insulated Lunch Boxes"> Insulated Lunch Boxes</a>
+            <a href="/categories/storage-containers"><img src="/Images/categories/Storage_Containers.jpg" alt="Storage Containers"> Storage Containers</a>
             <a href="/categories/stainless-steel-combo-sets"><img src="/Images/categories/Combo_Gift_Sets.jpg" alt="Stainless Steel Combo Sets"> Stainless Steel Combo Sets</a>
           </div>
         </div>
@@ -1578,9 +1630,9 @@ if (footer) {
                 <a href="/categories/electrical-appliances"><span class="footer-chevron">›</span> Electrical Appliances</a>
                 <a href="/categories/dinner-sets"><span class="footer-chevron">›</span> Dinner Sets</a>
                 <a href="/categories/drinkware"><span class="footer-chevron">›</span> Drinkware</a>
-                <a href="/categories/storage-containers"><span class="footer-chevron">›</span> Storage Containers</a>
                 <a href="/categories/insulated-hot-boxes"><span class="footer-chevron">›</span> Insulated Hot Boxes</a>
                 <a href="/categories/insulated-lunch-boxes"><span class="footer-chevron">›</span> Insulated Lunch Boxes</a>
+                <a href="/categories/storage-containers"><span class="footer-chevron">›</span> Storage Containers</a>
                 <a href="/categories/stainless-steel-combo-sets"><span class="footer-chevron">›</span> Stainless Steel Combo Sets</a>
               </nav>
             </div>

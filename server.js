@@ -712,8 +712,8 @@ async function getSeoMetadataForRequest(reqPath, baseUrl) {
   const cleanPath = reqPath.split('?')[0];
   let seo = {
     title: 'KTECH Home Appliances | Quality Kitchen Solutions',
-    description: 'Explore KTECH range of Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Storage Containers, Insulated Hot & Lunch Boxes & Stainless Steel Combo Sets.',
-    keywords: 'ktech home appliances, cookware, tri-ply cookware, lpg gas stoves, electrical appliances, insulated hot boxes, storage containers',
+    description: 'Explore KTECH range of Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Insulated Hot & Lunch Boxes, Storage Containers & Stainless Steel Combo Sets.',
+    keywords: 'ktech home appliances, cookware, tri-ply cookware, lpg gas stoves, electrical appliances, insulated hot boxes, insulated lunch boxes, storage containers',
     robots: 'index, follow',
     canonical: `${baseUrl}${cleanPath === '/index.html' ? '/' : cleanPath}`,
     ogTitle: null,
@@ -2563,7 +2563,7 @@ const server = http.createServer(async (req, res) => {
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1">
           <title>404 - Page Not Found | KTECH Home Appliances</title>
-          <link rel="stylesheet" href="/styles.css?v=43">
+          <link rel="stylesheet" href="/styles.css?v=52">
           <style>
             .error-box { max-width: 600px; margin: 90px auto; text-align: center; padding: 40px 24px; background: #fff; border-radius: 24px; border: 1px solid var(--color-border); box-shadow: var(--shadow-card); }
             .error-code { font-family: 'Playfair Display', Georgia, serif; font-size: 72px; color: var(--color-primary); margin: 0; line-height: 1; }

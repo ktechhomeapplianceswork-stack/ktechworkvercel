@@ -179,7 +179,7 @@ async function execBatch(statements) {
 // ==========================================
 let schemaPromise = null;
 let initialCategoriesCount = null;
-const SCHEMA_VERSION = '2026-12-20-v5';
+const SCHEMA_VERSION = '2026-12-20-v6';
 
 async function rawQueryAll(sql, params = []) {
   if (IS_TURSO) {
@@ -487,6 +487,31 @@ async function initSchemaInternal() {
   migrationStmts.push(`UPDATE blogs SET category = 'Guides & Tips', featured = 1 WHERE UPPER(category) = 'BUYING GUIDE'`);
   migrationStmts.push(`UPDATE blogs SET category = 'Kitchen & Appliances', featured = 1 WHERE UPPER(category) = 'PRODUCT GUIDE'`);
   migrationStmts.push(`UPDATE blogs SET banner_image = image WHERE (banner_image IS NULL OR banner_image = '') AND image IS NOT NULL`);
+
+  // Enforce strict official 10-category display order across DB & API
+  const orderedCategoryIds = [
+    'cookware',
+    'triply-cookware',
+    'gas-stoves',
+    'electrical-appliances',
+    'dinner-sets',
+    'drinkware',
+    'insulated-hot-boxes',
+    'insulated-lunch-boxes',
+    'storage-containers',
+    'stainless-steel-combo-sets'
+  ];
+  orderedCategoryIds.forEach((catId, idx) => {
+    migrationStmts.push({
+      sql: `UPDATE categories SET order_num = ?, updated_at = datetime('now') WHERE id = ?`,
+      params: [idx + 1, catId]
+    });
+  });
+
+  migrationStmts.push({
+    sql: `UPDATE page_seo SET seo_description = ? WHERE page_key = 'categories'`,
+    params: ['Browse KTECH 10 official categories: Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Insulated Hot Boxes, Insulated Lunch Boxes, Storage Containers & Stainless Steel Combo Sets.']
+  });
 
   // Seed baseline articles across all 6 ordered categories if absent (never overwriting user edits)
   const initialExpandedBlogs = [

@@ -134,25 +134,13 @@ async function seedDatabase() {
       seo_keywords: 'vacuum thermal flask, stainless steel water bottle, steel tumbler set, ktech drinkware'
     },
     {
-      id: 'storage-containers',
-      name: 'Storage Containers',
-      slug: 'storage-containers',
-      description: 'Airtight food-grade stainless steel kitchen canisters, see-through pantry jars, masala boxes, and dry-food storage sets.',
-      image: '/Images/categories/Storage_Containers.jpg',
-      featured: 1,
-      order_num: 7,
-      seo_title: 'Airtight Stainless Steel Storage Containers & Pantry Canisters - KTECH',
-      seo_description: 'Hygienic food-grade SS 304 airtight storage containers and moisture-seal pantry canisters built for Indian grains, pulses, coffee & snacks.',
-      seo_keywords: 'stainless steel storage containers, airtight kitchen canisters, pantry steel jars india'
-    },
-    {
       id: 'insulated-hot-boxes',
       name: 'Insulated Hot Boxes',
       slug: 'insulated-hot-boxes',
       description: 'Double-walled PUF insulated hotpot casseroles and stainless steel food warmers engineered to retain freshness and heat for hours.',
       image: '/Images/categories/Dining_Serving.jpg',
       featured: 1,
-      order_num: 8,
+      order_num: 7,
       seo_title: 'Insulated Hot Boxes & Stainless Steel Casseroles - KTECH',
       seo_description: 'Double-wall PUF insulated stainless steel hot boxes and twist-lock casseroles crafted to keep rotis, biryanis & curries steaming hot for 6+ hours.',
       seo_keywords: 'insulated hot boxes, stainless steel casserole, hotbox food warmer, ktech casserole'
@@ -164,10 +152,22 @@ async function seedDatabase() {
       description: 'Leakproof stainless steel insulated office tiffins, multi-tier school lunch carriers, and thermal meal boxes with carry bags.',
       image: '/Images/categories/Insulated_Lunch_Boxes.jpg',
       featured: 1,
-      order_num: 9,
+      order_num: 8,
       seo_title: 'Insulated Stainless Steel Lunch Boxes & Office Tiffin Carriers - KTECH',
       seo_description: 'Spill-proof 2-tier, 3-tier, and 4-tier vacuum and PUF insulated stainless steel lunch boxes designed for office, school & travel meals.',
       seo_keywords: 'insulated lunch box, stainless steel tiffin box, 3 tier lunch carrier, leakproof steel tiffin'
+    },
+    {
+      id: 'storage-containers',
+      name: 'Storage Containers',
+      slug: 'storage-containers',
+      description: 'Airtight food-grade stainless steel kitchen canisters, see-through pantry jars, masala boxes, and dry-food storage sets.',
+      image: '/Images/categories/Storage_Containers.jpg',
+      featured: 1,
+      order_num: 9,
+      seo_title: 'Airtight Stainless Steel Storage Containers & Pantry Canisters - KTECH',
+      seo_description: 'Hygienic food-grade SS 304 airtight storage containers and moisture-seal pantry canisters built for Indian grains, pulses, coffee & snacks.',
+      seo_keywords: 'stainless steel storage containers, airtight kitchen canisters, pantry steel jars india'
     },
     {
       id: 'stainless-steel-combo-sets',
@@ -1039,7 +1039,7 @@ async function seedDatabase() {
       page_name: 'Categories Directory',
       path: '/categories',
       seo_title: 'Product Categories | 10 Kitchenware & Appliance Lines - KTECH',
-      seo_description: 'Browse KTECH 10 official categories: Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Storage Containers, Insulated Hot Boxes, Insulated Lunch Boxes & Stainless Steel Combo Sets.',
+      seo_description: 'Browse KTECH 10 official categories: Cookware, Tri-Ply Cookware, LPG Gas Stoves, Electrical Appliances, Dinner Sets, Drinkware, Insulated Hot Boxes, Insulated Lunch Boxes, Storage Containers & Stainless Steel Combo Sets.',
       seo_keywords: 'ktech categories, kitchen appliance categories, cookware collections',
       og_title: 'Browse KTECH Product Categories',
       og_description: 'Complete retail and wholesale range across 10 specialized kitchenware categories.',
