@@ -685,7 +685,7 @@ async function getSeoMetadataForRequest(reqPath, baseUrl) {
           image: imgUrl,
           description: p.short_description || p.seo_description || p.name,
           category: p.category_name || 'Kitchenware',
-          brand: { '@type': 'Brand', name: 'KTECH Home Appliances' },
+          brand: { '@type': 'Brand', name: (p.brand && String(p.brand).trim()) || 'KTECH Home Appliances' },
           url: canonical
         },
         {
@@ -1279,6 +1279,9 @@ const server = http.createServer(async (req, res) => {
 
         const id = 'prod-' + Date.now().toString(36) + '-' + Math.floor(100 + Math.random() * 900);
         const slug = await makeUniqueSlug(data.slug || name);
+        const brand = data.brand !== undefined && data.brand !== null
+          ? (String(data.brand).trim().slice(0, 120) || null)
+          : null;
         const price = Math.max(0, Number(data.price) || 0);
         const shortDesc = String(data.short_description || '').trim();
         const fullDesc = String(data.full_description || '').trim();
@@ -1370,13 +1373,13 @@ const server = http.createServer(async (req, res) => {
 
         await db.run(`
           INSERT INTO products (
-            id, name, slug, sku, price, category_id, subcategory_id, short_description, full_description,
+            id, name, slug, sku, brand, price, category_id, subcategory_id, short_description, full_description,
             image, gallery, specifications, features, variants, featured, status,
             seo_title, seo_description, seo_keywords, image_alt, canonical_url, og_title, og_description, robots_meta
           )
-          VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, NULL, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
-          id, name, slug, price, category.id, shortDesc, fullDesc,
+          id, name, slug, brand, price, category.id, shortDesc, fullDesc,
           mainImageWeb, JSON.stringify(galleryArr), JSON.stringify(specsObj), JSON.stringify(featuresArr), JSON.stringify(variantsArr),
           featured, status, seoTitle, seoDescription, seoKeywords, imageAlt, canonicalUrl, ogTitle, ogDescription, robotsMeta
         ]);
@@ -1417,6 +1420,9 @@ const server = http.createServer(async (req, res) => {
         if (!category) return sendJson(res, 400, { success: false, error: 'Invalid category.' });
 
         const slug = data.slug !== undefined ? await makeUniqueSlug(data.slug || finalName, productId) : existing.slug;
+        const brand = data.brand !== undefined
+          ? (String(data.brand || '').trim().slice(0, 120) || null)
+          : (existing.brand || null);
         const price = data.price !== undefined ? Math.max(0, Number(data.price) || 0) : (Number(existing.price) || 0);
         const shortDesc = data.short_description !== undefined ? String(data.short_description).trim() : existing.short_description;
         const fullDesc = data.full_description !== undefined ? String(data.full_description).trim() : existing.full_description;
@@ -1535,7 +1541,7 @@ const server = http.createServer(async (req, res) => {
 
         await db.run(`
           UPDATE products SET
-            name = ?, slug = ?, sku = NULL, price = ?, category_id = ?, subcategory_id = NULL,
+            name = ?, slug = ?, sku = NULL, brand = ?, price = ?, category_id = ?, subcategory_id = NULL,
             short_description = ?, full_description = ?, image = ?, gallery = ?,
             specifications = ?, features = ?, variants = ?, featured = ?, status = ?,
             seo_title = ?, seo_description = ?, seo_keywords = ?, image_alt = ?,
@@ -1543,7 +1549,7 @@ const server = http.createServer(async (req, res) => {
             updated_at = datetime('now')
           WHERE id = ?
         `, [
-          finalName, slug, price, category.id,
+          finalName, slug, brand, price, category.id,
           shortDesc, fullDesc, finalMainImage, JSON.stringify(finalGallery),
           JSON.stringify(specsObj), JSON.stringify(featuresArr), JSON.stringify(variantsArr), featured, status,
           seoTitle, seoDescription, seoKeywords, imageAlt, canonicalUrl, ogTitle, ogDescription, robotsMeta,
@@ -1800,9 +1806,9 @@ const server = http.createServer(async (req, res) => {
           sql += ` AND p.featured = 1`;
         }
         if (query.search) {
-          sql += ` AND (p.name LIKE ? OR p.short_description LIKE ? OR c.name LIKE ?)`;
+          sql += ` AND (p.name LIKE ? OR p.brand LIKE ? OR p.short_description LIKE ? OR c.name LIKE ?)`;
           const term = `%${query.search.trim()}%`;
-          params.push(term, term, term);
+          params.push(term, term, term, term);
         }
         sql += ` ORDER BY p.featured DESC, p.created_at DESC`;
 
@@ -1828,13 +1834,13 @@ const server = http.createServer(async (req, res) => {
         const productParams = catFilter ? [slug, slug, catFilter, catFilter] : [slug, slug];
 
         const relatedSql = catFilter
-          ? `SELECT p.id, p.name, p.slug, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
+          ? `SELECT p.id, p.name, p.slug, p.brand, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
                     c.name as category_name, c.slug as category_slug
              FROM products p
              JOIN categories c ON p.category_id = c.id
              WHERE (c.slug = ? OR c.id = ?) AND p.slug != ? AND p.id != ? AND p.status = 'published'
              LIMIT 4`
-          : `SELECT p.id, p.name, p.slug, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
+          : `SELECT p.id, p.name, p.slug, p.brand, p.price, p.image, p.image_alt, p.short_description, p.features, p.variants,
                     c.name as category_name, c.slug as category_slug
              FROM products p
              LEFT JOIN categories c ON p.category_id = c.id

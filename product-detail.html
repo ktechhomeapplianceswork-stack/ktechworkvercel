@@ -6,7 +6,7 @@
   <title>Product Details | KTECH Home Appliances</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/styles.css?v=46">
+  <link rel="stylesheet" href="/styles.css?v=50">
   <style>
     .product-detail-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 36px 50px; align-items: start; }
     .gallery-container { position: static; min-width: 0; }
@@ -115,6 +115,9 @@
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
               <span class="eyebrow" id="prod-category-badge">KTECH APPLIANCE</span>
             </div>
+            <div id="prod-brand-wrap" class="prod-brand-row" style="display:none;">
+              <span id="prod-brand-label" class="prod-brand-label"></span>
+            </div>
             <h1 id="prod-title" style="font-size:clamp(26px,3.2vw,38px); line-height:1.2; margin-bottom:10px; color:var(--color-heading);">
               Loading product details...
             </h1>
@@ -184,7 +187,7 @@
   </main>
 
   <div id="site-footer"></div>
-  <script src="/script.js?v=47"></script>
+  <script src="/script.js?v=48"></script>
   <script>
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     let productApiPath = '/api/products/ktech-750w-heavy-duty-mixer-grinder';
@@ -324,6 +327,18 @@
           `;
         }
         document.getElementById('prod-title').textContent = p.name;
+        const brandWrap = document.getElementById('prod-brand-wrap');
+        const brandLabel = document.getElementById('prod-brand-label');
+        const cleanBrand = p.brand ? String(p.brand).trim() : '';
+        if (brandWrap && brandLabel) {
+          if (cleanBrand) {
+            brandLabel.textContent = cleanBrand;
+            brandWrap.style.display = 'block';
+          } else {
+            brandLabel.textContent = '';
+            brandWrap.style.display = 'none';
+          }
+        }
         document.getElementById('prod-price').textContent = fmtINR(p.price);
         document.getElementById('prod-category-badge').textContent = (p.category_name || 'KTECH').toUpperCase();
         document.getElementById('prod-short-desc').textContent = p.short_description || '';

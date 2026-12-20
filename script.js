@@ -110,6 +110,7 @@ window.registerQuoteProduct = function(p) {
   window.__ktechProdRegistry[key] = {
     id: p.id || key,
     name: p.name || 'KTECH Appliance',
+    brand: p.brand ? String(p.brand).trim() : '',
     slug: p.slug || '',
     category_slug: p.category_slug || p.category_id || '',
     category_id: p.category_id || '',
@@ -157,6 +158,7 @@ window.renderProductCardHtml = function(p) {
   const addBtnLabel = inCart ? `✓ In Quote (${inCart.qty})` : '+ Add to Quote';
 
   const badgeLabel = escHtml(getProductShowcaseBadge(p));
+  const brandText = p.brand ? String(p.brand).trim() : '';
   const featuresArr = parseProdJsonList(p.features).filter(Boolean).slice(0, 3);
   const highlightsHtml = escHtml(
     featuresArr.length ? featuresArr.join(' | ') : (p.short_description || p.category_name || 'Engineered for everyday durability')
@@ -177,6 +179,7 @@ window.renderProductCardHtml = function(p) {
         <img loading="lazy" src="${imgSrc}" alt="${alt}" onload="if(this.naturalHeight > this.naturalWidth * 0.95) this.classList.add('is-tall-img');">
       </a>
       <div class="card-bottom ktech-prod-body">
+        ${brandText ? `<div class="ktech-prod-brand">${escHtml(brandText)}</div>` : ''}
         <h3 class="ktech-prod-title">
           <a href="${prodUrl}">${nameHtml}</a>
         </h3>
@@ -1045,6 +1048,7 @@ function renderHeaderSearchResults(queryText = '') {
   const matchedProds = cachedSearchCatalogue.products.filter(p =>
     !q ||
     String(p.name || '').toLowerCase().includes(q) ||
+    String(p.brand || '').toLowerCase().includes(q) ||
     String(p.category_name || '').toLowerCase().includes(q) ||
     String(p.short_description || '').toLowerCase().includes(q)
   ).slice(0, 6);
@@ -2024,7 +2028,7 @@ window.KtechCollectionUI = (function () {
   function matchesFilters(item, state) {
     const q = state.search.trim().toLowerCase();
     if (q) {
-      const hay = `${item.name || ''} ${item.category_name || ''} ${item.short_description || ''} ${item.description || ''}`.toLowerCase();
+      const hay = `${item.name || ''} ${item.brand || ''} ${item.category_name || ''} ${item.short_description || ''} ${item.description || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
 

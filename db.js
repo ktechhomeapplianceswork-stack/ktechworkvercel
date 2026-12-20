@@ -179,7 +179,7 @@ async function execBatch(statements) {
 // ==========================================
 let schemaPromise = null;
 let initialCategoriesCount = null;
-const SCHEMA_VERSION = '2026-12-07-v3';
+const SCHEMA_VERSION = '2026-12-20-v4';
 
 async function rawQueryAll(sql, params = []) {
   if (IS_TURSO) {
@@ -248,6 +248,7 @@ async function initSchemaInternal() {
       name TEXT NOT NULL,
       slug TEXT UNIQUE NOT NULL,
       sku TEXT,
+      brand TEXT,
       price REAL DEFAULT 0,
       category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
       subcategory_id TEXT,
@@ -438,6 +439,7 @@ async function initSchemaInternal() {
   addMissingCol('categories', catCols, 'seo_description', 'TEXT');
   addMissingCol('categories', catCols, 'seo_keywords', 'TEXT');
 
+  addMissingCol('products', prodCols, 'brand', 'TEXT');
   addMissingCol('products', prodCols, 'price', 'REAL DEFAULT 0');
   addMissingCol('products', prodCols, 'seo_keywords', 'TEXT');
   addMissingCol('products', prodCols, 'image_alt', 'TEXT');
